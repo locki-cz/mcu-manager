@@ -11,7 +11,7 @@ export const isObject = (value: unknown): value is Record<string, unknown> => !!
 
 export class MoonrakerConnection {
   state = Vue.observable({ connected: false, needsLogin: false, error: '', hostname: '', hostVersion: '',
-    app: '', printState: 'unknown', lastStateAt: 0, protocol: 0, worker: false, notice: '', noticeKind: 'info' })
+    app: '', printState: 'unknown', hostState: '', lastHostAt: 0, lastStateAt: 0, protocol: 0, worker: false, notice: '', noticeKind: 'info' })
   private token = ''
   private refreshToken = ''
   private socket: WebSocket | null = null
@@ -25,6 +25,7 @@ export class MoonrakerConnection {
   private get storageKey(): string { return 'mcu-manager-auth:' + this.prefix }
 
   get blocked(): boolean { return this.demo || !this.state.connected || !idleStates.has(this.state.printState) || Date.now() - this.state.lastStateAt > 8000 }
+  get hostBlocked(): boolean { return this.blocked && !(this.state.connected && !this.demo && !['printing', 'paused'].includes(this.state.printState) && ['error', 'shutdown'].includes(this.state.hostState) && Date.now() - this.state.lastHostAt <= 8000) }
   onEvent(listener: (method: string) => void): () => void { this.listeners.add(listener); return () => this.listeners.delete(listener) }
   async fetch(path: string, init?: RequestInit): Promise<Response> {
     if (this.demo) return demoFetch(path, init)
@@ -87,10 +88,12 @@ export class MoonrakerConnection {
       this.state.connected = true
       this.state.error = ''
       try {
-        const info = await this.json<{ hostname: string; software_version: string; app?: string }>('/printer/info')
+        const info = await this.json<{ hostname: string; software_version: string; app?: string; state?: string }>('/printer/info')
         this.state.hostname = info.hostname || 'Printer'
         this.state.hostVersion = info.software_version || ''
         this.state.app = info.app || 'Klipper'
+        this.state.hostState = info.state || ''
+        this.state.lastHostAt = Date.now()
         const data = await this.json<{ status: unknown }>('/printer/objects/query?print_stats&idle_timeout')
         this.applyStatus(data.status)
       } catch { this.state.printState = 'unknown' }

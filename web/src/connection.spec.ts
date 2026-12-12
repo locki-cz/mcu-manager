@@ -41,4 +41,15 @@ describe('same-origin connection safety', () => {
     await expect(connection.fetch('https://example.org')).rejects.toThrow()
     await expect(connection.fetch('/printer/../access/login')).rejects.toThrow()
   })
+
+  it('allows only fresh host-source recovery in error state, never MCU writes or paused recovery', () => {
+    const connection = new MoonrakerConnection()
+    Object.assign(connection.state, { connected: true, hostState: 'error', printState: 'unknown', lastHostAt: Date.now() })
+    expect(connection.blocked).toBe(true)
+    expect(connection.hostBlocked).toBe(false)
+    connection.state.printState = 'paused'
+    expect(connection.hostBlocked).toBe(true)
+    connection.state.printState = 'unknown'; connection.state.lastHostAt = Date.now() - 9000
+    expect(connection.hostBlocked).toBe(true)
+  })
 })

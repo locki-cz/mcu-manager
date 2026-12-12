@@ -3,8 +3,9 @@ import McuEngine from '../services/FirmwareController'
 
 
 import { connection } from '../connection'
-import { HashRouter, devicePath, type DeviceTab } from '../router'
+import { HashRouter, devicePath, operationPath, type DeviceTab } from '../router'
 import { setupDraft } from './setup-draft'
+import { logDayHeading } from '../log-presentation'
 import { mdiChip, mdiHistory, mdiLayersOutline, mdiCogOutline, mdiArrowLeft, mdiMenu, mdiRadar, mdiPlus,
   mdiRefresh, mdiDownload, mdiMagnify, mdiCheckCircleOutline, mdiAlertOutline, mdiArrowUpBoldCircleOutline,
   mdiShieldCheckOutline, mdiLinkVariant, mdiFileDocumentOutline, mdiChevronRight, mdiChevronDown,
@@ -16,7 +17,8 @@ type Profile = NonNullable<NonNullable<Engine['status']>['profile_catalog']>[num
 interface HistoryDevice { name: string; status: string; message?: string; before_version?: string; target_version?: string }
 interface HistoryEvent { id: string; source: string; action: string; status: string; device_id?: string; started_at?: string;
   completed_at?: string; error?: string; before_version?: string; target_ref?: string; profile_id?: string; devices?: HistoryDevice[];
-  messages?: Array<{ device?: string; message: string }> }
+  messages?: Array<{ device?: string; message: string }>; installed_version?: string;
+  host?: { before_commit?: string; after_commit?: string; before_channel?: string; after_channel?: string } }
 @Component
 export default class WorkspaceStore extends Vue {
   connection = connection
@@ -26,8 +28,9 @@ export default class WorkspaceStore extends Vue {
     check: mdiCheckCircleOutline, warning: mdiAlertOutline, update: mdiArrowUpBoldCircleOutline, shield: mdiShieldCheckOutline,
     link: mdiLinkVariant, log: mdiFileDocumentOutline, chevron: mdiChevronRight, down: mdiChevronDown, rollback: mdiUndoVariant,
     close: mdiClose, external: mdiOpenInNew, flag: mdiFlagOutline, logout: mdiLogout, branch: mdiSourceBranch, moon: mdiWeatherNight, sun: mdiWhiteBalanceSunny }
-  navigation = [{ id: 'devices', label: 'Devices', icon: mdiChip }, { id: 'klipper', label: 'Klipper / Kalico', icon: mdiSourceBranch }, { id: 'history', label: 'History', icon: mdiHistory },
-    { id: 'profiles', label: 'Hardware profiles', icon: mdiLayersOutline }]
+  navigation = [{ id: 'devices', label: 'Devices', icon: mdiChip }, { id: 'klipper', label: 'Klipper', icon: mdiSourceBranch },
+    { id: 'history', label: 'History', icon: mdiHistory }, { id: 'profiles', label: 'Hardware profiles', icon: mdiLayersOutline },
+    { id: 'logs', label: 'Log', icon: mdiFileDocumentOutline }]
   router = new HashRouter()
   get route() { return this.router.state.route }
   get view(): string { return this.route.page }
@@ -46,6 +49,10 @@ export default class WorkspaceStore extends Vue {
   historyDevice = ''
   historyResult = ''
   historySearch = ''
+  historyOperation = ''
+  historyRange = 'all'
+  selectedLogDeviceName = ''
+  expandedLogEvents: Record<string, boolean> = {}
   profileVendor = ''
   profileSearch = ''
   includeReferences = false
@@ -98,7 +105,10 @@ export default class WorkspaceStore extends Vue {
     return ''
   }
   get busy(): boolean { return !!(this.core?.busy || this.core?.aldisRunning) }
-  get pageTitle(): string { return this.navigation.find(item => item.id === this.view)?.label || ({ device: this.route.id || 'Device', 'add-device': 'Devices', activity: 'Activity', 'profile-editor': 'Hardware profile', review: 'Review operation', login: 'Sign in' } as Record<string, string>)[this.view] || 'Page not found' }
+  get pageTitle(): string { return this.navigation.find(item => item.id === this.view)?.label || ({ device: this.route.id || 'Device', 'add-device': 'Devices', 'profile-editor': 'Hardware profile', review: 'Review operation', login: 'Sign in' } as Record<string, string>)[this.view] || 'Page not found' }
+  get operationPath(): string { return operationPath(this.core?.activeOperationId || 'current') }
+  get hasOperation(): boolean { const core = this.core; return !!core && !!(core.operationJobId || core.aldisRunId || core.operationRunning || core.operationText || core.operationRecoveryRequired) }
+  get operationMatchesRoute(): boolean { return !this.route.operationId || this.route.operationId === 'current' || this.route.operationId === this.core?.activeOperationId }
   get printerUrl(): string { return (connection.prefix || '') + '/' }
   get devices(): Device[] { return this.core?.devices || [] }
   get selectedDevice(): Device | undefined { return this.devices.find(device => device.id === (this.route.page === 'device' ? this.route.id : this.selectedDeviceId)) }
@@ -113,11 +123,43 @@ export default class WorkspaceStore extends Vue {
   }
   get deviceFilters() { return [{ text: 'All devices', value: '' }, ...this.devices.map(device => ({ text: device.id, value: device.id }))] }
   get filteredEvents(): HistoryEvent[] {
+    const since = new Date()
+    since.setHours(0, 0, 0, 0)
+    since.setDate(since.getDate() - Number(this.historyRange) + 1)
     return this.events.filter(event => (!this.historyDevice || event.device_id === this.historyDevice || event.devices?.some(device => device.name === this.historyDevice || device.name === `mcu ${this.historyDevice}`)) &&
       (!this.historyResult || (this.historyResult === 'failed' ? event.status !== 'ok' : event.status === 'ok')) &&
+      (!this.historyOperation || (this.historyOperation === 'firmware' ? ['flash', 'flash_firmware', 'legacy_update', 'dfu_flash', 'cartographer_flash', 'cartographer_dfu_flash', 'update', 'update_all'].includes(event.action) : event.action === this.historyOperation)) &&
+      (this.historyRange === 'all' || Date.parse(this.eventTime(event)) >= since.getTime()) &&
       JSON.stringify(event).toLowerCase().includes((this.historySearch || '').toLowerCase()))
   }
-  get selectedEvent(): HistoryEvent | undefined { return this.filteredEvents.find(event => event.id === this.selectedEventId) || this.filteredEvents[0] }
+  get flashLogEvents(): HistoryEvent[] { return this.events.filter(event => ['build', 'build_firmware', 'flash', 'flash_firmware', 'legacy_update', 'dfu_flash', 'cartographer_flash', 'cartographer_dfu_flash', 'update', 'update_all'].includes(event.action)) }
+  get selectedEvent(): HistoryEvent | undefined {
+    const records = this.view === 'logs' ? this.flashLogEvents : this.filteredEvents
+    return this.route.id && ['history', 'logs'].includes(this.view) ? (this.view === 'history' ? this.events : records).find(event => event.id === this.route.id) : records.find(event => event.id === this.selectedEventId) || records[0]
+  }
+  @Watch('historyDevice')
+  @Watch('historyResult')
+  @Watch('historySearch') onLogFilterChanged() { this.selectedEventId = ''; if (this.view === 'history' && this.route.id) this.navigate('history') }
+  @Watch('historyOperation')
+  @Watch('historyRange') onLogRangeChanged() { this.onLogFilterChanged() }
+  get selectedLogDevice(): HistoryDevice | undefined { return this.selectedEvent?.devices?.find(device => device.name === this.selectedLogDeviceName) || this.selectedEvent?.devices?.[0] }
+  get hostRollbackRef(): string {
+    const host = this.selectedEvent?.host
+    return this.selectedEvent?.action === 'switch_firmware_ref' && /^[a-f0-9]{40}$/.test(host?.before_commit || '') && ['klipper', 'kalico', 'kalico-bleeding-edge-v2'].includes(host?.before_channel || '') ? `host-commit:${host!.before_channel}:${host!.before_commit}` : ''
+  }
+  get hostBlocked(): boolean { return this.connection.hostBlocked || !this.ready }
+  async reviewHostRollback() { if (!this.core || !this.hostRollbackRef || this.busy || this.hostBlocked) return; this.core.selectedFirmwareRef = this.hostRollbackRef; await this.core.switchFirmwareRef() }
+  get logDeviceId(): string { const name = this.selectedLogDevice?.name || this.selectedEvent?.device_id; return this.devices.find(device => device.id === name || `mcu ${device.id}` === name)?.id || '' }
+  logExpanded(event: HistoryEvent): boolean { return this.expandedLogEvents[event.id] ?? this.selectedEvent?.id === event.id }
+  selectLogEvent(event: HistoryEvent) {
+    if (event.action === 'update_all') this.$set(this.expandedLogEvents, event.id, !this.logExpanded(event))
+    this.selectedLogDeviceName = event.devices?.[0]?.name || ''
+    this.historyLog(event)
+  }
+  selectLogDevice(event: HistoryEvent, name: string) { this.selectedLogDeviceName = name; this.historyLog(event) }
+  logDay(value: string): string { return logDayHeading(value) }
+  timelineTitle(event: HistoryEvent): string { return event.action === 'update_all' && event.status === 'ok' ? `${event.devices?.length || 0} MCUs updated` : this.eventTitle(event) }
+  resultOk(status: string): boolean { return ['ok', 'success', 'updated', 'current'].includes(status) }
 
   start() {
     this.router.start()
@@ -125,13 +167,13 @@ export default class WorkspaceStore extends Vue {
     if (this.state.connected) this.core.start()
     this.disposeEvents = connection.onEvent(method => {
       if (['notify_agent_event', 'notify_klippy_ready'].includes(method) && !this.agentRefresh) {
-        this.agentRefresh = setTimeout(() => { this.agentRefresh = null; void this.core?.refreshAldisStatus(); if (this.view === 'history') void this.loadHistory() }, 500)
+        this.agentRefresh = setTimeout(() => { this.agentRefresh = null; void this.core?.refreshAldisStatus(); if (['history', 'logs'].includes(this.view)) void this.loadHistory() }, 500)
       }
     })
     this.refreshTimer = setInterval(() => {
       if (!this.state.connected || !this.core) return
       if (!this.busy && !this.core.loading) void this.core.refresh()
-      if (this.view === 'history') void this.loadHistory()
+      if (['history', 'logs'].includes(this.view)) void this.loadHistory()
     }, 10000)
   }
   beforeDestroy() { this.router.stop(); this.core?.$destroy(); if (this.refreshTimer) clearInterval(this.refreshTimer); if (this.agentRefresh) clearTimeout(this.agentRefresh); this.disposeEvents?.() }
@@ -180,8 +222,9 @@ export default class WorkspaceStore extends Vue {
   eventDevice(event: HistoryEvent): string { const name = event.device_id || event.devices?.[0]?.name || ''; return this.devices.find(device => device.id === name || `mcu ${device.id}` === name)?.id || '' }
   deviceHistory(id: string) { this.historyDevice = id; this.navigate('history') }
   openVersions(id: string) { this.navigate(devicePath(id, 'firmware')) }
-  historyLog(event: HistoryEvent) { this.selectedEventId = event.id; this.navigate('activity/' + encodeURIComponent(event.id)) }
-  exportHistory() { const url = URL.createObjectURL(new Blob([JSON.stringify({ scope: this.historyScope, events: this.filteredEvents }, null, 2)], { type: 'application/json' })); const link = document.createElement('a'); link.href = url; link.download = 'mcu-operation-history.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000) }
+  historyLog(event: HistoryEvent) { this.selectedEventId = event.id; this.navigate('history/' + encodeURIComponent(event.id)) }
+  recordedLog(event: HistoryEvent) { this.selectedEventId = event.id; this.navigate('logs/' + encodeURIComponent(event.id)) }
+  exportHistory() { const logs = this.view === 'logs'; const url = URL.createObjectURL(new Blob([JSON.stringify({ scope: this.historyScope, events: logs ? this.flashLogEvents : this.filteredEvents }, null, 2)], { type: 'application/json' })); const link = document.createElement('a'); link.href = url; link.download = logs ? 'mcu-flash-logs.json' : 'mcu-operation-history.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000) }
   safeSources(profile: Profile): string[] { return (profile.settings?.sources || []).filter(value => { try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password } catch { return false } }) }
   sourceTitle(value: string): string { try { return new URL(value).hostname + decodeURIComponent(new URL(value).pathname) } catch { return value } }
   issueLink(profile: Profile): string { const body = `## Hardware\nProfile: ${profile.id}\nBoard: ${profile.name}\nProcessor: ${profile.settings?.klipper?.processor || 'Please specify'}\n\n## Official documentation\n${this.safeSources(profile).join('\n')}\n\n## Problem / proposed correction\n\n## Flashing instructions for this exact revision\n1. Enter DFU/BOOTSEL/Katapult:\n2. Initial firmware / bootloader:\n3. Remove BOOT jumper and reconnect:\n4. Install application and verify:\n\n## Evidence\nAttach the relevant .config files or menuconfig screenshots. Review all attachments for private data.\n`; return `https://github.com/locki-cz/mcu-update-manager/issues/new?title=${encodeURIComponent('Profile: ' + (profile.name || profile.id))}&body=${encodeURIComponent(body)}` }
@@ -190,9 +233,8 @@ export default class WorkspaceStore extends Vue {
   get bulkBlockedReason(): string {
     if (this.busy) return 'Another firmware operation is in progress.'
     if (this.blocked) return this.writeBlockReason
-    if (this.core?.aldisUpdateCandidates.length) return ''
-    if (this.devices.some(device => this.core?.canUpdateLegacy(device))) return 'Legacy firmware requires an individual update with its confirmed hardware profile.'
-    return 'No MCU is eligible for an Aldis bulk update. Check individual device details.'
+    if (this.core?.bulkUpdateCandidates.length) return ''
+    return 'No MCU currently needs an eligible update. Confirm hardware profiles and check individual device details. Cartographer is updated separately.'
   }
   @Watch('state.connected') onConnected(value: boolean) { if (value) void this.core?.refresh() }
   private reviewReturnPath = 'devices'
@@ -203,9 +245,9 @@ export default class WorkspaceStore extends Vue {
   @Watch('core.reviewOpen') onConfirmation(value: boolean, previous: boolean) { if (value) this.openReview('confirmation'); else if (previous && this.route.review === 'confirmation') this.navigate(this.reviewReturnPath) }
   @Watch('core.updateReviewOpen') onUpdateReview(value: boolean, previous: boolean) { if (value) this.openReview('update'); else if (previous && this.route.review === 'update') this.navigate(this.reviewReturnPath) }
   @Watch('core.bulkReviewOpen') onBulkReview(value: boolean, previous: boolean) { if (value) this.openReview('bulk'); else if (previous && this.route.review === 'bulk') this.navigate(this.reviewReturnPath) }
-  @Watch('core.operationOpen') onOperation(value: boolean, previous: boolean) { if (this.core?.restoringOperation || this.core?.refreshPromise) return; if (value) this.navigate('activity/' + encodeURIComponent(this.core?.activeOperationId || 'current')); else if (previous && this.view === 'activity') this.navigate('devices') }
-  @Watch('core.operationJobId') onJob(id: string) { if (id && this.view === 'activity' && this.route.id === 'current') this.router.go('activity/' + encodeURIComponent(id), true) }
-  @Watch('core.aldisRunId') onAldisRun() { if (this.core?.operationKind === 'aldis' && this.view === 'activity' && this.route.id === 'current') this.router.go('activity/' + encodeURIComponent(this.core.activeOperationId), true) }
+  @Watch('core.operationOpen') onOperation(value: boolean) { if (!this.core?.restoringOperation && !this.core?.refreshPromise && value) this.navigate(this.operationPath) }
+  @Watch('core.operationJobId') onJob(id: string) { if (id && this.route.operationId === 'current') this.router.go(this.operationPath, true) }
+  @Watch('core.aldisRunId') onAldisRun() { if (this.core?.operationKind === 'aldis' && this.route.operationId === 'current') this.router.go(this.operationPath, true) }
   @Watch('route.path') onRouteChanged(path: string, previous: string) {
     this.hardwareChecked = false
     if (this.core) {
@@ -214,12 +256,13 @@ export default class WorkspaceStore extends Vue {
       if ((previous?.startsWith('add-device') && this.view !== 'review') || (previous?.startsWith('review/') && this.core.reviewResolver)) this.core.wizardConfirmed = false
       if (this.route.review !== 'confirmation') this.core.resolveConfirmation(false)
       if (this.route.review !== 'update') { this.core.updateReviewOpen = false; this.core.singleUpdateConfirmed = false; this.core.singleUpdatePlanToken = '' }
-      if (this.route.review !== 'bulk') { this.core.bulkReviewOpen = false; this.core.updateAllConfirmed = false }
+      if (this.route.review !== 'bulk') { this.core.bulkReviewOpen = false; this.core.updateAllConfirmed = false; this.core.bulkPlanToken = '' }
     }
     if (this.route.page === 'device' && this.route.tab === 'logs' && this.selectedDevice) void this.loadDeviceLog(this.selectedDevice)
+    if (this.view === 'devices' && this.route.operationId && this.operationMatchesRoute && this.core) this.core.operationOpen = true
   }
   get hardwareSignature() { return JSON.stringify([this.selectedDevice?.id, this.selectedProfile?.id, this.selectedProfile?.settings, this.selectedDevice && this.core?.cartographerRevision(this.selectedDevice)]) }
   @Watch('hardwareSignature') onHardwareChanged() { this.hardwareChecked = false }
   @Watch('selectedDevice') onDeviceAvailable() { if (this.route.tab === 'logs' && this.selectedDevice) void this.loadDeviceLog(this.selectedDevice) }
-  @Watch('view') onViewChanged() { if (this.view === 'history') void this.loadHistory() }
+  @Watch('view') onViewChanged() { if (['history', 'logs'].includes(this.view)) void this.loadHistory() }
 }

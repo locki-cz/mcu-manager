@@ -26,7 +26,7 @@ async function openProbe(page: Page, transport: string) {
     if (mode === 'pending_can') device.workflow = { conversion_id: 'demo', status: 'can_uuid_detected' }
   }, transport)
   await page.locator('.device-row').filter({ hasText: 'cartographer' }).click()
-  await page.getByRole('link', { name: 'firmware', exact: true }).click()
+  await expect(page.locator('[data-device-section="firmware"]')).toBeVisible()
   return page.locator('.cartographer-controls')
 }
 

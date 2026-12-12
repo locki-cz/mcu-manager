@@ -5,7 +5,21 @@
 Add Device now uses normal pages and reversible stages. These captures use local
 read-only demo fixtures, not a live printer and not evidence of firmware success.
 The fourth stage shows both application and Katapult parameters before the human
-hardware check. Actual programming is tracked separately in Activity.
+hardware check. Current programming is now tracked below Devices; retained past
+operations are in History, with technical output in the separate Log page. Older captures below predate this navigation simplification.
+
+History groups events by local day, expands Update All into individual MCU results,
+and links to retained output in Log. Missing historical fields
+stay explicitly unrecorded; the capture below uses illustrative demo data.
+
+![History timeline with Today, Yesterday and expanded Update All](redesign-log-timeline.png)
+
+![Separate retained flash output in Log](redesign-flash-log.png)
+
+Device details now use one page rather than the older tab menu. Hardware
+confirmation stays visibly checked in green, with Aldis support reported separately.
+
+![Single-page device detail in read-only demo mode](redesign-device-detail.png)
 
 ![Routed setup review on desktop](redesign-setup-desktop.png)
 

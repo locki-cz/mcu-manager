@@ -1,5 +1,7 @@
 <template>
   <section class="host-versions">
+    <div class="host-channel-controls"><v-select :value="selectedChannel" :items="channels" label="Firmware channel" outlined dense hide-details @change="channelChoice = $event" /><v-btn outlined color="primary" :disabled="blocked || busy || selectedChannel === source?.channel || source?.tracked_dirty" @click="applyChannel">Apply</v-btn><v-btn outlined color="primary" :disabled="blocked || busy || source?.tracked_dirty || !source" @click="updateLatest"><v-icon left small>{{ icons.refresh }}</v-icon>Update</v-btn></div>
+    <v-alert v-if="selectedChannel === 'kalico-bleeding-edge-v2'" dense text type="warning">Experimental Kalico branch. Configuration and MCU firmware compatibility must be checked before printing.</v-alert>
     <dl class="host-summary"><div><dt>Running host</dt><dd>{{ state.app }} {{ state.hostVersion || 'Unavailable' }}</dd></div><div><dt>Source checkout</dt><dd>{{ source?.version || current?.label || 'Unavailable' }}</dd></div><div><dt>Branch</dt><dd>{{ source?.branch || 'Pinned revision' }}</dd></div></dl>
     <v-alert v-if="source?.tracked_dirty" dense text type="warning">Tracked source files have local changes.</v-alert>
     <div class="host-toolbar"><v-tabs v-model="tab" background-color="transparent" height="42"><v-tab>Recent commits</v-tab><v-tab>Releases</v-tab><v-tab>Branches</v-tab></v-tabs><v-text-field v-model="search" label="Search versions or changes" :prepend-inner-icon="icons.search" outlined dense hide-details clearable /><v-btn icon title="Refresh repository versions" aria-label="Refresh repository versions" :loading="engine.loading" :disabled="busy || blocked" @click="engine.refresh(true)"><v-icon>{{ icons.refresh }}</v-icon></v-btn></div>
@@ -27,6 +29,9 @@ export default class HostVersions extends Vue {
   tab = 0
   search = ''
   selectedRef = ''
+  channelChoice = ''
+  channels = [{ text: 'Klipper · master', value: 'klipper' }, { text: 'Kalico · main', value: 'kalico' }, { text: 'Kalico · bleeding-edge-v2 (experimental)', value: 'kalico-bleeding-edge-v2' }]
+  get selectedChannel() { return this.channelChoice || this.source?.channel || (this.source?.project === 'kalico' ? 'kalico' : 'klipper') }
   comparison: RevisionComparison | null = null
   comparing = false
   error = ''
@@ -38,7 +43,9 @@ export default class HostVersions extends Vue {
   get source() { const repositories = this.engine.status?.firmware_source?.repositories; return repositories?.sources?.find(source => source.name === repositories.active_source) }
   get sourceHead(): string { return this.source?.full_head || this.current?.ref || '' }
   get busy(): boolean { return this.engine.busy || this.engine.aldisRunning }
-  get blocked(): boolean { return connection.blocked || this.state.protocol !== 2 || !this.state.worker }
+  get blocked(): boolean { return connection.hostBlocked || this.state.protocol !== 2 || !this.state.worker }
+  async applyChannel() { if (this.blocked || this.busy) return; this.engine.selectedFirmwareRef = 'channel:' + this.selectedChannel; await this.engine.switchFirmwareRef() }
+  async updateLatest() { if (this.blocked || this.busy) return; this.engine.selectedFirmwareRef = 'latest'; await this.engine.switchFirmwareRef() }
   get selectedLink(): string | undefined { return commitLink(this.source?.remote, this.selected?.kind === 'commit' ? this.selected.value : this.comparison?.selected) }
   title(option: HostVersion): string { return versionTitle(option) }
   isCheckout(option: HostVersion): boolean { return /^[a-f0-9]{12,40}$/i.test(option.value) && this.sourceHead.startsWith(option.value) }

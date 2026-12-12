@@ -5,7 +5,7 @@ test('routed device pages and workflows fit without overlays', async ({ page }, 
   page.on('pageerror', error => errors.push(error.message))
   await page.goto('/?demo=1#/devices')
   await expect(page.locator('.device-row').first()).toBeVisible()
-  for (const path of ['devices', 'devices/mcu/overview', 'devices/mcu/hardware', 'devices/mcu/connection', 'devices/mcu/firmware', 'devices/mcu/logs', 'devices/mcu/advanced', 'add-device', 'activity', 'klipper', 'history', 'profiles', 'review/update']) {
+  for (const path of ['devices', 'devices/mcu/overview', 'devices/mcu/hardware', 'devices/mcu/connection', 'devices/mcu/firmware', 'devices/mcu/logs', 'devices/mcu/advanced', 'add-device', 'devices/operation/current/progress', 'klipper', 'logs', 'profiles', 'review/update']) {
     await page.evaluate(path => { location.hash = '#/' + path }, path)
     await expect.poll(() => page.evaluate(() => location.hash)).toBe('#/' + path)
     if (path === 'add-device') await expect(page.getByRole('textbox', { name: 'Manufacturer', exact: true })).toBeVisible()
@@ -32,13 +32,13 @@ test('invalid device links never select another MCU and browser history works', 
   await page.getByRole('link', { name: 'Back to devices', exact: true }).click()
   await expect(page.locator('.device-row').first()).toBeVisible()
   await page.locator('.device-row').first().click()
-  await expect(page.locator('.device-tabs')).toBeVisible()
+  await expect(page.locator('.device-page')).toBeVisible()
   await page.goBack()
   await expect(page.locator('.device-row').first()).toBeVisible()
   await page.goForward()
-  await expect(page.locator('.device-tabs')).toBeVisible()
+  await expect(page.locator('.device-page')).toBeVisible()
   await page.reload()
-  await expect(page.locator('.device-tabs')).toBeVisible()
+  await expect(page.locator('.device-page')).toBeVisible()
 })
 
 test('review deep links and refresh never restore an executable action', async ({ page }) => {

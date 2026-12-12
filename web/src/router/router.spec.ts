@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { devicePath, parseRoute } from './index'
+import { devicePath, operationPath, parseRoute } from './index'
 
 describe('hash routing', () => {
   it('accepts old section links and new deep links without interpreting them as commands', () => {
     expect(parseRoute('#devices').page).toBe('devices')
     expect(parseRoute('')).toEqual({ page: 'devices', path: 'devices' })
     expect(parseRoute('#/devices/ebb/hardware')).toEqual({ page: 'device', id: 'ebb', tab: 'hardware', path: 'devices/ebb/hardware' })
-    expect(parseRoute('#/activity/job-123').id).toBe('job-123')
+    expect(parseRoute('#/activity/job-123')).toEqual({ page: 'devices', operationId: 'job-123', path: operationPath('job-123') })
+    expect(parseRoute(operationPath('job-123')).operationId).toBe('job-123')
+    expect(parseRoute('#/devices/operation/hardware').id).toBe('operation')
+    expect(parseRoute('#/history')).toEqual({ page: 'history', path: 'history' })
+    expect(parseRoute('#/history/job-123')).toEqual({ page: 'history', id: 'job-123', path: 'history/job-123' })
+    expect(parseRoute('#/logs/job-123')).toEqual({ page: 'logs', id: 'job-123', path: 'logs/job-123' })
     expect(parseRoute('#/review/update').review).toBe('update')
     expect(parseRoute(devicePath('mcu special')).id).toBe('mcu special')
   })

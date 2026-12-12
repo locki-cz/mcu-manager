@@ -20,16 +20,16 @@ Manager does not modify Aldis or maintain a private firmware fork.
 
 ## Existing firmware
 
-Update the host separately through Moonraker. Check devices, review host and
+Update the host separately in Klipper or through Moonraker. Check devices, review host and
 device versions, then update supported MCUs through Aldis. Older firmware that
 does not expose its build configuration needs a user-confirmed hardware profile.
 Update All does not automatically authorize downgrades.
 
 ## New board
 
-Add Device is a normal page with four reversible stages: hardware identification,
+Add Device expands below Devices with four reversible stages: hardware identification,
 firmware target, connection/discovery, and configuration review. Build, flash and
-verification continue on Activity. Leaving Activity never cancels programming.
+verification continue below Devices. Collapsing the output never cancels programming.
 Back clears the hardware acknowledgement. Refresh restores choices, not approval
 or device discovery; a fresh scan is required before proceeding again.
 
@@ -96,10 +96,56 @@ saved-image rollback use the same review layout. Targets, available settings and
 server-plan details are shown before acknowledgement. Opening or refreshing a
 review URL does not recreate a plan. Back invalidates pending review state.
 
-Activity reads the backend journal after reconnect. It displays only reported
+The Devices operation panel reads the backend journal after reconnect. It displays only reported
 steps and per-device outcomes, never fabricated progress percentages or success.
 Interrupted jobs require physical inspection and recovery before acknowledgement.
 Acknowledgement releases the old job; it does not retry or flash the device.
-Unavailable historic jobs are linked to History rather than replaced by another
+Unavailable historic jobs are linked to Log rather than replaced by another
 device's job. Final runtime and CAN configuration still need verification on the
 actual printer after a successful write.
+
+## History and Log
+
+History lists the retained MCU Manager and observed Aldis records, with device/result
+filters, search, timestamps and per-device results. Its View log action opens the
+matching build/flash output in the separate Log page at the bottom of navigation.
+Selecting a record or refreshing its link is read-only. New MCU Manager records retain redacted log tails (up to four
+16 KB tails from that device's own build directory); they do not read another MCU's
+logs or expose worker command/settings objects. Earlier records without stored
+output remain visible as summaries, with an explicit unavailable-output message.
+
+## Host Channels and Rollback
+
+Klipper offers Klipper/master, Kalico/main and Kalico/bleeding-edge-v2. Apply
+prepares a commit comparison and a one-use confirmation; changing the selection
+does not stop services. Execution checks the running source and Klipper service PID,
+preserves untracked add-ons, backs up Git state and printer configuration, switches
+the existing checkout, installs Python requirements in the existing host virtual
+environment and restarts/verifies the host. Bleeding-edge-v2 is experimental.
+
+Update returns from a pinned revision to its tracking branch and fast-forwards
+only. Divergent branches and modified tracked files are not overwritten. New host
+History records retain the exact previous channel/commit for Review host rollback;
+old records without that information require choosing a revision in Klipper.
+Known local host backups can also be selected when the upstream is unavailable.
+
+This changes host source, not MCU firmware. Configurations, add-on compatibility,
+system packages and Moonraker fork/updater policy are not automatically converted.
+Review Moonraker updater status after changing project. Backups are retained in
+the checkout's Git directory under `mcu-update-manager-backups`; there is no
+automatic deletion. Source recovery is allowed with a fresh reported host error
+or shutdown, but not during printing/paused states. An unidentifiable host/service
+is blocked rather than restarted blindly. MCU flash idle checks are unchanged.
+
+## Update All Without Aldis
+
+The supervised worker updates the confirmed batch sequentially. Every device is
+bound to its profile, identity, chip, transport, build settings and host revision.
+An eligible Aldis action takes precedence; otherwise a complete confirmed profile
+uses the native build/flash path, including older MCU firmware without embedded
+configuration. Vendor-managed firmware such as Cartographer is never included.
+CAN bridges run last. Missing identity/profile information blocks a new plan.
+
+The batch survives closing the panel, stops on the first failure, records skipped
+remaining devices and never switches engines after a failed flash. An interrupted
+batch requires physical recovery acknowledgement, not automatic retry.

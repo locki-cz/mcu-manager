@@ -2,9 +2,9 @@ import Vue from 'vue'
 
 export const deviceTabs = ['overview', 'firmware', 'hardware', 'connection', 'logs', 'advanced'] as const
 export type DeviceTab = typeof deviceTabs[number]
-export type Page = 'devices' | 'device' | 'add-device' | 'klipper' | 'activity' | 'history' | 'profiles' | 'profile-editor' | 'login' | 'review' | 'not-found'
-export interface Route { page: Page; id?: string; tab?: DeviceTab; review?: 'confirmation' | 'update' | 'bulk'; path: string }
-const pages = new Set(['devices', 'add-device', 'klipper', 'activity', 'history', 'profiles', 'login'])
+export type Page = 'devices' | 'device' | 'add-device' | 'klipper' | 'history' | 'logs' | 'profiles' | 'profile-editor' | 'login' | 'review' | 'not-found'
+export interface Route { page: Page; id?: string; operationId?: string; tab?: DeviceTab; review?: 'confirmation' | 'update' | 'bulk'; path: string }
+const pages = new Set(['devices', 'add-device', 'klipper', 'history', 'logs', 'profiles', 'login'])
 
 export function parseRoute(hash: string): Route {
   const raw = hash.replace(/^#/, '').replace(/^\//, '') || 'devices'
@@ -13,9 +13,13 @@ export function parseRoute(hash: string): Route {
     const parts = raw.split('/').map(decodeURIComponent)
     if (parts.some(value => !value || /[\/#?\\\u0000-\u001f]/.test(value))) return { page: 'not-found', path: raw }
     const [page, id, tab] = parts
+    if (page === 'activity' && parts.length <= 2)
+      return { page: 'devices', operationId: id || 'current', path: operationPath(id || 'current') }
+    if (page === 'devices' && id === 'operation' && tab && parts.length === 4 && parts[3] === 'progress')
+      return { page: 'devices', operationId: tab, path: operationPath(tab) }
     if (page === 'devices' && id && parts.length <= 3 && (!tab || deviceTabs.includes(tab as DeviceTab)))
       return { page: 'device', id, tab: (tab || 'overview') as DeviceTab, path: `devices/${encodeURIComponent(id)}/${tab || 'overview'}` }
-    if (page === 'activity' && id && parts.length === 2) return { page: 'activity', id, path: `activity/${encodeURIComponent(id)}` }
+    if ((page === 'logs' || page === 'history') && id && parts.length === 2) return { page, id, path: `${page}/${encodeURIComponent(id)}` }
     if (page === 'profiles' && id && parts.length === 2) return { page: 'profile-editor', id, path: `profiles/${encodeURIComponent(id)}` }
     if (page === 'review' && ['confirmation', 'update', 'bulk'].includes(id) && parts.length === 2)
       return { page: 'review', review: id as Route['review'], path: raw }
@@ -25,13 +29,14 @@ export function parseRoute(hash: string): Route {
 }
 
 export function devicePath(id: string, tab: DeviceTab = 'overview'): string { return `devices/${encodeURIComponent(id)}/${tab}` }
+export function operationPath(id = 'current'): string { return `devices/operation/${encodeURIComponent(id)}/progress` }
 
 export class HashRouter {
   state = Vue.observable({ route: parseRoute('') })
   private sync = () => {
     const next = parseRoute(window.location.hash)
-    if (next.page === 'devices' && /^(#\/?)?(overview|settings)?$/.test(window.location.hash))
-      window.history.replaceState(null, '', window.location.pathname + window.location.search + '#/devices')
+    if (next.page !== 'not-found' && window.location.hash !== '#/' + next.path)
+      window.history.replaceState(null, '', window.location.pathname + window.location.search + '#/' + next.path)
     if (next.path !== this.state.route.path || next.page !== this.state.route.page) this.state.route = next
   }
   start() { this.sync(); window.addEventListener('hashchange', this.sync) }

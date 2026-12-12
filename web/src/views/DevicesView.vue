@@ -3,7 +3,7 @@
             <div class="device-table" role="table" aria-label="MCU devices">
               <div class="device-table-head" role="row"><span>Device</span><span>Connection</span><span>Installed → Target</span><span /></div>
               <div v-for="device in workspace.devices" :key="device.id" class="device-row" :class="{ selected: device.id === workspace.selectedDevice?.id }" role="row" tabindex="0" @click="workspace.selectDevice(device.id)" @keydown.enter="workspace.selectDevice(device.id)">
-                <div class="device-identity"><img class="mcu-icon" :src="'./mcu-icon.png'" alt=""><div><strong>{{ device.id }}</strong><span>{{ workspace.core.basicHardwareName(device) }}</span></div></div>
+                <div class="device-identity"><img class="mcu-icon" :src="'./mcu-icon.png'" alt=""><div><strong>{{ device.id }} <v-icon v-if="workspace.core.hardwareConfirmed(device)" small color="success" title="Hardware confirmed">{{ workspace.icons.shield }}</v-icon></strong><span>{{ workspace.core.basicHardwareName(device) }}</span><small :class="{ good: workspace.core.aldisSupported(device) }">{{ workspace.core.aldisSupportLabel(device) }}</small></div></div>
                 <div class="device-connection">{{ workspace.connectionLabel(device) }}</div>
                 <div class="device-version">{{ workspace.core.basicVersionText(device) }}</div>
                 <div class="device-action" @click.stop>
@@ -21,10 +21,11 @@
             <footer class="inventory-actions" role="group" aria-label="Device actions">
               <v-btn outlined color="primary" :aria-busy="workspace.core.scanning ? 'true' : 'false'" :disabled="workspace.busy || workspace.blocked || workspace.core.scanning" @click="workspace.scan"><v-icon left small :class="{ 'scan-spin': workspace.core.scanning }">{{ workspace.icons.scan }}</v-icon>Scan</v-btn>
               <v-btn outlined color="primary" :aria-expanded="workspace.view === 'add-device' ? 'true' : 'false'" aria-controls="device-setup" :disabled="workspace.busy || (workspace.blocked && !workspace.connection.demo)" @click="workspace.toggleSetup"><v-icon left small>{{ workspace.view === 'add-device' ? workspace.icons.close : workspace.icons.add }}</v-icon>{{ workspace.view === 'add-device' ? 'Close setup' : 'Add device' }}</v-btn>
-              <v-btn outlined color="primary" :disabled="workspace.blocked || workspace.busy || !workspace.core.aldisUpdateCandidates.length" @click="workspace.core.openBulkReview()"><v-icon left small>{{ workspace.icons.update }}</v-icon>Update all eligible MCU</v-btn>
+              <v-btn outlined color="primary" :disabled="workspace.blocked || workspace.busy || !workspace.core.bulkUpdateCandidates.length" @click="workspace.core.openBulkReview()"><v-icon left small>{{ workspace.icons.update }}</v-icon>Update all eligible MCU</v-btn>
             </footer>
             <discovery-progress v-if="workspace.view !== 'add-device' || workspace.core.wizardStage !== 2" :active="workspace.core.scanning || (workspace.core.loading && !workspace.core.loaded)" />
             <p v-if="workspace.bulkBlockedReason" role="status">{{ workspace.bulkBlockedReason }}</p>
+            <device-operation-view :workspace="workspace" />
             <section v-if="workspace.view === 'add-device'" id="device-setup" ref="setup" class="inline-setup" aria-label="Add device setup" tabindex="-1"><h2>Add device</h2><setup-view :core="workspace.core" /></section>
           </div>
 </template>
@@ -33,7 +34,8 @@ import { Component, Prop, Vue, Watch } from 'vue-property-decorator'
 import WorkspaceStore from '../stores/WorkspaceStore'
 import SetupView from './workflows/SetupView.vue'
 import DiscoveryProgress from '../DiscoveryProgress.vue'
-@Component({ components: { SetupView, DiscoveryProgress } })
+import DeviceOperationView from './DeviceOperationView.vue'
+@Component({ components: { SetupView, DiscoveryProgress, DeviceOperationView } })
 export default class DevicesView extends Vue {
   @Prop({ required: true }) readonly workspace!: InstanceType<typeof WorkspaceStore>
   mounted() { this.revealSetup() }

@@ -105,6 +105,7 @@ def inspect_firmware_repo(options: FirmwareRepoOptions) -> dict[str, Any]:
         "upstream": upstream.stdout.strip() if upstream.ok else None,
         "return_branch": return_branch,
         "return_upstream": tracking.stdout.strip() if tracking and tracking.ok else None,
+        "channel": host_channel(root, remote_url.stdout),
         "dirty": bool(dirty.stdout.strip()) if dirty.ok else None,
         "tracked_dirty": bool(tracked_dirty.stdout.strip()) if tracked_dirty.ok else None,
         "version_options": version_options,
@@ -164,6 +165,11 @@ def switch_firmware_ref(
         raise ValueError("No available Klipper/Kalico git repository was found.")
 
     root = Path(str(active["path"])).expanduser()
+    if firmware_ref.startswith(("channel:", "host-commit:")):
+        from .host_channels import switch_channel
+        return switch_channel(root=root, active=active, firmware_ref=firmware_ref,
+                              execute=execute, restart_host=restart_host, moonraker_url=moonraker_url,
+                              expected_current=expected_current, expected_selected=expected_selected)
     target = resolve_checkout_ref(active, firmware_ref)
     dirty = bool(active.get("dirty"))
     tracked_dirty = bool(active.get("tracked_dirty"))
@@ -177,6 +183,8 @@ def switch_firmware_ref(
             "path": str(root),
             "current_version": active.get("version"),
             "current_head": active.get("head"),
+            "current_full_head": active.get("full_head"),
+            "channel": active.get("channel"),
             "dirty": dirty,
             "tracked_dirty": tracked_dirty,
         },
@@ -203,6 +211,7 @@ def switch_firmware_ref(
         result["target"]["commit"] = selected_commit
         if restart_host:
             verify_host_preflight(root, moonraker_url)
+        host_info = moonraker_info(moonraker_url) if restart_host and target.get('kind') == 'update' else None
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
         result.update(status="blocked", message=str(exc))
         return result
@@ -214,8 +223,15 @@ def switch_firmware_ref(
         if restart_host:
             stop_requested = True
             service_command("stop")
+        from .host_channels import backup_host
+        result["backup"] = backup_host(root, active, selected_commit)
         checkout_target = str(target["checkout_ref"]) if target.get("kind") == "branch" else selected_commit
-        checkout = run_git(root, ["checkout", checkout_target])
+        if target.get("kind") == "update":
+            checkout = run_git(root, ["checkout", str(target["branch"])])
+            if checkout.ok:
+                checkout = run_git(root, ["merge", "--ff-only", selected_commit])
+        else:
+            checkout = run_git(root, ["checkout", checkout_target])
         if not checkout.ok:
             checkout_error = checkout.stderr.strip() or checkout.stdout.strip() or "Git checkout failed"
         elif run_git(root, ["rev-parse", "HEAD"]).stdout.strip() != selected_commit:
@@ -223,14 +239,17 @@ def switch_firmware_ref(
             restored = run_git(root, ["checkout", "--detach", selected_commit])
             checkout_error = ("The selected branch moved during checkout; restored the reviewed commit in detached mode."
                               if restored.ok else "The selected branch moved and the reviewed commit could not be restored.")
-    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+        if not checkout_error and host_info is not None:
+            from .host_channels import install_requirements
+            install_requirements(root, host_info)
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
         checkout_error = str(exc)
     finally:
         if stop_requested:
             try:
                 final_head = run_git(root, ["rev-parse", "HEAD"])
                 final_dirty = run_git(root, ["status", "--porcelain", "--untracked-files=no"])
-                if (not final_head.ok or final_head.stdout.strip() not in {now["current"], selected_commit}
+                if (checkout_error or not final_head.ok or final_head.stdout.strip() not in {now["current"], selected_commit}
                         or not final_dirty.ok or final_dirty.stdout.strip()):
                     raise ValueError("The source changed unexpectedly. Klipper was left stopped; inspect the repository before starting it.")
                 service_command("start")
@@ -270,8 +289,9 @@ def moonraker_info(base_url: str) -> dict[str, Any]:
 
 def verify_host_preflight(root: Path, base_url: str) -> None:
     from .dfu_flash import require_idle_printer
-    require_idle_printer(base_url)
     info = moonraker_info(base_url)
+    if info.get("state") not in {"error", "shutdown"}:
+        require_idle_printer(base_url)
     host_path = info.get("klipper_path")
     if not host_path or Path(str(host_path)).expanduser().resolve() != root.resolve():
         raise ValueError("The selected repository is not the running Klipper host source.")
@@ -323,7 +343,12 @@ def resolve_checkout_ref(active: dict[str, Any], firmware_ref: str) -> dict[str,
         }
 
     if firmware_ref == "latest":
-        raise ValueError("Switch to the local tracking branch first, then use the Mainsail update manager to update it.")
+        branch = active.get("branch") or active.get("return_branch")
+        upstream = active.get("upstream") or active.get("return_upstream")
+        if not branch or not upstream:
+            raise ValueError("No tracking branch is configured. Select the firmware channel first.")
+        return {"kind": "update", "requested": firmware_ref, "checkout_ref": upstream,
+                "branch": branch, "label": f"Latest {upstream}"}
 
     if firmware_ref == "return_to_main_branch":
         branch = active.get("return_branch")
@@ -405,13 +430,25 @@ def firmware_version_options(
 
 
 def find_return_branch(root: Path) -> str | None:
+    managed = run_git(root, ["config", "--get", "mcuUpdateManager.branch"])
     remote = run_git(root, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"])
     default = remote.stdout.strip().removeprefix("origin/") if remote.ok else ""
-    candidates = list(dict.fromkeys([default, "main", "master"]))
+    candidates = list(dict.fromkeys([managed.stdout.strip() if managed.ok else "", default, "main", "master"]))
     for name in candidates:
         if name and run_git(root, ["show-ref", "--verify", "--quiet", f"refs/heads/{name}"]).ok:
             return name
     return None
+
+
+def host_channel(root: Path, remote: str) -> str | None:
+    project = "kalico" if "github.com/kalicocrew/kalico" in remote.lower() else "klipper" if "github.com/klipper3d/klipper" in remote.lower() else None
+    if not project:
+        return None
+    branch = run_git(root, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"])
+    if not branch.ok:
+        stored = run_git(root, ["config", "--get", "mcuUpdateManager.channel"])
+        return stored.stdout.strip() if stored.ok and stored.stdout.strip() in {"klipper", "kalico", "kalico-bleeding-edge-v2"} else project
+    return "kalico-bleeding-edge-v2" if project == "kalico" and branch.stdout.strip().endswith("/bleeding-edge-v2") else project
 
 
 def list_recent_revisions(root: Path, ref: str, limit: int = 30) -> list[tuple[str, str, str]]:

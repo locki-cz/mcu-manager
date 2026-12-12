@@ -1,7 +1,7 @@
 <template>
 <section><div data-workflow-body>
                 <dl v-if="core.latestJob?.job_id && core.latestJob.job_id === core.operationJobId" class="details"><dt>Operation ID</dt><dd>{{ core.latestJob.job_id }}</dd><dt>Action</dt><dd>{{ core.latestJob.action || 'Unknown' }}</dd><dt>Started</dt><dd>{{ core.latestJob.started_at || 'Not recorded' }}</dd><dt>Status</dt><dd>{{ core.latestJob.status || 'Unknown' }}</dd></dl>
-                <div class="mb-2">{{ core.operationDevice }} · {{ core.operationPhase }}</div>
+                <div v-if="core.operationDevice || core.operationPhase" class="mb-2">{{ [core.operationDevice, core.operationPhase].filter(Boolean).join(' · ') }}</div>
                 <p v-if="core.operationKind === 'aldis' && core.aldisRunId">Aldis run: {{ core.aldisRunId }}</p>
                 <v-progress-linear v-if="core.operationRunning" indeterminate color="primary" class="mb-3" />
                 <v-alert v-if="core.operationError" dense text type="error">{{ core.operationError }}</v-alert>

@@ -27,11 +27,14 @@ async function seed(page: Page, name: string, running = false) {
 
 for (const running of [true, false]) test(`operation has a single output while ${running ? 'running' : 'finished'}`, async ({ page }) => {
   await seed(page, 'operationOpen', running)
+  await expect(page.getByRole('heading', { name: 'Devices', exact: true })).toBeVisible()
+  await expect(page.locator('.device-row').first()).toBeVisible()
+  await expect(page.locator('nav a[href="#/activity"]')).toHaveCount(0)
   await expect(page.locator('main pre')).toHaveCount(1)
   await expect(page.locator('main pre')).toContainText('Build output line 99')
   await page.getByRole('button', { name: running ? 'Hide' : 'Close', exact: true }).click()
   await expect(page.locator('main pre')).toHaveCount(0)
-  await page.evaluate(() => { location.hash = '#/activity' })
+  await page.getByRole('button', { name: 'Show details', exact: true }).click()
   await expect(page.locator('main pre')).toHaveCount(1)
   await expect.poll(() => page.locator('main pre').evaluate(element => element.scrollHeight - element.clientHeight - element.scrollTop)).toBeLessThanOrEqual(1)
 })

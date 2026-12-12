@@ -29,6 +29,8 @@ export interface McuUpdateManagerProfileMatch {
 }
 
 export interface McuUpdateManagerArtifactHistory {
+    sha256?: string
+    profile?: { id?: string; digest?: string }
     created_at?: string
     exists?: boolean
     kind?: string
@@ -177,7 +179,7 @@ export interface McuUpdateManagerStatus {
         repositories?: {
             active_source?: string
             default_project?: string
-            sources?: Array<{ name: string; project?: string; available?: boolean; version?: string; branch?: string; full_head?: string; remote?: string; tracked_dirty?: boolean }>
+            sources?: Array<{ name: string; project?: string; available?: boolean; version?: string; branch?: string; full_head?: string; remote?: string; tracked_dirty?: boolean; channel?: string; upstream?: string; return_upstream?: string; update_check?: { update_available?: boolean; behind?: number } }>
             update_available?: boolean
             version_options?: FirmwareVersionOption[]
         }
@@ -271,6 +273,7 @@ export interface CustomProcessorOptions {
 }
 
 export interface McuUpdateManagerCachedJob {
+    bulk_log?: string
     phase?: string
     action?: string
     completed_at?: string | null

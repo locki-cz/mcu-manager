@@ -1,17 +1,25 @@
 # Changelog
 
-## Unreleased - UX Redesign - 2026-12-11
+## Unreleased - UX Redesign - 2026-12-12
 
+- Add official Klipper, Kalico main and experimental bleeding-edge-v2 channel choices with Apply. Update fast-forwards the tracking branch, including after a pinned rollback. Host changes use single-use reviewed plans, preserve untracked add-ons, retain Git backups and record exact previous commits/channels for History rollback. Channel changes back up printer configuration and install requirements only in the existing host virtual environment.
+- Add supervised Update All with Aldis preferred per MCU and confirmed-profile build/flash fallback without Aldis. Exclude vendor firmware, update CAN bridges last, retain per-device results and stop at the first failure without retrying another engine.
+- Consolidate device details into one page, remove the Advanced/device tab menu, show checked green hardware confirmation and explicit Aldis support/availability. Preserve old detail links as section targets.
+- Restyle History with Today/Yesterday groups, an expandable Update All timeline, per-MCU result selection and operation/date filters. Keep a separate Log page for retained build/flash output. Menu order: Devices, Klipper, History, Hardware profiles, Log.
+- Clarify host-project and Moonraker connection indicators with header tooltips. Remove the unused Sign out control without changing Moonraker authentication.
+- Deduplicate current/archive manifests for the same firmware image and profile, preferring the immutable archive. Preserve different binaries/configurations and distinguish identical version labels by their image/config hash.
+- Move the current firmware operation into Devices with one live output, collapsible details and retained recovery controls. Remove Activity from navigation.
+- Preserve searchable History summaries and link them to the separate flash Log. Snapshot bounded, redacted MCU Manager log tails for future operations; older records without output remain available as summaries.
 - Group Scan, Add device and Update all under Devices; expand setup inline instead of keeping a separate navigation item. Restore radar/indeterminate discovery progress and ensure manual scans run a fresh discovery after any pending background refresh.
 - Restore BOOT/BOOT0 guidance in 23 imported STM32 profiles and their generator. Keep post-Katapult jumper removal/reconnection instructions expanded and visible; preserve USB IDs and quoted instructions in the fallback YAML reader.
 - Remove the redundant History shortcut from Devices; keep the standalone history section.
 - Confirm Cartographer V2, V3, V4.0, V4.1 or V4.2 explicitly and save the revision with the USB/CAN identity. V4.2 requires firmware 6.3.0 or later; V2 protocol conversion is not offered. Old Cartographer confirmations need a one-time revision review.
-- Remove the Overview and Settings pages. Open Devices by default, redirect old page links there, and retain compact theme/sign-out controls in the header.
+- Remove the Overview and Settings pages. Open Devices by default, redirect old page links there, and retain the compact theme control in the header.
 - Replace workflow dialogs and mobile overlays with routed pages, browser history and device/operation deep links.
 - Add staged hardware setup with board-specific boot instructions, fresh discovery and backend-verified USB Katapult continuation. Human hardware confirmation remains mandatory.
 - Share firmware review pages, retain single-use server plans and restore operation output/recovery without replaying a flash. Show per-device Aldis results without confusing them with old manager jobs.
 - Separate device, wizard, review and operation state; keep the embedded UI archived for explicit migration only. Update documentation and prebuilt GUI for the existing Moonraker Git updater.
-- Verified locally: 224 browser tests, 41 unit tests, 283 backend tests (5 platform skips), TypeScript and production build. Real-printer acceptance remains required; no hardware was flashed during development.
+- Verified locally: 273 browser tests, 46 unit tests, 303 backend tests (5 platform skips), TypeScript and production build. Real-printer acceptance remains required; no hardware was flashed during development.
 
 ## v0.2.0 Beta.4 - 2026-12-08
 

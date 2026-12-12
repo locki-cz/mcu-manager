@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import McuEngine from './services/FirmwareController'
+import { connection } from './connection'
 import { commitLink, comparisonResult, filterVersions, versionTitle } from './host-versions'
 
 describe('host version browsing', () => {
@@ -27,9 +28,10 @@ describe('host version browsing', () => {
   })
   it('keeps the reviewed target when a background refresh changes the selector', async () => {
     const engine = new McuEngine()
+    vi.spyOn(connection, 'hostBlocked', 'get').mockReturnValue(false)
     const selected = 'a'.repeat(40)
     engine.selectedFirmwareRef = selected
-    const fetch = vi.spyOn(engine, 'fetchApi').mockResolvedValueOnce({ comparison: {
+    const fetch = vi.spyOn(engine, 'fetchApi').mockResolvedValueOnce({ confirmation_token: 'host-plan', comparison: {
       current: 'b'.repeat(40), selected, removed: { count: 0, commits: [] }, added: { count: 0, commits: [] },
     } }).mockResolvedValueOnce({ status: 'queued', job_id: 'test-job' })
     vi.spyOn(engine, 'confirmAction').mockImplementation(async () => { engine.selectedFirmwareRef = 'main'; return true })
@@ -39,6 +41,7 @@ describe('host version browsing', () => {
     await engine.switchFirmwareRef()
     expect(JSON.parse(String(fetch.mock.calls[0][1]?.body)).firmware_ref).toBe(selected)
     expect(JSON.parse(String(fetch.mock.calls[1][1]?.body)).firmware_ref).toBe(selected)
+    expect(JSON.parse(String(fetch.mock.calls[1][1]?.body)).confirmation_token).toBe('host-plan')
     engine.$destroy()
     vi.restoreAllMocks()
   })

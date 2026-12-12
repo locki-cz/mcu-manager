@@ -5,11 +5,29 @@ and nginx. A single `mcu-update-manager` Git updater covers backend, profiles an
 the committed public files in `ui/`. The printer does not need Node.js or rebuild
 Mainsail/Fluidd. Real-printer testing is still required for this beta.
 
+Klipper has a firmware-channel selector and Apply, a tracking-branch Update, and
+exact recorded host rollback from History. Device details are one page, with green
+hardware confirmation and explicit Aldis support. Update All prefers Aldis and can
+fall back to a complete confirmed profile; Cartographer remains separate.
+
 Devices groups Scan, Add device and Update all below the inventory. Add device
 expands setup on that page; the existing `#/add-device` link still opens that
 expanded state. Manual discovery has a radar icon and indeterminate progress;
 background refreshes do not repeatedly show it. DFU boot controls and the
 post-Katapult reconnection steps are visible in setup, not hidden in a disclosure.
+
+Current firmware progress appears below Devices, not on a separate Activity page.
+History keeps the operation timeline, filters and device results. The separate
+Log page contains retained build/flash output and is the last navigation entry.
+Old `#/activity` links remain safe aliases to Devices progress. Opening a record
+or refreshing progress never replays a firmware write. Historical records that
+predate output retention explicitly report that their output is unavailable.
+
+History groups records by local calendar day (Today/Yesterday), supports expandable
+Update All results and device/operation/date/result filters. Statuses and output
+come from recorded data; successful transfer is not presented as full-image
+verification. Saved-image choices deduplicate equivalent current/archive entries,
+not distinct firmware binaries or profile configurations.
 
 ## Local Preview
 

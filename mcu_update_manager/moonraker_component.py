@@ -123,6 +123,8 @@ class MCUUpdateManagerComponent:
             ["POST"],
             self._write_handler(self._handle_update_legacy),
         )
+        self.server.register_endpoint('/machine/mcu-update-manager/update_all', ['POST'],
+                                      self._write_handler(self._handle_update_all))
         self.server.register_endpoint(
             "/machine/mcu-update-manager/flash",
             ["POST"],
@@ -334,18 +336,26 @@ class MCUUpdateManagerComponent:
         return {"status": "ok", "profile": result}
 
     async def _handle_compare_firmware_ref(self, web_request: Any) -> dict[str, Any]:
-        return await self._run_json([
-            *self._base_command(), "switch-firmware-ref", "--firmware-ref", web_request.get_str("firmware_ref"),
+        ref = web_request.get_str("firmware_ref")
+        result = await self._run_json([
+            *self._base_command(), "switch-firmware-ref", "--firmware-ref", ref,
             "--klipper-path", self.klipper_path, "--kalico-path", self.kalico_path,
         ])
+        if result.get('comparison') and result.get('status') != 'blocked':
+            comparison = result['comparison']
+            result['confirmation_token'] = self.confirmed_plans.issue({'action': 'host_source', 'ref': ref,
+                'current': comparison['current'], 'selected': comparison['selected']})
+        return result
 
     async def _handle_switch_firmware_ref(self, web_request: Any) -> dict[str, Any]:
-        await self._ensure_not_printing()
+        await self._ensure_host_not_printing()
         firmware_ref = web_request.get_str("firmware_ref")
         expected_current = web_request.get_str("expected_current", "")
         expected_selected = web_request.get_str("expected_selected", "")
         if not expected_current or not expected_selected:
             raise self.server.error("Review the revision comparison before switching versions.")
+        self.confirmed_plans.consume(web_request.get_str('confirmation_token', ''),
+            {'action': 'host_source', 'ref': firmware_ref, 'current': expected_current, 'selected': expected_selected})
         return await self._start_operation("switch_firmware_ref", None,
             [
                 *self._base_command(),
@@ -549,15 +559,29 @@ class MCUUpdateManagerComponent:
         device_id = web_request.get_str("device_id")
         if not device_id or sanitize_path_part(device_id) != device_id or device_id in {".", ".."}:
             raise self.server.error("Invalid device ID.")
-        command = [*self._base_command(), "build-firmware", "--device", device_id,
+        command = self._profile_update_command(device_id)
+        return await self._start_operation("legacy_update", device_id, command)
+
+    def _profile_update_command(self, device_id):
+        return [*self._base_command(), "build-firmware", "--device", device_id,
                    "--firmware-ref", "current", "--devices-path", self.devices_path,
                    "--discovery-json", str(self.repo_path / "discovery.json"), *self._profile_args(),
                    "--klipper-path", self.klipper_path, "--kalico-path", self.kalico_path,
                    "--build-root", self.build_root, "--artifact-root", self.artifact_root,
                    "--can-bitrate", self.can_bitrate, "--execute"]
-        return await self._start_operation("legacy_update", device_id, command)
 
-    async def _validate_legacy_device(self, device_id: str) -> dict[str, Any]:
+    async def _handle_update_all(self, web_request):
+        await self._ensure_not_printing()
+        ids = json.loads(web_request.get_str('devices_json'))
+        from .path_safety import device_component
+        if not isinstance(ids, list) or not 1 <= len(ids) <= 64 or any(not isinstance(value, str) for value in ids):
+            raise self.server.error('Select between 1 and 64 devices for the bulk update.')
+        ids = [device_component(value) for value in ids]
+        if len(set(ids)) != len(ids):
+            raise self.server.error('Duplicate bulk device IDs are not allowed.')
+        return await self._start_operation('bulk_update', None, ['bulk-update', json.dumps(ids)])
+
+    async def _validate_legacy_device(self, device_id: str, profile_update=False) -> dict[str, Any]:
         discovery = await self._run_json(self._discover_command())
         device = next((item for item in discovery.get("devices", []) if item.get("id") == device_id), None)
         saved = devices_by_id(load_devices(self.repo_path / self.devices_path)).get(device_id)
@@ -566,10 +590,10 @@ class MCUUpdateManagerComponent:
         profile = get_profile(load_profiles(self._profile_paths()), str(saved.get("confirmed_profile") or ""))
         if not automatic_build_ready(profile.build) or device.get("vendor_firmware"):
             raise RuntimeError("This profile is not ready for a standard firmware build.")
-        if not device.get("firmware_version") or device.get("mcu_kconfig") is not None:
+        if not device.get("firmware_version") or (not profile_update and device.get("mcu_kconfig") is not None):
             raise RuntimeError("A connected legacy MCU without embedded build configuration is required.")
         source = first_available_source((discovery.get("firmware_source") or {}).get("repositories") or {})
-        if not source or not source_supports_embedded_config(source.get("path")):
+        if not source or (not profile_update and not source_supports_embedded_config(source.get("path"))):
             raise RuntimeError("The current firmware source does not provide embedded MCU configuration; update the host source before flashing.")
         transport = device.get("transport")
         supported_transports = [str(value).lower() for value in profile.match.get("transports", [])]
@@ -606,7 +630,10 @@ class MCUUpdateManagerComponent:
         ):
             raise RuntimeError("The confirmed profile has no supported automatic flash method for this device.")
         atomic_write_json(self.repo_path / "discovery.json", discovery)
-        return {"id": device_id, "identity": device[identity_key], "profile": profile.id, "chip": chip}
+        return {"id": device_id, "identity": device[identity_key], "profile": profile.id, "chip": chip,
+                'transport': transport, 'can_interface': device.get('can_interface'),
+                'version': device['firmware_version'], 'bridge': communication == 'usb_to_canbus_bridge',
+                'settings_digest': hashlib.sha256(json.dumps({'build': profile.build, 'flash': profile.flash}, sort_keys=True).encode()).hexdigest()}
 
     async def _handle_flash(self, web_request: Any) -> dict[str, Any]:
         await self._ensure_not_printing()
@@ -711,6 +738,15 @@ class MCUUpdateManagerComponent:
         discovery = await self._run_json(self._discover_command())
         atomic_write_json(discovery_path, discovery)
         return discovery_path
+
+    async def _ensure_host_not_printing(self) -> None:
+        state = await asyncio.to_thread(self._query_print_state)
+        if state == 'unknown':
+            from .firmware_source import moonraker_info
+            info = await asyncio.to_thread(moonraker_info, self.moonraker_url)
+            if info.get('state') in {'error', 'shutdown'}:
+                return  # Host-only recovery; the CLI still checks source path and service PID.
+        await self._ensure_not_printing()
 
     async def _ensure_not_printing(self) -> None:
         state = await asyncio.to_thread(self._query_print_state)
@@ -863,23 +899,28 @@ class MCUUpdateManagerComponent:
             command = [*command, *self._flash_location_args()]
         cached = read_operation(self.cache_path)
         if cached and cached.get("status") == "interrupted" and cached.get("action") in {
-            "flash", "legacy_update", "dfu_flash", "cartographer_flash",
+            "flash", "legacy_update", "bulk_update", "dfu_flash", "cartographer_flash",
             "cartographer_dfu_flash", "cartographer_usb_to_can",
         }:
             raise self.server.error("A firmware write was interrupted. Verify and recover the physical device before resetting the operation journal; automatic retry is blocked.")
         if (self.active_task and not self.active_task.done()) or is_active(cached):
             raise self.server.error("Another mcu-update-manager operation is already running.")
 
-        if action in {"flash", "legacy_update", "dfu_flash", "cartographer_flash", "cartographer_dfu_flash", "cartographer_usb_to_can"}:
+        if action in {"flash", "legacy_update", "dfu_flash", "cartographer_flash", "cartographer_dfu_flash", "cartographer_usb_to_can", "bulk_update"}:
             request = _write_request.get()
             if request is None:
                 raise self.server.error("A server-confirmed flash plan is required.")
-            snapshot = await asyncio.to_thread(self._flash_plan_snapshot, action, device_id, command)
+            if action == 'bulk_update':
+                from .bulk_update import bulk_snapshot
+                snapshot = await bulk_snapshot(self, command)
+            else:
+                snapshot = await asyncio.to_thread(self._flash_plan_snapshot, action, device_id, command)
             token = request.get_str("confirmation_token", "")
             if not token:
                 return {"status": "confirmation_required", "confirmation_token": self.confirmed_plans.issue(snapshot),
                         "source_commit": snapshot.get("instance", {}).get("commit", ""),
-                        "summary": f"Confirm {action} for {device_id}.\n\n" + " ".join(command[3:]),
+                        "summary": 'Review the listed bulk update devices and engines.' if action == 'bulk_update' else f"Confirm {action} for {device_id}.\n\n" + " ".join(command[3:]),
+                        **({'devices': snapshot['targets']} if action == 'bulk_update' else {}),
                         "fingerprint": self.confirmed_plans.fingerprint(snapshot)}
             self.confirmed_plans.consume(token, snapshot)
 
@@ -895,7 +936,7 @@ class MCUUpdateManagerComponent:
         operation['history_context'] = {'before_version': device.get('firmware_version', ''),
                                         'profile_id': device.get('confirmed_profile', ''),
                                         'target_ref': command[ref_index] if ref_index and ref_index < len(command) else ''}
-        if action in {"flash", "legacy_update", "dfu_flash", "cartographer_flash", "cartographer_dfu_flash", "cartographer_usb_to_can"}:
+        if action in {"flash", "legacy_update", "dfu_flash", "cartographer_flash", "cartographer_dfu_flash", "cartographer_usb_to_can", "bulk_update"}:
             operation["confirmed_plan"] = self.confirmed_plans.fingerprint(snapshot)
         operation["worker_command"] = command
         operation["worker_settings"] = {key: str(getattr(self, key)) for key in SETTINGS}
@@ -997,7 +1038,11 @@ class MCUUpdateManagerComponent:
                     if operation["action"] in lock_actions:
                         lock_context = _operation_lock_owned.set(True)
                     if operation.get("confirmed_plan"):
-                        snapshot = await asyncio.to_thread(self._flash_plan_snapshot, operation["action"], operation["device_id"], command)
+                        if operation['action'] == 'bulk_update':
+                            from .bulk_update import bulk_snapshot
+                            snapshot = await bulk_snapshot(self, command)
+                        else:
+                            snapshot = await asyncio.to_thread(self._flash_plan_snapshot, operation["action"], operation["device_id"], command)
                         if self.confirmed_plans.fingerprint(snapshot) != operation["confirmed_plan"]:
                             raise ValueError("Confirmed flash inputs changed before execution. No firmware was written; review a new plan.")
                     if operation["action"] in lock_actions - {"build"}:
@@ -1006,12 +1051,23 @@ class MCUUpdateManagerComponent:
                         operation["phase"] = "preflight"
                         write_operation(self.cache_path, operation)
                     if operation["action"] in lock_actions - {"build"}:
-                        await self._ensure_not_printing()
+                        if operation['action'] == 'switch_firmware_ref':
+                            await self._ensure_host_not_printing()
+                        else:
+                            await self._ensure_not_printing()
                     if operation["action"] == "legacy_update":
-                        result = await self._run_legacy_update(operation, command)
+                        result = await self._run_legacy_update(operation, command, profile_update=True)
+                    elif operation['action'] == 'bulk_update':
+                        from .bulk_update import run_bulk
+                        result = await run_bulk(self, operation, snapshot)
                     else:
                         result = await self._run_json(command)
             status = operation_result_status(result)
+            from .history import snapshot_operation_output
+            with suppress(OSError, ValueError):
+                if operation['action'] != 'bulk_update':
+                    operation['history_output'] = snapshot_operation_output(result,
+                        build_root=self.repo_path / self.build_root, device_id=operation.get('device_id'))
             finish_operation(
                 self.cache_path,
                 operation,
@@ -1028,11 +1084,11 @@ class MCUUpdateManagerComponent:
             if lock_context is not None:
                 _operation_lock_owned.reset(lock_context)
 
-    async def _run_legacy_update(self, operation: dict[str, Any], command: list[str]) -> dict[str, Any]:
+    async def _run_legacy_update(self, operation: dict[str, Any], command: list[str], profile_update=False) -> dict[str, Any]:
         device_id = str(operation["device_id"])
         operation["phase"] = "checking"
         write_operation(self.cache_path, operation)
-        before = await self._validate_legacy_device(device_id)
+        before = await self._validate_legacy_device(device_id, True) if profile_update else await self._validate_legacy_device(device_id)
         operation["phase"] = "building"
         write_operation(self.cache_path, operation)
         result = await self._run_json(command)
@@ -1046,13 +1102,13 @@ class MCUUpdateManagerComponent:
         built_version = (result.get("firmware_source") or {}).get("current_version")
         if not running_version or running_version != built_version:
             raise RuntimeError("Built firmware version does not match the running host; flash was not started.")
-        if not source_supports_embedded_config((result.get("firmware_source") or {}).get("path")):
+        if not profile_update and not source_supports_embedded_config((result.get("firmware_source") or {}).get("path")):
             raise RuntimeError("The running firmware source does not provide embedded MCU configuration; update the host source before flashing.")
         manifest = build.get("artifact_manifest")
         if not manifest or not Path(str(manifest)).is_file():
             raise RuntimeError("Build succeeded without a valid artifact manifest; flash was not started.")
         await self._ensure_not_printing()
-        after = await self._validate_legacy_device(device_id)
+        after = await self._validate_legacy_device(device_id, True) if profile_update else await self._validate_legacy_device(device_id)
         if before != after:
             raise RuntimeError("The device or confirmed profile changed during the build; flash was not started.")
         operation["phase"] = "flashing"

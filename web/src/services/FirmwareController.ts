@@ -6,6 +6,8 @@ import OperationState from '../stores/OperationState'
 import ReviewState from '../stores/ReviewState'
 import DeviceState from '../stores/DeviceState'
 import { verifiedKatapultResult } from './setup-resume'
+import { connection } from '../connection'
+interface BulkUpdateTarget { id: string; engine: string; version: string; target_version: string }
 
 import { isRecord } from '../utils/firmware'
 import {
@@ -98,6 +100,10 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     singleUpdateKind: 'legacy' | 'aldis' | 'downgrade' = 'legacy'
     updateAllConfirmed = false
     pendingUpdateNames: string[] = []
+    pendingUpdateIds: string[] = []
+    bulkPlanToken = ''
+    bulkPlanRows: BulkUpdateTarget[] = []
+    aldisConnected = false
     aldisHostVersion = ''
     busyAction = ''
     errorMessage = ''
@@ -240,7 +246,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     get wizardReviewSignature(): string { return JSON.stringify([this.wizardProfileId, this.wizardProfile?.settings, this.wizardTarget, this.wizardApplicationMode, this.wizardUsbSerial, this.wizardDeviceId]) }
     @Watch('wizardReviewSignature') invalidateWizardReview() { this.wizardConfirmed = false }
 
-    get updateReviewSignature(): string { const device = this.devices.find(item => item.id === this.singleUpdateDeviceId); return JSON.stringify([this.aldisHostVersion, device?.confirmed_profile, device?.firmware_version, this.selectedCatalogProfile(device || { id: '' })?.settings, this.aldisUpdateCandidates.map(item => item.id)]) }
+    get updateReviewSignature(): string { const device = this.devices.find(item => item.id === this.singleUpdateDeviceId); return JSON.stringify([this.currentHostVersion, device?.confirmed_profile, device?.firmware_version, this.selectedCatalogProfile(device || { id: '' })?.settings, this.bulkUpdateCandidates.map(item => [item.id, item.firmware_version, item.confirmed_profile])]) }
     @Watch('updateReviewSignature') invalidateUpdateReview() { this.singleUpdateConfirmed = false; this.updateAllConfirmed = false }
 
     @Watch('wizardProfileId')
@@ -690,17 +696,18 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     }
 
     artifactHistoryOptions(device: McuUpdateManagerDevice): Array<{ disabled: boolean; text: string; value: string }> {
-        return (device.artifact_history ?? []).map((artifact) => ({
+        const artifacts = device.artifact_history ?? []
+        const labels = artifacts.map(artifact => `${artifact.kind === 'last_good' ? this.$t('Machine.McuUpdateManagerPanel.LastKnownGood') : artifact.label}${artifact.created_at ? ` - ${new Date(artifact.created_at).toLocaleString()}` : ''}`)
+        return artifacts.map((artifact, index) => ({
             disabled: artifact.exists === false || !artifact.ref,
-            text: `${artifact.kind === 'last_good' ? this.$t('Machine.McuUpdateManagerPanel.LastKnownGood') : artifact.label}${
-                artifact.created_at ? ` - ${new Date(artifact.created_at).toLocaleString()}` : ''
-            }`,
+            text: labels[index] + (labels.filter(label => label === labels[index]).length > 1 ? ` · ${artifact.sha256?.slice(0, 8) || artifact.ref}${artifact.profile?.digest ? ' / ' + artifact.profile.digest.slice(0, 8) : ''}` : ''),
             value: artifact.ref ?? '',
         }))
     }
 
     selectedArtifactRef(device: McuUpdateManagerDevice): string {
-        return this.selectedArtifactRefs[device.id] ?? ''
+        const selected = this.selectedArtifactRefs[device.id] ?? ''
+        return device.artifact_history?.some(artifact => artifact.ref === selected && artifact.exists !== false) ? selected : ''
     }
 
     setSelectedArtifactRef(device: McuUpdateManagerDevice, value: string) {
@@ -1571,6 +1578,9 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         try {
             const extensions = await this.mcuListAgents()
             if (!extensions.agents.some((agent) => agent.name === 'aldis')) {
+                this.aldisConnected = false
+                this.aldisMcus = []
+                this.aldisHostVersion = ''
                 this.aldisMessage = 'Aldis agent is not connected.'
                 this.aldisBlocker = this.aldisMessage
                 if (this.aldisRunning) this.aldisTimer = window.setTimeout(() => this.refreshAldisStatus(), 5000)
@@ -1580,11 +1590,15 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
                 agent: 'aldis', method: 'status', arguments: null,
             }) as { api_version?: number; host?: { software_version?: string }; mcus?: Array<{ name: string; state: string; message?: string; actions?: string[] }>; blocker?: { message?: string } | null; run?: { run_id?: string; state?: string; messages?: Array<{ message?: string; mcu?: string | null }>; result?: Record<string, unknown> | null } | null }
             if (result.api_version !== 1 || !Array.isArray(result.mcus)) {
+                this.aldisConnected = false
+                this.aldisMcus = []
+                this.aldisHostVersion = ''
                 this.aldisMessage = 'Aldis returned an unsupported API version or invalid status.'
                 this.aldisBlocker = this.aldisMessage
                 return
             }
             const reportedMcus = result.mcus.filter((mcu) => mcu && typeof mcu.name === 'string' && typeof mcu.state === 'string')
+            this.aldisConnected = true
             if (reportedMcus.length || result.run?.state !== 'running') this.aldisMcus = reportedMcus
             this.aldisHostVersion = result.host?.software_version || ''
             this.aldisBlocker = result.blocker?.message || ''
@@ -1592,7 +1606,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             this.aldisRunId = result.run?.run_id || ''
             this.aldisRunResult = result.run?.result || null
             this.aldisRunMessages = (result.run?.messages || []).map((item) => `${item.mcu ? `${item.mcu}: ` : ''}${item.message || ''}`)
-            if (this.aldisRunning && this.operationKind !== 'aldis') this.openOperation('Aldis', 'aldis')
+            if (this.aldisRunning && !['aldis', 'bulk'].includes(this.operationKind)) this.openOperation('Aldis', 'aldis')
             if (this.operationKind === 'aldis' && result.run) {
                 this.operationRunning = this.aldisRunning
                 this.operationPhase = this.aldisRunning ? 'Updating' : 'Finished'
@@ -1602,6 +1616,9 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             if (this.aldisTimer !== null) window.clearTimeout(this.aldisTimer)
             this.aldisTimer = this.aldisRunning ? window.setTimeout(() => this.refreshAldisStatus(), 2000) : null
         } catch (error) {
+            this.aldisConnected = false
+            this.aldisMcus = []
+            this.aldisHostVersion = ''
             this.aldisMessage = `Aldis status unavailable: ${this.formatError(error)}`
             this.aldisBlocker = this.aldisMessage
             if (this.aldisRunning) this.aldisTimer = window.setTimeout(() => this.refreshAldisStatus(), 5000)
@@ -1644,10 +1661,23 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         this.updateReviewOpen = true
     }
 
+    get currentHostVersion(): string { return this.aldisHostVersion || connection.state.hostVersion }
     canUpdateLegacy(device: McuUpdateManagerDevice): boolean {
-        return this.aldisDevice(device)?.state === 'unsupported_legacy' && device.confirmed_by_user === true &&
-            !!device.actions?.can_build && !!device.actions?.can_flash && !device.actions?.vendor_managed
+        const target = this.currentHostVersion
+        return this.hardwareConfirmed(device) && !!device.firmware_version && !!target && device.firmware_version !== target &&
+            this.aldisDevice(device)?.state !== 'current' &&
+            !!device.actions?.can_build && !!device.actions?.can_flash && !device.actions?.vendor_managed && !this.isCartographer(device) && !this.isDfuDevice(device)
     }
+
+    aldisSupportLabel(device: McuUpdateManagerDevice): string {
+        if (this.isCartographer(device)) return 'Vendor firmware · Cartographer'
+        if (!this.aldisConnected) return 'Aldis unavailable · Profile updater'
+        const mcu = this.aldisDevice(device)
+        return mcu && ['current', 'update_available'].includes(mcu.state) ? 'Aldis supported' : 'Aldis unsupported · Profile updater'
+    }
+    aldisSupported(device: McuUpdateManagerDevice): boolean { return this.aldisConnected && !this.isCartographer(device) && ['current', 'update_available'].includes(this.aldisDevice(device)?.state || '') }
+    hardwareConfirmed(device: McuUpdateManagerDevice): boolean { return device.confirmed_by_user === true && !!device.confirmed_profile && this.selectedHardwareProfile(device) === device.confirmed_profile && (!this.isCartographer(device) || (!!device.vendor_firmware?.hardware?.confirmed_revision && this.cartographerRevision(device) === device.vendor_firmware.hardware.confirmed_revision)) }
+    get bulkUpdateCandidates(): McuUpdateManagerDevice[] { return this.devices.filter(device => this.hardwareConfirmed(device) && (this.aldisCanUpdate(device) || this.canUpdateLegacy(device))) }
 
     async updateLegacy(device: McuUpdateManagerDevice) {
         if (this.busy || this.aldisRunning || this.printerIsPrinting || !this.canUpdateLegacy(device)) return
@@ -1655,7 +1685,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         if (!profile) return
         this.singleUpdatePlanToken = ''
         this.singleUpdateSourceCommit = ''
-        const target = this.aldisHostVersion || 'current host version'
+        const target = this.currentHostVersion || 'current host version'
         this.busy = true
         this.errorMessage = ''
         try {
@@ -1670,7 +1700,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             const current = this.devices.find((item) => item.id === device.id)
             const currentProfile = current && this.selectedCatalogProfile(current)
             if (!current || !this.canUpdateLegacy(current) || current.confirmed_profile !== profile.id ||
-                (this.aldisHostVersion || 'current host version') !== target ||
+                (this.currentHostVersion || 'current host version') !== target ||
                 JSON.stringify(currentProfile?.settings) !== JSON.stringify(profile.settings))
                 throw new Error('Device or update settings changed. Review the update again.')
             this.singleUpdateKind = 'legacy'
@@ -1696,7 +1726,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     basicVersionText(device: McuUpdateManagerDevice): string {
         const current = device.firmware_version || 'Unknown version'
         const mcu = this.aldisDevice(device)
-        if ((mcu?.state === 'update_available' || this.canUpdateLegacy(device)) && this.aldisHostVersion && current !== this.aldisHostVersion) return `${current} → ${this.aldisHostVersion}`
+        if ((mcu?.state === 'update_available' || this.canUpdateLegacy(device)) && this.currentHostVersion && current !== this.currentHostVersion) return `${current} → ${this.currentHostVersion}`
         if (this.aldisFirmwareNewer(device) && this.aldisHostVersion) return `${current} → ${this.aldisHostVersion}`
         return current
     }
@@ -1705,36 +1735,54 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         return this.devices.filter((device) => this.aldisCanUpdate(device))
     }
 
-    openBulkReview() {
-        if (this.busy || this.aldisRunning || this.printerIsPrinting || !this.aldisUpdateCandidates.length) return
-        this.pendingUpdateNames = [...new Set(this.aldisUpdateCandidates.map((device) => this.aldisDevice(device)?.name).filter((name): name is string => !!name))]
-        this.updateAllConfirmed = false
-        this.bulkReviewOpen = this.pendingUpdateNames.length > 0
+    async openBulkReview() {
+        if (this.busy || this.aldisRunning || this.printerIsPrinting || !this.bulkUpdateCandidates.length) return
+        this.busy = true
+        this.bulkPlanToken = ''
+        try {
+            const ids = this.bulkUpdateCandidates.map(device => device.id)
+            const plan = await this.fetchApi<{ status: string; confirmation_token?: string; devices?: BulkUpdateTarget[] }>('/machine/mcu-update-manager/update_all', {
+                method: 'POST', body: JSON.stringify({ devices_json: JSON.stringify(ids) }),
+            }, true)
+            if (plan.status !== 'confirmation_required' || !plan.confirmation_token || !plan.devices?.length) throw new Error('A confirmed bulk update plan is required. Refresh devices and review again.')
+            this.bulkPlanToken = plan.confirmation_token
+            this.bulkPlanRows = plan.devices
+            this.pendingUpdateIds = ids
+            this.pendingUpdateNames = plan.devices.map(row => row.id)
+            this.updateAllConfirmed = false
+            this.bulkReviewOpen = true
+        } catch (error) { this.errorMessage = this.formatError(error) }
+        finally { this.busy = false }
     }
 
     async updateAllWithAldis() {
         if (!this.bulkReviewOpen || !this.updateAllConfirmed || this.busy || this.aldisRunning || this.printerIsPrinting) return
-        const allowed = new Set(this.aldisUpdateCandidates.map((device) => this.aldisDevice(device)?.name))
-        const names = this.pendingUpdateNames.slice()
-        if (!names.length || names.some((name) => !allowed.has(name))) {
+        const allowed = new Set(this.bulkUpdateCandidates.map(device => device.id))
+        const ids = this.pendingUpdateIds.slice()
+        if (!this.bulkPlanToken || !ids.length || ids.some(id => !allowed.has(id))) {
             this.bulkReviewOpen = false
             this.aldisMessage = 'Device eligibility changed. Check devices again before updating.'
             return
         }
+        const token = this.bulkPlanToken
+        this.bulkPlanToken = ''
         this.bulkReviewOpen = false
-        this.aldisRunning = true
-        this.aldisRunMessages = []
-        this.openOperation(names.join(', '), 'aldis')
+        this.busy = true
+        this.openOperation(ids.join(', '), 'bulk')
         try {
-            await this.mcuAgentRequest({
-                agent: 'aldis', method: 'update', arguments: { mcus: names },
+            const result = await this.fetchApi<{ job_id?: string }>('/machine/mcu-update-manager/update_all', {
+                method: 'POST', body: JSON.stringify({ devices_json: JSON.stringify(ids), confirmation_token: token }),
             })
-            await this.refreshAldisStatus()
+            this.bulkPlanToken = ''
+            if (!result.job_id) throw new Error('The bulk update was not queued')
+            this.operationJobId = result.job_id
+            this.startProgressRefresh()
+            await this.refreshOperation()
         } catch (error) {
-            this.aldisRunning = false
-            this.aldisMessage = `Aldis update failed: ${this.formatError(error)}`
+            this.busy = false
+            this.errorMessage = `Bulk update failed: ${this.formatError(error)}`
             this.operationRunning = false
-            this.operationError = this.aldisMessage
+            this.operationError = this.errorMessage
         }
     }
 
@@ -1748,7 +1796,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         this.singleUpdateProfileId = ''
         this.singleUpdateProfileName = ''
         this.singleUpdateSettings = []
-        this.singleUpdateTarget = this.aldisHostVersion || 'current host version'
+        this.singleUpdateTarget = this.currentHostVersion || 'current host version'
         this.singleUpdateConfirmed = false
         this.updateReviewOpen = true
     }
@@ -1764,7 +1812,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         if (!device || (this.singleUpdateKind === 'legacy' && (!this.canUpdateLegacy(device) || device.confirmed_profile !== this.singleUpdateProfileId)) ||
             (this.singleUpdateKind === 'aldis' && !this.aldisCanUpdate(device)) ||
             (this.singleUpdateKind === 'downgrade' && !this.aldisCanDowngrade(device)) ||
-            (this.aldisHostVersion || 'current host version') !== this.singleUpdateTarget) {
+            (this.currentHostVersion || 'current host version') !== this.singleUpdateTarget) {
             this.updateReviewOpen = false
             this.errorMessage = 'Device or update settings changed. Check devices again before updating.'
             return
@@ -1824,20 +1872,24 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     }
 
     async switchFirmwareRef() {
+        if (connection.hostBlocked || this.busy || this.aldisRunning) return
         const targetRef = this.selectedFirmwareRef
         const option = this.versionOptions.find((item) => item.value === targetRef)
-        const label = option?.label ?? targetRef
+        const channels: Record<string, string> = { klipper: 'Klipper (master)', kalico: 'Kalico (main)', 'kalico-bleeding-edge-v2': 'Kalico bleeding-edge-v2 (experimental)' }
+        const label = targetRef.startsWith('channel:') ? channels[targetRef.slice(8)] || targetRef : targetRef === 'latest' ? 'Latest version of the tracking branch' : option?.label ?? targetRef
         let comparisonText: string
         let expectedCurrent: string
         let expectedSelected: string
+        let confirmationToken: string
         try {
-            const preview = await this.fetchApi<{ status?: string; message?: string; comparison?: { current: string; selected: string; removed: { count: number; commits: string[] }; added: { count: number; commits: string[] } } }>(
+            const preview = await this.fetchApi<{ status?: string; message?: string; confirmation_token?: string; comparison?: { current: string; selected: string; removed: { count: number; commits: string[] }; added: { count: number; commits: string[] } } }>(
                 '/machine/mcu-update-manager/compare_firmware_ref',
-                { body: JSON.stringify({ firmware_ref: targetRef }), headers: { 'Content-Type': 'application/json' }, method: 'POST' }
+                { body: JSON.stringify({ firmware_ref: targetRef }), headers: { 'Content-Type': 'application/json' }, method: 'POST', signal: AbortSignal.timeout(120000) }
             )
-            if (!preview.comparison) throw new Error(preview.message || 'Could not compare the selected versions.')
+            if (!preview.comparison || preview.status === 'blocked' || !preview.confirmation_token) throw new Error(preview.message || 'Could not prepare a confirmed host version plan.')
             expectedCurrent = preview.comparison.current
             expectedSelected = preview.comparison.selected
+            confirmationToken = preview.confirmation_token
             const describeChanges = (title: string, changes: { count: number; commits: string[] }) =>
                 `${title} (${changes.count}):\n${changes.commits.join('\n') || 'None'}${changes.count > changes.commits.length ? '\n… additional commits not shown' : ''}`
             comparisonText = `${describeChanges('Changes removed', preview.comparison.removed)}\n\n${describeChanges('Changes added', preview.comparison.added)}`
@@ -1846,10 +1898,10 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             return
         }
         const confirmed = await this.confirmAction(
-            `Switch the Klipper/Kalico host to ${label}?\n\n${comparisonText}\n\nKlipper will stop and restart. This changes the host source and may require configuration changes or matching MCU firmware. Printing will remain unavailable until the printer is ready. Local untracked files are preserved; conflicting changes block the switch.\n\nA commit or tag is intentionally checked out as a detached HEAD. Returning to the local main branch does not automatically update it to the latest remote version.`,
+            `Switch the Klipper/Kalico host to ${label}?\n\n${comparisonText}\n\nKlipper will stop and restart. The previous Git revision is backed up. This changes the host source only: MCU firmware is not flashed. Configuration changes or matching MCU firmware may be required. Local untracked add-ons are preserved, but compatibility is not guaranteed. Conflicting source changes block this operation.\n\n${targetRef.startsWith('channel:') || targetRef.startsWith('host-commit:') ? 'Official project/branch selection also changes origin and installs host Python requirements. Printer configuration is backed up but is not automatically converted. Check Moonraker updater status after changing project. Bleeding-edge-v2 is experimental.' : targetRef === 'latest' ? 'The tracking branch is updated by fast-forward only; divergent local changes are never overwritten.' : 'This revision is intentionally pinned. Update returns to the latest tracking branch; History can review a return to the recorded previous revision.'}`,
             { title: 'Review host version change', fields: [{ label: 'Current commit', value: expectedCurrent }, { label: 'Target', value: label }, { label: 'Target commit', value: expectedSelected }] }
         )
-        if (!confirmed) return
+        if (!confirmed || connection.hostBlocked || this.busy || this.aldisRunning) return
 
         this.openOperation('Klipper / Kalico host', 'host')
         this.busy = true
@@ -1865,6 +1917,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
                         firmware_ref: targetRef,
                         expected_current: expectedCurrent,
                         expected_selected: expectedSelected,
+                        confirmation_token: confirmationToken,
                     }),
                     headers: { 'Content-Type': 'application/json' },
                     method: 'POST',
@@ -2035,14 +2088,15 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
                 this.continueWizardAfterKatapult()
             }
 
-            if (job && (active || this.operationKind !== 'aldis') && ['switch_firmware_ref', 'legacy_update', 'build', 'flash', 'dfu_flash', 'cartographer_flash', 'cartographer_dfu_flash', 'cartographer_usb_to_can'].includes(job.action || '') && (active || !this.operationJobId || this.operationJobId === job.job_id)) {
+            if (job && (active || this.operationKind !== 'aldis') && ['switch_firmware_ref', 'bulk_update', 'legacy_update', 'build', 'flash', 'dfu_flash', 'cartographer_flash', 'cartographer_dfu_flash', 'cartographer_usb_to_can'].includes(job.action || '') && (active || !this.operationJobId || this.operationJobId === job.job_id)) {
                 if (this.operationJobId !== job.job_id) {
-                    this.openOperation(job.device_id || 'Klipper / Kalico host', 'manager')
+                    this.openOperation(job.device_id || (job.action === 'bulk_update' ? 'Update All' : 'Klipper / Kalico host'), job.action === 'bulk_update' ? 'bulk' : 'manager')
                     this.operationJobId = job.job_id || ''
                 }
                 this.operationRunning = active
                 this.operationPhase = job.phase || job.status || 'Preparing'
                 this.operationError = job.error || ''
+                if (job.action === 'bulk_update' && job.bulk_log) this.operationFlashLog = job.bulk_log
                 if (job.action === 'switch_firmware_ref' && !active && isRecord(job.result)) {
                     const host = job.result.host
                     if (isRecord(host)) {

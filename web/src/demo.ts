@@ -44,16 +44,22 @@ const devices = rows.map(([id, name, , chip, transport], index) => ({
   last_operation: id === 'ouroboros' ? { action: 'flash', status: 'ok', completed_at: '2026-12-06T18:42:13Z',
     log_tail: '18:42:11  ouroboros: programming complete\n18:42:12  ouroboros: MCU reconnected\n18:42:13  Klipper service restored' } : undefined,
 }))
+function demoTime(daysAgo: number, time: string) {
+  const date = new Date()
+  date.setDate(date.getDate() - daysAgo)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}T${time}`
+}
 const history = { scope: 'Illustrative data. No printer is connected in demo mode.', warning: '', events: [
-  { id: 'demo-all', source: 'aldis', action: 'update_all', status: 'ok', device_id: '', started_at: '2026-12-07T10:24:00',
+  { id: 'demo-all', source: 'aldis', action: 'update_all', status: 'ok', device_id: '', started_at: demoTime(0, '10:24:00'),
     completed_at: '', devices: ['mcu', 'ebb', 'ouroboros'].map(name => ({ name, status: 'updated', before_version: previous, target_version: target })),
     messages: [{ device: 'mcu', message: 'Programming complete' }] },
   { id: 'demo-host', source: 'manager', action: 'switch_firmware_ref', status: 'ok', device_id: '',
-    started_at: '2026-12-07T10:18:00', completed_at: '2026-12-07T10:19:00', before_version: previous, target_ref: target },
+    started_at: demoTime(0, '10:18:00'), completed_at: demoTime(0, '10:19:00'), before_version: previous, target_ref: target,
+    host: { before_commit: 'a'.repeat(40), after_commit: 'c'.repeat(40), before_channel: 'kalico', after_channel: 'kalico' }, installed_version: target },
   { id: 'demo-usb', source: 'manager', action: 'flash', status: 'ok', device_id: 'ouroboros',
-    started_at: '2026-12-06T18:42:00', completed_at: '2026-12-06T18:42:13', before_version: 'v2026.12.00-0', target_ref: previous },
+    started_at: demoTime(1, '18:42:00'), completed_at: demoTime(1, '18:42:13'), before_version: 'v2026.12.00-0', target_ref: previous },
   { id: 'demo-fail', source: 'manager', action: 'flash', status: 'failed', device_id: 'ouroboros',
-    started_at: '2026-12-06T17:12:00', completed_at: '2026-12-06T17:12:45', error: 'USB reconnect timed out' },
+    started_at: demoTime(1, '17:12:00'), completed_at: demoTime(1, '17:12:45'), error: 'USB reconnect timed out' },
 ] }
 
 export function demoFetch(path: string, init?: RequestInit): Response {
@@ -63,7 +69,7 @@ export function demoFetch(path: string, init?: RequestInit): Response {
   if (!['GET', 'HEAD'].includes(method) && !(method === 'POST' && (isStatus || isComparison))) return new Response(JSON.stringify({ error: { message: 'Demo mode is read-only. No command was sent.' } }), { status: 403 })
   let result: unknown = {}
   if (path.includes('/mcu-update-manager/status')) result = { devices, profile_catalog: profiles, firmware_source: { ref: 'current', repositories: {
-    active_source: 'klipper', default_project: 'kalico', sources: [{ name: 'klipper', project: 'kalico', version: target, branch: 'main', full_head: 'c'.repeat(40), remote: 'https://github.com/KalicoCrew/kalico.git', tracked_dirty: false }],
+    active_source: 'klipper', default_project: 'kalico', sources: [{ name: 'klipper', project: 'kalico', channel: 'kalico', version: target, branch: 'main', upstream: 'origin/main', full_head: 'c'.repeat(40), remote: 'https://github.com/KalicoCrew/kalico.git', tracked_dirty: false }],
     version_options: revisions, update_available: false } }, discovery: { scanned_at: '2026-12-07T10:30:00Z' } }
   else if (isComparison) {
     const ref = JSON.parse(String(init?.body || '{}')).firmware_ref

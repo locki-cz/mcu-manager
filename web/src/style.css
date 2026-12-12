@@ -1,6 +1,10 @@
 :root { color-scheme: dark; --surface: #202020; --raised: #282828; --line: #3b3b3b; --muted: #ababab; --selection: #173c56; }
 .topbar-tools { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .topbar-tools .v-btn--icon { width: 44px; height: 44px; flex: 0 0 44px; }
+.topbar .printer-status, .connection-label, .firmware-label { display: inline-flex; align-items: center; gap: 10px; }
+.status-dot { display: inline-block; flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.topbar .connection-label { border-left: 1px solid var(--line); padding-left: 16px; margin-left: 12px; }
+.topbar .firmware-label { padding-left: 8px; }
 .review-summary { white-space: pre-wrap; overflow-wrap: anywhere; }
 .skip-link { position: absolute; top: 4px; left: 4px; transform: translateY(-200%); z-index: 100; padding: 12px; background: var(--raised); color: inherit; }
 .skip-link:focus { transform: none; }
@@ -130,6 +134,10 @@ main { max-width: 1800px; margin: auto; padding: 26px 28px 20px; }
 .inventory-actions .v-btn__content { white-space: normal; }
 .inline-setup { border-top: 1px solid var(--line); padding-top: 24px; margin-top: 16px; min-width: 0; }
 .inline-setup > h2 { margin-bottom: 24px; }
+.device-operation { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 20px; min-width: 0; }
+.device-operation-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.device-operation-heading h2 { display: flex; align-items: center; gap: 10px; }
+.recorded-output { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 52vh; overflow: auto; font-size: 12px; }
 .discovery-progress { margin: 16px 0; }
 .discovery-progress > div:first-child { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
 .discovery-progress span { min-width: 0; overflow-wrap: anywhere; }
@@ -161,20 +169,32 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .history-toolbar .v-select, .profile-toolbar .v-select { max-width: 220px; }
 .history-toolbar .v-text-field, .profile-toolbar .v-text-field { min-width: 0; }
 .timeline { padding-right: 24px; min-width: 0; }
-.timeline-day { padding: 12px 0 18px; border-top: 1px solid var(--line); margin-top: 16px; font-size: 16px !important; }
+.timeline-day { padding: 16px 0 18px; border-top: 1px solid var(--line); margin-top: 16px; font-size: 18px !important; }
 .timeline-day:first-child { margin-top: 0; }
-.timeline-event { display: grid; grid-template-columns: 43px 28px minmax(0, 1fr) 20px; align-items: start; gap: 8px; width: 100%; text-align: left; padding: 14px 8px; border-bottom: 1px solid var(--line); }
-.timeline-event:hover { background: var(--raised); }
-.timeline-event.selected { background: var(--selection); box-shadow: inset 3px 0 #2196f3; }
-.timeline-event time { font-size: 12px; margin-top: 3px; }
-.timeline-node { position: relative; }
+.timeline-event { display: grid; grid-template-columns: 43px 28px minmax(0, 1fr); align-items: stretch; gap: 8px; width: 100%; text-align: left; padding: 0 0 12px; }
+.timeline-event time { font-size: 12px; margin-top: 18px; }
+.timeline-node { position: relative; padding-top: 16px; text-align: center; }
+.timeline-node::before { content: ''; position: absolute; width: 1px; background: var(--line); top: 38px; bottom: -28px; left: 50%; }
+.timeline-event:last-of-type .timeline-node::before { bottom: 0; }
+.event-body { min-width: 0; border: 1px solid transparent; border-bottom-color: var(--line); border-radius: 4px; }
+.timeline-event.selected .event-body { background: var(--selection); border-color: #2196f3; }
+.event-summary { display: grid; grid-template-columns: 28px minmax(0, 1fr) 18px; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px 12px; }
+.event-summary:hover { background: var(--raised); }
 .event-content { min-width: 0; }
 .event-content > strong { display: block; font-size: 15px; font-weight: 500; }
 .event-content > span { color: var(--muted); font-size: 12px; display: block; margin-top: 5px; }
 .event-content > small { display: block; line-height: 1.6; margin-top: 6px; overflow-wrap: anywhere; }
-.event-devices { margin-top: 12px; }
-.event-devices > div { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between; font-size: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
-.event-devices b { font-weight: 500; }
+.event-devices { margin-top: 0; }
+.event-device-row { display: grid; grid-template-columns: 20px 20px minmax(65px, 1fr) minmax(0, 2fr); gap: 10px; align-items: center; text-align: left; width: 100%; font-size: 12px; padding: 10px 12px; border-top: 1px solid var(--line); }
+.event-device-row .mcu-icon { width: 18px; height: 18px; }
+.event-device-row:hover, .event-device-row.selected { background: rgba(33, 150, 243, .1); }
+.event-device-version { min-width: 0; overflow-wrap: anywhere; }
+.log-record-title { display: flex; align-items: center; gap: 12px; }
+.log-operation-state { display: flex; align-items: center; gap: 12px; padding-top: 24px; border-top: 1px solid var(--line); color: var(--muted); }
+.history-toolbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(160px, 1.6fr); }
+.history-toolbar .v-select { max-width: none; min-width: 0; }
+@media (max-width: 1400px) { .event-device-row { grid-template-columns: 20px 20px minmax(0, 1fr); } .event-device-version { grid-column: 3; } }
+@media (max-width: 1100px) { .history-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); } .history-toolbar > .v-text-field:last-child { grid-column: 1 / -1; } }
 .event-device-result { padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
 .event-device-result > * { display: block; margin-bottom: 4px; }
 .event-device-result small { color: var(--muted); }
@@ -249,7 +269,8 @@ dd { margin: 0; overflow-wrap: anywhere; }
   .history-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
   .history-toolbar .v-select { max-width: none; min-width: 0; }
   .history-toolbar > .v-text-field:last-child { grid-column: 1 / -1; }
-  .timeline-event { grid-template-columns: 35px 22px minmax(0, 1fr) 14px; gap: 6px; padding: 14px 5px; }
+  .timeline-event { grid-template-columns: 35px 22px minmax(0, 1fr); gap: 6px; padding: 0 0 12px; }
+  .event-summary { grid-template-columns: 22px minmax(0, 1fr) 16px; gap: 8px; padding: 12px 8px; }
   .timeline-event time { font-size: 11px; }
   .event-content > strong { font-size: 14px; }
   .event-devices > div { font-size: 11px; }
@@ -259,3 +280,24 @@ dd { margin: 0; overflow-wrap: anywhere; }
   .profile-mode { display: none; }
   .mcu-update-manager-profile-setting { grid-template-columns: minmax(0, 1fr); gap: 3px; }
 }
+
+.flash-log-layout { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.host-channel-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 24px; }
+.host-channel-controls > .v-input { flex: 1 1 280px; max-width: 500px; }
+.device-detail-section { padding: 24px 0; border-top: 1px solid var(--line); min-width: 0; }
+.device-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.device-inline-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.confirmed-hardware .v-label { color: #66bb6a !important; }
+.v-application.theme--light .confirmed-hardware .v-label { color: #2e7d32 !important; }
+.device-detail-section h4 { margin: 20px 0 12px; }
+.flash-log-records { min-width: 0; }
+.flash-log-records > button { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 16px 12px; border-bottom: 1px solid var(--line); text-align: left; color: inherit; }
+.flash-log-records > button.selected { background: var(--selection); border-left: 3px solid #2196f3; }
+.flash-log-records span { min-width: 0; overflow-wrap: anywhere; }
+.flash-log-records strong, .flash-log-records time { display: block; }
+.flash-log-records time { margin-top: 6px; font-size: 12px; color: var(--muted); }
+.flash-log-output { min-width: 0; }
+.flash-log-output header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.flash-log-output h2 { font-size: 18px; }
+.flash-log-output .recorded-output { max-height: 70vh; padding: 16px; border: 1px solid var(--line); }
+@media (max-width: 700px) { .flash-log-layout { grid-template-columns: minmax(0, 1fr); } .flash-log-records { max-height: 240px; overflow-y: auto; } }

@@ -32,11 +32,61 @@ def operation_event(operation):
     context = operation.get('history_context')
     if not isinstance(context, dict):
         context = {}
-    return {'id': identifier, 'source': 'manager', 'action': text(operation.get('action'), 80),
+    output = operation.get('history_output')
+    messages = [{'message': text(item.get('message'), 64000), **({'device': text(item['device'], 128)} if item.get('device') else {})} for item in (output if isinstance(output, list) else [])[:4]
+                if isinstance(item, dict) and isinstance(item.get('message'), str)]
+    result = operation.get('result') if isinstance(operation.get('result'), dict) else {}
+    repository = result.get('repository') if isinstance(result.get('repository'), dict) else {}
+    target = result.get('target') if isinstance(result.get('target'), dict) else {}
+    after = result.get('repository_after') if isinstance(result.get('repository_after'), dict) else {}
+    host = {}
+    if operation.get('action') == 'switch_firmware_ref':
+        for key, value in {'before_commit': repository.get('current_full_head'), 'after_commit': target.get('commit'),
+                           'before_channel': repository.get('channel'), 'after_channel': target.get('channel') or repository.get('channel')}.items():
+            if value and ((key.endswith('commit') and re.fullmatch(r'[a-f0-9]{40}', str(value))) or
+                          (key.endswith('channel') and value in {'klipper', 'kalico', 'kalico-bleeding-edge-v2'})):
+                host[key] = value
+    return {'id': identifier, 'source': 'manager', 'action': 'update_all' if operation.get('action') == 'bulk_update' else text(operation.get('action'), 80),
             'device_id': text(operation.get('device_id'), 128), 'status': operation['status'],
             'started_at': text(operation.get('started_at'), 80), 'completed_at': text(operation.get('completed_at'), 80),
-            'error': text(operation.get('error')), 'before_version': text(context.get('before_version'), 200),
-            'target_ref': text(context.get('target_ref'), 200), 'profile_id': text(context.get('profile_id'), 200)}
+            'error': text(operation.get('error')), 'before_version': text(context.get('before_version') or repository.get('current_version'), 200),
+            'target_ref': text(context.get('target_ref'), 200), 'profile_id': text(context.get('profile_id'), 200),
+            'messages': messages, 'host': host,
+            'installed_version': text(after.get('version'), 200),
+            'devices': [{'name': text(row.get('name'), 128), 'status': text(row.get('status'), 40),
+                         'message': text(row.get('message')), 'before_version': text(row.get('before_version'), 200),
+                         'target_version': text(row.get('target_version'), 200), 'engine': text(row.get('engine'), 40)}
+                        for row in result.get('mcus', [])[:64] if isinstance(row, dict)] if isinstance(result.get('mcus'), list) else []}
+
+
+def snapshot_operation_output(result, *, build_root, device_id):
+    """Retain bounded log text, never arbitrary job payloads or paths outside this MCU."""
+    from .path_safety import device_directory
+    if not isinstance(result, dict) or not device_id:
+        return []
+    root = device_directory(build_root, str(device_id))
+    candidates = []
+    for section, keys in ((result, ('log',)), (result.get('build'), ('build_log',)),
+                          (result.get('flash'), ('flash_log', 'log')), (result.get('workspace'), ('log',))):
+        if isinstance(section, dict):
+            candidates.extend(section.get(key) for key in keys if isinstance(section.get(key), str))
+    messages, seen = [], set()
+    for candidate in candidates:
+        try:
+            path = contained_path(root, Path(candidate).expanduser())
+            if path in seen:
+                continue
+            seen.add(path)
+            with path.open('rb') as stream:
+                stream.seek(0, 2)
+                size = stream.tell()
+                stream.seek(max(0, size - 16000))
+                content = stream.read(16000).decode('utf-8', errors='replace')
+            prefix = f'{path.name} (retained tail)\n' if size > 16000 else f'{path.name}\n'
+            messages.append({'message': text(prefix + content, 17000)})
+        except (OSError, ValueError):
+            continue
+    return messages[:4]
 
 
 def save_event(journal, event):

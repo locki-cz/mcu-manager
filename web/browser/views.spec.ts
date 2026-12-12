@@ -2,14 +2,14 @@ import { expect, test, type Page } from '@playwright/test'
 async function navigate(page: Page, path: string) { await page.evaluate(path => { location.hash = '#/' + path }, path) }
 async function fits(page: Page) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true)
-  expect(await page.locator('img').evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0))).toBe(true)
+  await expect.poll(() => page.locator('img').evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0))).toBe(true)
 }
 test('all pages fit in dark and light themes', async ({ page }, testInfo) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message))
   await page.goto('/?demo=1#/devices'); await page.locator('.device-row').first().waitFor()
   for (const theme of ['dark', 'light']) {
     if (theme === 'light') { await page.getByRole('button', { name: 'Toggle dark theme', exact: true }).click(); await expect(page.locator('.v-application')).toHaveClass(/theme--light/) }
-    for (const [path, selector] of [['devices', '.device-row'], ['klipper', '.revision-row'], ['history', '.timeline-event'], ['profiles', '.profile-list > button']]) {
+    for (const [path, selector] of [['devices', '.device-row'], ['klipper', '.revision-row'], ['history', '.timeline-event'], ['logs', '.recorded-output'], ['profiles', '.profile-list > button']]) {
       await navigate(page, path); await expect(page.locator(selector).first()).toBeVisible(); await fits(page)
       await page.screenshot({ path: testInfo.outputPath(`${path}-${theme}.png`), animations: 'disabled' }); await expect(page.locator('.v-dialog')).toHaveCount(0)
     }
@@ -60,6 +60,6 @@ test('Cartographer hardware review uses a vendor profile', async ({ page }, test
   await expect(page.getByRole('checkbox', { name: 'I checked the Cartographer model and USB / CAN connection.' })).toBeVisible(); await fits(page)
 })
 for (const tab of ['hardware', 'connection', 'logs']) test(`device ${tab} is a normal page`, async ({ page }) => {
-  await page.goto(`/?demo=1#/devices/mcu/${tab}`); await expect(page.locator('.device-tabs')).toBeVisible(); await fits(page)
+  await page.goto(`/?demo=1#/devices/mcu/${tab}`); await expect(page.locator('.device-page')).toBeVisible(); await expect(page.locator('.device-tabs')).toHaveCount(0); await fits(page)
   await expect(page.locator('.v-dialog')).toHaveCount(0); await page.getByRole('link', { name: 'Back to devices', exact: true }).click(); await expect(page.locator('.device-row').first()).toBeVisible()
 })

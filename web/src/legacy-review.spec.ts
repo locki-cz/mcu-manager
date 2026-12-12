@@ -9,7 +9,7 @@ describe('one server-bound legacy update review', () => {
     const engine = new McuEngine()
     engines.push(engine)
     vi.spyOn(engine, 'printerIsPrinting', 'get').mockReturnValue(false)
-    const device = { id: 'ebb', confirmed_profile: 'board', confirmed_by_user: true,
+    const device = { id: 'ebb', firmware_version: 'v1-1', confirmed_profile: 'board', confirmed_by_user: true,
       actions: { can_build: true, can_flash: true } }
     engine.status = { devices: [device], profile_catalog: [{ id: 'board', name: 'Board',
       verification: { ready: true, reasons: [] }, settings: { klipper: { processor: 'STM32G0B1' } } }] }

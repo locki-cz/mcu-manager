@@ -1,0 +1,40 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import McuEngine from './services/FirmwareController'
+
+const engines: InstanceType<typeof McuEngine>[] = []
+afterEach(() => { engines.splice(0).forEach(engine => engine.$destroy()); vi.restoreAllMocks() })
+
+describe('bulk updater preference and profile fallback', () => {
+  function setup() {
+    const engine = new McuEngine(); engines.push(engine)
+    const device = { id: 'ebb', firmware_version: 'old', confirmed_by_user: true, confirmed_profile: 'board', actions: { can_build: true, can_flash: true } }
+    engine.status = { devices: [device, { ...device, id: 'cartographer', actions: { vendor_managed: true } }, { ...device, id: 'unconfirmed', confirmed_by_user: false }] }
+    engine.aldisHostVersion = 'new'
+    vi.spyOn(engine, 'printerIsPrinting', 'get').mockReturnValue(false)
+    return { engine, device }
+  }
+  it('offers confirmed profiles without Aldis and excludes vendor/unconfirmed devices', () => {
+    const { engine, device } = setup()
+    expect(engine.bulkUpdateCandidates.map(row => row.id)).toEqual(['ebb'])
+    expect(engine.aldisSupportLabel(device)).toContain('Aldis unavailable')
+    engine.aldisConnected = true; engine.aldisMcus = [{ name: 'mcu ebb', state: 'update_available', actions: ['update'] }]
+    expect(engine.aldisSupported(device)).toBe(true)
+    expect(engine.aldisCanUpdate(device)).toBe(true)
+  })
+  it('reviews a server-bound profile batch and queues it without a browser-side Aldis request', async () => {
+    const { engine } = setup()
+    const fetch = vi.spyOn(engine, 'fetchApi').mockResolvedValueOnce({ status: 'confirmation_required', confirmation_token: 'bulk-plan', devices: [{ id: 'ebb', engine: 'profile', version: 'old', target_version: 'new' }] }).mockResolvedValueOnce({ job_id: 'job' })
+    const agent = vi.spyOn(engine, 'mcuAgentRequest')
+    vi.spyOn(engine, 'startProgressRefresh').mockImplementation(() => {})
+    vi.spyOn(engine, 'refreshOperation').mockResolvedValue()
+    await engine.openBulkReview()
+    expect(engine.bulkReviewOpen).toBe(true)
+    expect(engine.bulkPlanRows[0].engine).toBe('profile')
+    expect(fetch).toHaveBeenCalledTimes(1)
+    engine.updateAllConfirmed = true
+    await engine.updateAllWithAldis()
+    expect(JSON.parse(String(fetch.mock.calls[1][1]?.body)).confirmation_token).toBe('bulk-plan')
+    expect(engine.operationKind).toBe('bulk')
+    expect(agent).not.toHaveBeenCalled()
+  })
+})

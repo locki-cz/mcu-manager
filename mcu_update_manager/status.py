@@ -176,6 +176,7 @@ def artifact_history_for_device(*, device_id: str, build_root: str) -> list[dict
                     "created_at": (artifact.get("build") or {}).get("completed_at"),
                 }
             )
+        entries = deduplicate_artifact_history(entries)
         last_good = root / "last-good-artifact.json"
         if last_good.exists():
             try:
@@ -207,6 +208,25 @@ def artifact_history_for_device(*, device_id: str, build_root: str) -> list[dict
             except (OSError, json.JSONDecodeError):
                 pass
     return entries
+
+
+def deduplicate_artifact_history(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    unique: list[dict[str, Any]] = []
+    positions = {}
+    for entry in entries:
+        profile = entry.get("profile") if isinstance(entry.get("profile"), dict) else {}
+        digest = entry.get("sha256")
+        key = (digest or entry.get("path") or entry.get("ref"), str(profile.get("id") or ""), str(profile.get("digest") or ""))
+        if key not in positions:
+            positions[key] = len(unique)
+            unique.append(entry)
+            continue
+        index = positions[key]
+        old = unique[index]
+        rank = lambda item: (item.get("exists") is True and item.get("status") == "ok", str(item.get("ref", "")).startswith("history:"))
+        if rank(entry) > rank(old):
+            unique[index] = entry
+    return unique
 
 
 def mark_previous_artifact_option(firmware_source: dict[str, Any], available: bool) -> None:
