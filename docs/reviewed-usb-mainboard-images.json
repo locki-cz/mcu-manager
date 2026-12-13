@@ -1,0 +1,354 @@
+[
+  {
+    "title": "BigTreeTech Kraken",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/Esoterical/voron_canbus/assets/124253477/42a4f43f-5f52-468b-a8dc-1a8dce937ea7",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_Kraken.md",
+    "sha256": "9cb965fe247f85c7f4a175b48d152115493ef9af7e8540d5c81cf6a31b8f0aff"
+  },
+  {
+    "title": "BigTreeTech Kraken",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/53f6c4d5-89a1-4f7d-b8db-34380e60b91e",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_Kraken.md",
+    "sha256": "0d14d51c6e0e41d199917a77b24dd2f44e399133077eb6d96ef84168e6ff7797"
+  },
+  {
+    "title": "BigTreeTech Manta E3EZ",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/Esoterical/voron_canbus/assets/124253477/074383e9-fd53-4672-ae33-c9fd9d37e513",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_Manta_E3EZ.md",
+    "sha256": "70e4d91f06e27ff9b5a1368bf462437febd75329a7b4c44fc9495ab59b695b23"
+  },
+  {
+    "title": "BigTreeTech Manta E3EZ",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/60b6dd25-c2df-41c9-a022-86b03d7e6080",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_Manta_E3EZ.md",
+    "sha256": "8447d7d9b1b02c34f1d5989a9f10e9e6f59eae3b0ca6dfdb3582c00e84219b27"
+  },
+  {
+    "title": "BigTreeTech Manta M5P V1.0",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://user-images.githubusercontent.com/124253477/235831073-92c31a1a-d252-4deb-9f94-e4f2e755881d.png",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_Manta_M5P_v1.0.md",
+    "sha256": "406b1560985e87ad1d75ccdbb2488fdcfb56efe8ebe089221072b9b0d5880708"
+  },
+  {
+    "title": "BigTreeTech Manta M5P V1.0",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/37731fdb-7bb2-4333-a695-cf59080b7015",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_Manta_M5P_v1.0.md",
+    "sha256": "8447d7d9b1b02c34f1d5989a9f10e9e6f59eae3b0ca6dfdb3582c00e84219b27"
+  },
+  {
+    "title": "BigTreeTech Manta M8P V1.1",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://user-images.githubusercontent.com/14154875/225157525-d1b8f813-ab11-4f59-87fa-45f8a3ee2a6a.png",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_Manta_M8P_v1.1.md",
+    "sha256": "9abf7c0f39a92a284941a1c1f15602d16636fd9457806456f2b55707e6486976"
+  },
+  {
+    "title": "BigTreeTech Manta M8P V1.1",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/b03da6c4-d096-4d41-ae35-b6b971971482",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_Manta_M8P_v1.1.md",
+    "sha256": "8447d7d9b1b02c34f1d5989a9f10e9e6f59eae3b0ca6dfdb3582c00e84219b27"
+  },
+  {
+    "title": "BigTreeTech Manta M8P V2.0",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/user-attachments/assets/fbcecc8f-2b89-488c-ab01-75cbedef0fae",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_Manta_M8P_v2.0.md",
+    "sha256": "5ee2d310fef814e15483778431b6745830b6ccf1e6cecd78901dbdaac18e1f97"
+  },
+  {
+    "title": "BigTreeTech Manta M8P V2.0",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/fbe59fbd-1c05-4edf-8c21-e64cc4db8644",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_Manta_M8P_v2.0.md",
+    "sha256": "6faae009a2e0059d72e328017666d76263a7f557b4f91e9d78ed56bb91d2e4de"
+  },
+  {
+    "title": "BigTreeTech Octopus",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/Esoterical/voron_canbus/assets/124253477/673ce3c6-5bd7-48a8-bcd4-99aeefb0f0a2",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_Octopus.md",
+    "sha256": "a35a924b32ca01fdeb021e9a93501aecac7b56ae10637f0a9378be5c664ff9f8"
+  },
+  {
+    "title": "BigTreeTech Octopus",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/db3a9c4f-5aa2-4017-a217-dd76286e9c0d",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_Octopus.md",
+    "sha256": "172a18327017255ed7ce22cf6fd07909902790570e23f37e5015b2a32521dfdd"
+  },
+  {
+    "title": "BigTreeTech Octopus Max EZ",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/Esoterical/voron_canbus/assets/124253477/ce6782aa-aaa7-4e95-a664-cf490f82f535",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_Octopus_Max_EZ.md",
+    "sha256": "cca6b2fcc60536bc43ea7553f5132c6f59d12c69da6c35d9fda0810e4608124d"
+  },
+  {
+    "title": "BigTreeTech Octopus Max EZ",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/da637ceb-1547-47cd-b1a5-3e54802bdeae",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_Octopus_Max_EZ.md",
+    "sha256": "f978cd0cb3e4753c4676871736d1b7703a68472c229ca820def1c67ce7cbad63"
+  },
+  {
+    "title": "BigTreeTech Octopus X7 (Troodon)",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/Esoterical/voron_canbus/assets/124253477/ec17d20a-2aba-4cc5-809f-aa1748a76a63",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_Octopus_X7.md",
+    "sha256": "6b6cd0679f2c206a8ec10efb7669d636e6d49ea6c2b44c7cf75aabb2fa243d8f"
+  },
+  {
+    "title": "BigTreeTech Octopus X7 (Troodon)",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/5eb2ebe0-026b-4d7a-aeba-f4b7a9e948e0",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_Octopus_X7.md",
+    "sha256": "d66140195c933c89b64cd67cd4f1ec594734a67c79dc3832b7019a9f4aa4a3f7"
+  },
+  {
+    "title": "BigTreeTech SKR-3",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://user-images.githubusercontent.com/124253477/236376883-34ae7805-365a-40ad-a5fc-f613e9d1fc4d.png",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_SKR-3.md",
+    "sha256": "b1fa400d1cd3d9acee4f27aad0d7af9dbb1ea1d9b07cdca5ad111ae38033ae65"
+  },
+  {
+    "title": "BigTreeTech SKR-3",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/314699bc-4433-4f51-b555-3009d58551fd",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_SKR-3.md",
+    "sha256": "502b4367b017646799fe1cfbd1a008f7332965b48232777a68fcb199df4d17e0"
+  },
+  {
+    "title": "BigTreeTech SKR-3 EZ",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://user-images.githubusercontent.com/124253477/236376883-34ae7805-365a-40ad-a5fc-f613e9d1fc4d.png",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_SKR-3_EZ.md",
+    "sha256": "b1fa400d1cd3d9acee4f27aad0d7af9dbb1ea1d9b07cdca5ad111ae38033ae65"
+  },
+  {
+    "title": "BigTreeTech SKR-3 EZ",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/5913124d-f390-4092-b567-fbb2a8280a5c",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_SKR-3_EZ.md",
+    "sha256": "502b4367b017646799fe1cfbd1a008f7332965b48232777a68fcb199df4d17e0"
+  },
+  {
+    "title": "BigTreeTech SKR Pico",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://user-images.githubusercontent.com/124253477/221390508-c6fdd63a-f4af-46e1-b100-ee90dd723bf8.png",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/RP2040/BTT_SKR_Pico.md",
+    "sha256": "f783e5a3ee88bbe12e8922849640cac063cd66b90244682bcf4ba379304a7db0"
+  },
+  {
+    "title": "BigTreeTech SKR Pico",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/2ea7a708-334c-4f89-a108-c5f4abed0bf6",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/RP2040/BTT_SKR_Pico.md",
+    "sha256": "6282fe69493e7ada9e474d905d7ce778d05c480b986a7953b939e8a63328809c"
+  },
+  {
+    "title": "BigTreeTech SKRat v1.0",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/Esoterical/voron_canbus/assets/124253477/76cb21f2-5059-49df-83df-d9fc02992894",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_SKRat_v1.0.md",
+    "sha256": "470b686dd0441124207c58af3c53fd6a38a793f6848fb204f2f2fa186ce943f5"
+  },
+  {
+    "title": "BigTreeTech SKRat v1.0",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/673379b0-1641-49d6-bd6a-a3393d743c82",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_SKRat_v1.0.md",
+    "sha256": "8f2cc55ab5b144952961f0f43e302aa9e52d8a43b3129f717955a58b08ac41b1"
+  },
+  {
+    "title": "Fysetc Spider V1.0",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/user-attachments/assets/6e248ac1-e9c3-4260-bb5e-5aa6a60d9490",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/Fysetc_Spider_v1.0.md",
+    "sha256": "faba2236b58f30429e1137a1fd2b7ec32e6ef8698b7669e6e1e375c04e398813"
+  },
+  {
+    "title": "Fysetc Spider V1.0",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/98bd3193-6713-4daf-8408-550105267088",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/Fysetc_Spider_v1.0.md",
+    "sha256": "2872a1bff0661cd366f980c781bfef0356cf8ff34b32b8d87bcd5988af3d7afd"
+  },
+  {
+    "title": "Fysetc Spider v2.2",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/user-attachments/assets/978b71be-efec-42e2-a496-2b82babf6588",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/Fysetc_Spider_v2.2.md",
+    "sha256": "faba2236b58f30429e1137a1fd2b7ec32e6ef8698b7669e6e1e375c04e398813"
+  },
+  {
+    "title": "Fysetc Spider v2.2",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/98bd3193-6713-4daf-8408-550105267088",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/Fysetc_Spider_v2.2.md",
+    "sha256": "2872a1bff0661cd366f980c781bfef0356cf8ff34b32b8d87bcd5988af3d7afd"
+  },
+  {
+    "title": "Fysetc Spider v2.3",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/user-attachments/assets/883aaa6c-719b-4bb8-a65e-e82ebb5944b7",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/Fysetc_Spider_v2.3.md",
+    "sha256": "faba2236b58f30429e1137a1fd2b7ec32e6ef8698b7669e6e1e375c04e398813"
+  },
+  {
+    "title": "Fysetc Spider v2.3",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/98bd3193-6713-4daf-8408-550105267088",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/Fysetc_Spider_v2.3.md",
+    "sha256": "2872a1bff0661cd366f980c781bfef0356cf8ff34b32b8d87bcd5988af3d7afd"
+  },
+  {
+    "title": "Fysetc Spider v3.0",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/user-attachments/assets/7874e2ce-841b-4cc1-b2c3-bb614cb856ce",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/Fysetc_Spider_v3.0.md",
+    "sha256": "5c0d17ec872d205446c602d09e146653ff1ca04df4b47f06e0c9ebdfe8d5ed70"
+  },
+  {
+    "title": "Fysetc Spider v3.0",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/98bd3193-6713-4daf-8408-550105267088",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/Fysetc_Spider_v3.0.md",
+    "sha256": "2872a1bff0661cd366f980c781bfef0356cf8ff34b32b8d87bcd5988af3d7afd"
+  },
+  {
+    "title": "Fysetc Spider v3.0 H7",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/user-attachments/assets/6e60954a-8907-47d8-9f3f-19f2d79f764a",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/Fysetc_Spider_v3.0_H7.md",
+    "sha256": "4870358c7338852a2ed92f296e79b1eb100295eb82b7360480bfb43299929490"
+  },
+  {
+    "title": "Fysetc Spider v3.0 H7",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/31666b09-6716-445d-bdfd-f1bf23cdf5bb",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/Fysetc_Spider_v3.0_H7.md",
+    "sha256": "a1d61a7e1137aef91109078e23e865c0a69ee365b2c8835a6324327430e2c44c"
+  },
+  {
+    "title": "LDO Leviathan v1.2",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/Esoterical/voron_canbus/assets/124253477/272721d7-6bbd-44bc-a977-ccfc6917f0b1",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/LDO_Leviathan_v1.2.md",
+    "sha256": "cf267ca68a2f261c4d1b1ac3d5263bdc56f221cbcd3bcfec22daaf0df8f86965"
+  },
+  {
+    "title": "LDO Leviathan v1.2",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/919cffad-2936-42a7-a85e-96111d434811",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/LDO_Leviathan_v1.2.md",
+    "sha256": "ede9b7bccb10f1f25ca39c483fb2a30448755bcb38bc9aba914e7bf67b6b0c1d"
+  },
+  {
+    "title": "LDO Leviathan v1.3",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/user-attachments/assets/b09fae78-f96b-4d63-962e-e06cbf9e2f4f",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/LDO_Leviathan_v1.3.md",
+    "sha256": "043f6c94096d47ad504d876afad6ee91324ab4c9c7c7140949abdbf972111f34"
+  },
+  {
+    "title": "LDO Leviathan v1.3",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/b296d266-e91c-4963-b1fb-4903ac01d788",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/LDO_Leviathan_v1.3.md",
+    "sha256": "9cda896f505afb7825a6f80d2ec0b3f8048e72e703c4e9565ab8d5af3e65c08c"
+  },
+  {
+    "title": "Mellow FLY-D5P",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/Esoterical/voron_canbus/assets/124253477/ee04bdb5-164d-4475-83a0-e675626c7a0a",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/Mellow_Fly-D5P.md",
+    "sha256": "af9ddaba33c987cd15122542eca61f3418e7d0b500d8a0fa893903bdc3665cd2"
+  },
+  {
+    "title": "Mellow FLY-D5P",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/4bbc7f06-867b-43d1-884c-9d5540e1a459",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/Mellow_Fly-D5P.md",
+    "sha256": "08494b93726f3854bb31622a87e991db0e891186b01cf464900634d8d2c24355"
+  },
+  {
+    "title": "Mellow Fly-Super8",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/Esoterical/voron_canbus/assets/124253477/10c95ae6-123b-4b90-a242-db9926e7cd12",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/Mellow_Fly-Super8.md",
+    "sha256": "1ce4616617929d4b9f5ca3017c351dd43c0356256bbd772b912a64f7fba84c9d"
+  },
+  {
+    "title": "Mellow Fly-Super8",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/1c83bd93-4355-4d00-8d02-5024edcc9681",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/Mellow_Fly-Super8.md",
+    "sha256": "8d79087d11b7bcb56639260b0213ea098b140a7fa1c30e7a307334acb4b6e4e7"
+  },
+  {
+    "title": "MKS Monster8 v2",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://user-images.githubusercontent.com/124253477/221387924-afb1784e-823b-48b4-a5d4-3ea08cd09071.png",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/MKS_Monster8_v2.md",
+    "sha256": "9b8a5a01ba682513fcf08d3e1547f9d16e65994b29674049b823ad32ac41186a"
+  },
+  {
+    "title": "MKS Monster8 v2",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/b919ed8a-4b52-4bc0-8141-4a47055290ea",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/MKS_Monster8_v2.md",
+    "sha256": "68ed2d3f2c1c2ce44e8ab914d357252c0ad8795400c3db2a7bcc3ffc562a9113"
+  }
+]

@@ -1,26 +1,41 @@
-id: mellow_fly_rrf_e3_pro_v3_usb
-name: Mellow FLY RRF E3 PRO V3 USB
-vendor: Mellow
-family: mainboard
-source:
-  - https://mellow-3d.github.io/fly_rrf_e3_pro_v3_klipper_usb.html
-match:
-  chips:
-    - stm32f407xx
-  mcu_name_hints:
-    - rrf
-    - e3
-    - pro
-  transports:
-    - usb
-build:
-  firmware: klipper
-  architecture: stm32
-  processor: STM32F407
-  clock_reference: 8MHz crystal
-  bootloader_offset: 32KiB
-  communication: usb
-  usb_pins: PA11/PA12
-  requires_manual_menuconfig: true
-flash:
-  method: pending_verified_profile
+{
+  "id": "mellow_fly_rrf_e3_pro_v3_usb",
+  "name": "Mellow FLY RRF E3 PRO V3 USB",
+  "vendor": "Mellow",
+  "family": "mainboard",
+  "source": [
+    "https://mellow-3d.github.io/fly_e3_pro_v3_klipper_usb.html"
+  ],
+  "match": {
+    "chips": [
+      "stm32f407xx"
+    ],
+    "mcu_name_hints": [
+      "rrf",
+      "e3",
+      "pro"
+    ],
+    "transports": [
+      "usb"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "stm32",
+    "processor": "STM32F407",
+    "clock_reference": "8MHz crystal",
+    "communication": "usb",
+    "bootloader_offset": "32KiB",
+    "gpio_pins_on_startup": "",
+    "usb_pins": "PA11/PA12"
+  },
+  "flash": {
+    "method": "klipper_make_flash_usb"
+  },
+  "initial_flash": {
+    "method": "vendor_documentation"
+  },
+  "notes": {
+    "review_20261213": "Mellow documents USB updates through Katapult; initial bootloader installation follows its separate board guide."
+  }
+}

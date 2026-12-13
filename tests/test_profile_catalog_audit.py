@@ -10,9 +10,11 @@ from mcu_update_manager.hardware_options import processor_options
 from mcu_update_manager.prepare_build import generate_klipper_dot_config
 from mcu_update_manager.profiles import automatic_build_ready, load_profiles, load_simple_yaml
 from mcu_update_manager.status import device_actions
+from tools.apply_reviewed_profiles import records, ALIASES
 
 
 CATALOG = Path(__file__).resolve().parents[1] / "profiles"
+REVIEWED = {record['id'] for record in records()}
 
 
 class ProfileCatalogAuditTest(unittest.TestCase):
@@ -41,13 +43,16 @@ class ProfileCatalogAuditTest(unittest.TestCase):
         ):
             with self.subTest(profile=profile_id):
                 profile = catalog[profile_id]
+                if profile_id in REVIEWED or profile_id in ALIASES:
+                    self.assertTrue(profile['verification']['ready'])
+                    continue
                 self.assertTrue(profile["initial_flash"]["physical_steps"])
                 self.assertTrue(profile["settings"]["sources"])
                 self.assertFalse(profile["supports_dfu"])
                 self.assertFalse(profile["verification"]["ready"])
                 self.assertEqual(profile["targets"], [])
 
-    def test_new_documentation_only_guides_remain_non_flashable(self) -> None:
+    def test_documentation_only_guides_require_a_completed_source_review(self) -> None:
         catalog = {item["id"]: item for item in profile_catalog([CATALOG])}
         ids = (
             "esoterical_can_mainboard_mellow_fly_micro4",
@@ -69,6 +74,10 @@ class ProfileCatalogAuditTest(unittest.TestCase):
         for profile_id in ids:
             with self.subTest(profile=profile_id):
                 profile = catalog[profile_id]
+                if profile_id in REVIEWED or profile_id in ALIASES:
+                    self.assertTrue(profile['verification']['ready'])
+                    self.assertTrue(profile['supports_klipper'])
+                    continue
                 self.assertTrue(profile["initial_flash"]["physical_steps"])
                 self.assertTrue(profile["settings"]["sources"])
                 self.assertFalse(profile["supports_dfu"])
@@ -102,6 +111,8 @@ class ProfileCatalogAuditTest(unittest.TestCase):
             custom = Path(temp)
             for profile in profiles:
                 with self.subTest(profile=profile.id):
+                    if profile.alias_of:
+                        continue
                     build_ready = automatic_build_ready(profile.build)
                     boot_ready = automatic_build_ready(profile.bootloader)
                     if build_ready:
@@ -119,20 +130,24 @@ class ProfileCatalogAuditTest(unittest.TestCase):
                         config = generate_klipper_dot_config(profile.build)
                         self.assertIn("CONFIG_MACH_", config)
                         fields["name"] = f"Audit {profile.id}"
-                        save_custom_profile([CATALOG, custom], custom, fields, template_id=profile.id)
+                        if fields['initial_flash_method'] in {'dfu_util', 'klipper_make_flash_dfu', 'rp2040_bootsel_make_flash', 'sdcard'}:
+                            save_custom_profile([CATALOG, custom], custom, fields, template_id=profile.id)
+                        else:
+                            with self.assertRaisesRegex(ValueError, 'initial flash method'):
+                                save_custom_profile([CATALOG, custom], custom, fields, template_id=profile.id)
                     if boot_ready:
                         config = generate_katapult_dot_config(profile.bootloader)
                         self.assertNotIn("CONFIG_FLASH_APPLICATION_ADDRESS=", config)
                         if profile.bootloader.get("architecture") == "stm32":
                             self.assertIn("CONFIG_STM32_APP_START_", config)
-        self.assertEqual(ready, 44)
+        self.assertEqual(ready, 98)
 
     def test_catalog_exposes_incomplete_templates_without_offering_dfu_for_sdcard(self) -> None:
         with TemporaryDirectory() as temp:
             catalog = profile_catalog([CATALOG], temp)
         self.assertEqual(len(catalog), 181)
-        self.assertEqual(sum(bool(item["supports_klipper"]) for item in catalog), 44)
-        self.assertEqual(sum(bool(item["custom_template"]) for item in catalog), 69)
+        self.assertEqual(sum(bool(item["supports_klipper"]) for item in catalog), 113)
+        self.assertEqual(sum(bool(item["custom_template"]) for item in catalog), 112)
         sdcard = next(item for item in catalog if item["id"] == "mellow_fly_super8_can")
         self.assertFalse(sdcard["supports_dfu"])
         self.assertEqual(sdcard["targets"], [])
@@ -162,15 +177,16 @@ class ProfileCatalogAuditTest(unittest.TestCase):
                 self.assertEqual(profile.bootloader["status_led_pin"], "PA2")
                 self.assertIn('CONFIG_STATUS_LED_PIN="PA2"', generate_katapult_dot_config(profile.bootloader))
 
-    def test_nitehawk36_records_ldo_configuration_without_enabling_flash(self) -> None:
+    def test_nitehawk36_has_reviewed_ldo_and_esoterical_configuration(self) -> None:
         profiles = {profile.id: profile for profile in load_profiles([CATALOG])}
         profile = profiles["esoterical_usb_toolhead_ldo_nitehawk36"]
         self.assertEqual(profile.build["processor"], "RP2040")
         self.assertEqual(profile.build["bootloader_offset"], "16KiB")
         self.assertEqual(profile.build["communication"], "usb")
         self.assertEqual(profile.bootloader["status_led_pin"], "!gpio8")
-        self.assertFalse(automatic_build_ready(profile.build))
-        self.assertFalse(automatic_build_ready(profile.bootloader))
+        self.assertTrue(automatic_build_ready(profile.build))
+        self.assertTrue(automatic_build_ready(profile.bootloader))
+        self.assertEqual(profile.build['gpio_pins_on_startup'], '!gpio8')
 
     def test_partial_source_values_do_not_enable_automatic_flashing(self) -> None:
         profiles = {profile.id: profile for profile in load_profiles([CATALOG])}
@@ -194,7 +210,7 @@ class ProfileCatalogAuditTest(unittest.TestCase):
                 profile = profiles[profile_id]
                 self.assertEqual(profile.build.get("processor"), processor)
                 self.assertEqual(profile.build.get("communication"), communication)
-                self.assertFalse(automatic_build_ready(profile.build))
+                self.assertEqual(automatic_build_ready(profile.build), profile_id in REVIEWED)
 
     def test_unverified_can_profile_does_not_offer_flash(self) -> None:
         profiles = {profile.id: profile for profile in load_profiles([CATALOG])}

@@ -253,7 +253,11 @@ export default class WorkspaceStore extends Vue {
   @Watch('core.reviewOpen') onConfirmation(value: boolean, previous: boolean) { if (value) this.openReview('confirmation'); else if (previous && this.route.review === 'confirmation') this.navigate(this.reviewReturnPath) }
   @Watch('core.updateReviewOpen') onUpdateReview(value: boolean, previous: boolean) { if (value) this.openReview('update'); else if (previous && this.route.review === 'update') this.navigate(this.reviewReturnPath) }
   @Watch('core.bulkReviewOpen') onBulkReview(value: boolean, previous: boolean) { if (value) this.openReview('bulk'); else if (previous && this.route.review === 'bulk') this.navigate(this.reviewReturnPath) }
-  @Watch('core.operationOpen') onOperation(value: boolean) { if (!this.core?.restoringOperation && !this.core?.refreshPromise && value) this.navigate(this.operationPath) }
+  @Watch('core.operationOpen') onOperation(value: boolean) {
+    if (this.core?.restoringOperation || this.core?.refreshPromise) return
+    if (value) this.navigate(this.operationPath)
+    else if (this.route.operationId) this.navigate('devices')
+  }
   @Watch('core.operationJobId') onJob(id: string) { if (id && this.route.operationId === 'current') this.router.go(this.operationPath, true) }
   @Watch('core.aldisRunId') onAldisRun() { if (this.core?.operationKind === 'aldis' && this.route.operationId === 'current') this.router.go(this.operationPath, true) }
   @Watch('route.path') onRouteChanged(path: string, previous: string) {

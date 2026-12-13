@@ -2,6 +2,11 @@
 
 ## Unreleased - UX Redesign - 2026-12-12
 
+- Keep live operation output on its dedicated progress route, not below the Devices inventory. Hide/Close returns to the clean inventory; the header reopens a running operation and retained output stays in Log.
+- Review 57 specific profiles against separate Esoterical USB/CAN menuconfig images and manufacturer instructions. Complete offsets, bootloaders, revision-specific CAN directions, LED/startup GPIOs and BOOTSEL/DFU continuation. Record image-source revisions/hashes and preserve source conflicts instead of guessing.
+- Consolidate exact reviewed imports into 164 catalog choices with 17 compatibility aliases; retain all 181 source IDs. The current catalog has 98 unique complete MCU build configurations and 61 incomplete/family records; source review is not physical flash testing.
+- Correct ERB V2 CAN RX0/TX1, PITB V1 direct no-bootloader RX14/TX13, PITB V2 Katapult RX9/TX8 and SB2040 V3 RX1/TX0. Keep ERB V1 direct USB. Preserve SD-card/vendor-tool methods for CDY and Gemini V3; exclude manual-only methods from Update All.
+- Resolve the Leviathan V1.3 clock conflict in favor of its reviewed 25MHz screenshots and the Octopus MAX EZ USB screenshot offset conflict using the official 128KiB board configuration. Reject offsets unsupported by the selected CPU. Keep compatibility alias settings aligned with canonical profiles.
 - Show all 181 hardware records, grouped as MCU, USB-CAN adapters and vendor firmware. Correct AFC/DragonDinghy manufacturers and Rodent's CNC classification; keep Esoterical as a documentation source only. Block adapters/vendor images from standard build, flash and bulk update paths, including Aldis selection.
 - Merge duplicate MMB CAN V1.0/V2.0 imports into 179 visible catalog choices with all source links and original IDs retained as compatibility aliases. Preserve distinct CPU/revision/USB/CAN/bridge variants; add a repeatable duplicate audit.
 - Supplement 58 incomplete records with pinned EZFlash reference CPU/clock/pin data and boot/reconnection instructions. Keep reference evidence separate from executable settings; list missing build fields per profile and do not infer bootloader offsets or enable flashing from name matches.

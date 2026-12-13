@@ -1,36 +1,75 @@
-id: esoterical_usb_toolhead_bigtreetech_eddy
-name: BigTreeTech Eddy USB
-vendor: BigTreeTech
-family: toolhead
-source:
-  - https://usb.esoterical.online/hardware_config/BigTreeTech%20Eddy.html
-match:
-  mcu_name_hints:
-    - eddy
-  transports:
-    - usb
-build:
-  firmware: klipper
-  architecture: rp2040
-  processor: RP2040
-  communication: usb
-  requires_manual_menuconfig: true
-initial_flash:
-  boot_vid_pid: "2e8a:0003"
-  physical_steps:
-    - Hold BOOT while connecting the USB cable to the host, then release BOOT.
-    - Scan for the BOOTSEL device in MCU Update Manager.
-flash:
-  method: pending_verified_profile
-
-reference:
-  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
-  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
-  variant: "Eddy USB"
-  documentation: "https://github.com/bigtreetech/Eddy"
-  settings:
-    processor: "RP2040"
-    architecture: "rp2040"
-  instructions:
-    bootrom_entry: "Press and hold the BOOT button and then connect the USB cable to place the board in bootrom mode."
-  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+{
+  "id": "esoterical_usb_toolhead_bigtreetech_eddy",
+  "name": "BigTreeTech Eddy USB",
+  "vendor": "BigTreeTech",
+  "family": "toolhead",
+  "source": [
+    "https://usb.esoterical.online/hardware_config/RP2040/BTT_Eddy.html",
+    "https://github.com/user-attachments/assets/ff273a27-ae53-494f-9ad0-a1b980130405",
+    "https://github.com/user-attachments/assets/d3bfc319-0ae0-44b0-8426-a3e486e7138d"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "eddy"
+    ],
+    "transports": [
+      "usb"
+    ],
+    "chips": [
+      "rp2040"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "communication": "usb",
+    "bootloader_offset": "16KiB",
+    "gpio_pins_on_startup": "",
+    "flash_chip": "W25Q080 with CLKDIV 2"
+  },
+  "initial_flash": {
+    "boot_vid_pid": "2e8a:0003",
+    "physical_steps": [
+      "Hold BOOT while connecting the USB cable to the host, then release BOOT.",
+      "Scan for the BOOTSEL device in MCU Update Manager."
+    ],
+    "method": "rp2040_bootsel_make_flash",
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Reconnect USB and board power as required by the guide, then run Scan for devices to find USB Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ]
+  },
+  "flash": {
+    "method": "klipper_make_flash_usb"
+  },
+  "reference": {
+    "source": "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json",
+    "revision": "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c",
+    "variant": "Eddy USB",
+    "documentation": "https://github.com/bigtreetech/Eddy",
+    "settings": {
+      "processor": "RP2040",
+      "architecture": "rp2040"
+    },
+    "instructions": {
+      "bootrom_entry": "Press and hold the BOOT button and then connect the USB cable to place the board in bootrom mode."
+    },
+    "notes": "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+  },
+  "notes": {
+    "review_20261213": "Klipper and bootloader settings transcribed from the linked menuconfig screenshots."
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "communication": "usb",
+    "flash_chip": "W25Q080 with CLKDIV 2",
+    "type": "katapult",
+    "application_start_offset": "16KiB",
+    "support_double_click_reset": true
+  }
+}

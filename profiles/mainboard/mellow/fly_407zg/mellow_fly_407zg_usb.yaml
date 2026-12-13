@@ -1,24 +1,57 @@
-id: mellow_fly_407zg_usb
-name: Mellow Fly-407ZG USB
-vendor: Mellow
-family: mainboard
-source:
-  - https://mellow-3d.github.io/fly_407zg_klipper_usb.html
-match:
-  chips:
-    - stm32f407xx
-  mcu_name_hints:
-    - 407zg
-  transports:
-    - usb
-build:
-  firmware: klipper
-  architecture: stm32
-  processor: STM32F407
-  clock_reference: 8MHz crystal
-  bootloader_offset: 32KiB
-  communication: usb
-  usb_pins: PA11/PA12
-  requires_manual_menuconfig: true
-flash:
-  method: pending_verified_profile
+{
+  "id": "mellow_fly_407zg_usb",
+  "name": "Mellow Fly-407ZG USB",
+  "vendor": "Mellow",
+  "family": "mainboard",
+  "source": [
+    "https://mellow-3d.github.io/fly_407zg_klipper_usb.html",
+    "https://mellow-3d.github.io/fly_407zg_canboot_usb.html"
+  ],
+  "match": {
+    "chips": [
+      "stm32f407xx"
+    ],
+    "mcu_name_hints": [
+      "407zg"
+    ],
+    "transports": [
+      "usb"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "stm32",
+    "processor": "STM32F407",
+    "clock_reference": "8MHz crystal",
+    "communication": "usb",
+    "bootloader_offset": "32KiB",
+    "gpio_pins_on_startup": "",
+    "usb_pins": "PA11/PA12"
+  },
+  "flash": {
+    "method": "klipper_make_flash_usb"
+  },
+  "initial_flash": {
+    "method": "sdcard",
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Reconnect USB and board power as required by the guide, then run Scan for devices to find USB Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ]
+  },
+  "notes": {
+    "review_20261213": "Initial Katapult installation uses an SD-card deployment image per Mellow; not an STM32 DFU procedure. Existing USB firmware can be updated via its USB bootloader."
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "stm32",
+    "processor": "STM32F407",
+    "clock_reference": "8MHz crystal",
+    "communication": "usb",
+    "usb_pins": "PA11/PA12",
+    "type": "katapult",
+    "application_start_offset": "32KiB",
+    "support_double_click_reset": true
+  }
+}

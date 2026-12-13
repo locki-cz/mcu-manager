@@ -1,40 +1,80 @@
-id: esoterical_usb_toolhead_fysetc_pitb_v20
-name: Fysetc PITB V2.0 USB
-vendor: FYSETC
-family: toolhead
-source:
-  - https://usb.esoterical.online/hardware_config/Fysetc%20PITB%20V2.0.html
-match:
-  mcu_name_hints:
-    - pitb
-    - v2
-  transports:
-    - usb
-build:
-  firmware: klipper
-  architecture: rp2040
-  processor: RP2040
-  communication: usb
-  requires_manual_menuconfig: true
-initial_flash:
-  boot_vid_pid: "2e8a:0003"
-  physical_steps:
-    - Power off the printer, disconnect the CAN cable, and connect the board to the host via USB.
-    - Hold BT0, press and release RST, then release BT0 after a few seconds.
-    - Scan for the BOOTSEL device in MCU Update Manager.
-flash:
-  method: pending_verified_profile
-
-reference:
-  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
-  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
-  variant: "PITB v2.0"
-  documentation: "https://github.com/FYSETC/FYSETC-PITB"
-  settings:
-    processor: "RP2040"
-    architecture: "rp2040"
-    can_rx_pin: "gpio9"
-    can_tx_pin: "gpio8"
-  instructions:
-    bootrom_entry: "Press and hold the BOOT button and then connect the USB cable to place the board in bootrom mode."
-  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+{
+  "id": "esoterical_usb_toolhead_fysetc_pitb_v20",
+  "name": "Fysetc PITB V2.0 USB",
+  "vendor": "FYSETC",
+  "family": "toolhead",
+  "source": [
+    "https://usb.esoterical.online/hardware_config/RP2040/Fysetc_PITB_V2.0.html",
+    "https://github.com/user-attachments/assets/e6d389e7-f3bc-4007-b657-e057c0f62b65",
+    "https://github.com/user-attachments/assets/be91ccf4-f999-4779-9cea-00ed470e28de"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "pitb",
+      "v2"
+    ],
+    "transports": [
+      "usb"
+    ],
+    "chips": [
+      "rp2040"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "communication": "usb",
+    "bootloader_offset": "16KiB",
+    "gpio_pins_on_startup": "",
+    "flash_chip": "W25Q080 with CLKDIV 2"
+  },
+  "initial_flash": {
+    "boot_vid_pid": "2e8a:0003",
+    "physical_steps": [
+      "Power off the printer, disconnect the CAN cable, and connect the board to the host via USB.",
+      "Hold BT0, press and release RST, then release BT0 after a few seconds.",
+      "Scan for the BOOTSEL device in MCU Update Manager."
+    ],
+    "method": "rp2040_bootsel_make_flash",
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Reconnect USB and board power as required by the guide, then run Scan for devices to find USB Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ]
+  },
+  "flash": {
+    "method": "klipper_make_flash_usb"
+  },
+  "reference": {
+    "source": "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json",
+    "revision": "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c",
+    "variant": "PITB v2.0",
+    "documentation": "https://github.com/FYSETC/FYSETC-PITB",
+    "settings": {
+      "processor": "RP2040",
+      "architecture": "rp2040",
+      "can_rx_pin": "gpio9",
+      "can_tx_pin": "gpio8"
+    },
+    "instructions": {
+      "bootrom_entry": "Press and hold the BOOT button and then connect the USB cable to place the board in bootrom mode."
+    },
+    "notes": "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+  },
+  "notes": {
+    "review_20261213": "Klipper and bootloader settings transcribed from the linked menuconfig screenshots."
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "communication": "usb",
+    "flash_chip": "W25Q080 with CLKDIV 2",
+    "type": "katapult",
+    "application_start_offset": "16KiB",
+    "support_double_click_reset": true,
+    "status_led_pin": "gpio15"
+  }
+}

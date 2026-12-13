@@ -47,4 +47,15 @@ describe('bulk updater preference and profile fallback', () => {
     expect(engine.bulkUpdateCandidates).toEqual([])
     expect(engine.hardwareProfileOptions(device)).toEqual([])
   })
+  it('does not send SD-card, BOOTSEL-only CAN or vendor-tool targets to Aldis bulk update', () => {
+    const { engine, device } = setup()
+    device.actions = { ...device.actions, manual_flash_only: true } as typeof device.actions
+    engine.aldisConnected = true
+    engine.aldisMcus = [{ name: 'mcu ebb', state: 'update_available', actions: ['update'] }]
+    expect(engine.aldisCanUpdate(device)).toBe(false)
+    expect(engine.canUpdateLegacy(device)).toBe(false)
+    expect(engine.bulkUpdateCandidates).toEqual([])
+    expect(engine.aldisSupportLabel(device)).toContain('Manual flashing required')
+    expect(engine.aldisSupported(device)).toBe(false)
+  })
 })

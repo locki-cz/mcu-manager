@@ -1,32 +1,79 @@
-id: esoterical_usb_mainboard_bigtreetech_skrat_v10
-name: BigTreeTech SKRat v1.0 USB
-vendor: BigTreeTech
-family: mainboard
-source:
-  - https://usb.esoterical.online/hardware_config/BigTreeTech%20SKRat%20v1.0.html
-match:
-  mcu_name_hints:
-    - skrat
-    - v1
-  transports:
-    - usb
-build:
-  requires_esoterical_image_extraction: true
-flash:
-  method: pending_verified_profile
-
-reference:
-  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
-  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
-  variant: "SKRat v1.0"
-  documentation: "https://global.bttwiki.com/SKRat.html"
-  settings:
-    processor: "STM32G0B1"
-    architecture: "stm32"
-    clock_reference: "8MHz crystal"
-    usb_pins: "PA11/PA12"
-    can_rx_pin: "PD0"
-    can_tx_pin: "PD1"
-  instructions:
-    bootrom_entry: "Press and hold the BOOT button, then press and release the RESET button. Release the BOOT button after 1 second."
-  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+{
+  "id": "esoterical_usb_mainboard_bigtreetech_skrat_v10",
+  "name": "BigTreeTech SKRat v1.0 USB",
+  "vendor": "BigTreeTech",
+  "family": "mainboard",
+  "source": [
+    "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_SKRat_v1.0.md",
+    "https://github.com/Esoterical/voron_canbus/assets/124253477/76cb21f2-5059-49df-83df-d9fc02992894",
+    "https://github.com/user-attachments/assets/673379b0-1641-49d6-bd6a-a3393d743c82"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "skrat",
+      "v1"
+    ],
+    "transports": [
+      "usb"
+    ],
+    "chips": [
+      "stm32g0b1xx"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "stm32",
+    "processor": "STM32G0B1",
+    "clock_reference": "8MHz crystal",
+    "communication": "usb",
+    "bootloader_offset": "8KiB",
+    "gpio_pins_on_startup": "",
+    "usb_pins": "PA11/PA12"
+  },
+  "flash": {
+    "method": "klipper_make_flash_usb"
+  },
+  "reference": {
+    "source": "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json",
+    "revision": "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c",
+    "variant": "SKRat v1.0",
+    "documentation": "https://global.bttwiki.com/SKRat.html",
+    "settings": {
+      "processor": "STM32G0B1",
+      "architecture": "stm32",
+      "clock_reference": "8MHz crystal",
+      "usb_pins": "PA11/PA12",
+      "can_rx_pin": "PD0",
+      "can_tx_pin": "PD1"
+    },
+    "instructions": {
+      "bootrom_entry": "Press and hold the BOOT button, then press and release the RESET button. Release the BOOT button after 1 second."
+    },
+    "notes": "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+  },
+  "initial_flash": {
+    "method": "dfu_util",
+    "dfu_vid_pid": "0483:df11",
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Reconnect USB and board power as required by the guide, then run Scan for devices to find USB Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ]
+  },
+  "notes": {
+    "review_20261213": "Klipper and bootloader settings transcribed from the linked menuconfig screenshots."
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "stm32",
+    "processor": "STM32G0B1",
+    "clock_reference": "8MHz crystal",
+    "communication": "usb",
+    "usb_pins": "PA11/PA12",
+    "type": "katapult",
+    "application_start_offset": "8KiB",
+    "support_double_click_reset": true,
+    "status_led_pin": "PE2"
+  }
+}

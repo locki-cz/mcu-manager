@@ -1,25 +1,65 @@
-id: esoterical_usb_toolhead_bigtreetech_sb2209_usb
-name: BigTreeTech SB2209-USB
-vendor: BigTreeTech
-family: toolhead
-source:
-  - https://usb.esoterical.online/hardware_config/BigTreeTech%20SB2209-USB.html
-match:
-  mcu_name_hints:
-    - sb2209
-  transports:
-    - usb
-build:
-  firmware: klipper
-  architecture: rp2040
-  processor: RP2040
-  communication: usb
-  requires_manual_menuconfig: true
-initial_flash:
-  boot_vid_pid: "2e8a:0003"
-  physical_steps:
-    - Connect the toolhead through its breakout board to the host via USB.
-    - Hold BOOT, press and release RESET, then release BOOT.
-    - Scan for the BOOTSEL device in MCU Update Manager.
-flash:
-  method: pending_verified_profile
+{
+  "id": "esoterical_usb_toolhead_bigtreetech_sb2209_usb",
+  "name": "BigTreeTech SB2209-USB",
+  "vendor": "BigTreeTech",
+  "family": "toolhead",
+  "source": [
+    "https://usb.esoterical.online/hardware_config/RP2040/BTT_SB2209_USB.html",
+    "https://github.com/user-attachments/assets/2140cc3e-3536-4c25-82df-c137ec7bb7a0",
+    "https://github.com/user-attachments/assets/08d8e876-2cbf-462c-98da-49e44e34b3bc",
+    "https://global.bttwiki.com/EBB%20SB2209%20USB.html"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "sb2209"
+    ],
+    "transports": [
+      "usb"
+    ],
+    "chips": [
+      "rp2040"
+    ]
+  },
+  "notes": {
+    "review_20261213": "Klipper and bootloader settings transcribed from the linked menuconfig screenshots."
+  },
+  "alias_of": "btt_ebb_sb2209_usb_v10",
+  "build": {
+    "firmware": "klipper",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "communication": "usb",
+    "bootloader_offset": "16KiB",
+    "gpio_pins_on_startup": "",
+    "flash_chip": "W25Q080 with CLKDIV 2"
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "communication": "usb",
+    "flash_chip": "W25Q080 with CLKDIV 2",
+    "type": "katapult",
+    "application_start_offset": "16KiB",
+    "support_double_click_reset": true,
+    "status_led_pin": "gpio24"
+  },
+  "initial_flash": {
+    "boot_vid_pid": "2e8a:0003",
+    "physical_steps": [
+      "Connect the toolhead through its breakout board to the host via USB.",
+      "Hold BOOT, press and release RESET, then release BOOT.",
+      "Scan for the BOOTSEL device in MCU Update Manager."
+    ],
+    "method": "rp2040_bootsel_make_flash",
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Reconnect USB and board power as required by the guide, then run Scan for devices to find USB Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ]
+  },
+  "flash": {
+    "method": "klipper_make_flash_usb"
+  }
+}

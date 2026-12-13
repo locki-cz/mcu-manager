@@ -1,25 +1,45 @@
-id: mellow_fly_cdy_v2_usb
-name: Mellow Fly-CDY V2 USB
-vendor: Mellow
-family: mainboard
-source:
-  - https://mellow-3d.github.io/fly_cdy_v2_klipper_usb.html
-match:
-  chips:
-    - stm32f407xx
-  mcu_name_hints:
-    - cdy
-    - v2
-  transports:
-    - usb
-build:
-  firmware: klipper
-  architecture: stm32
-  processor: STM32F407
-  clock_reference: 8MHz crystal
-  bootloader_offset: 32KiB
-  communication: usb
-  usb_pins: PA11/PA12
-  requires_manual_menuconfig: true
-flash:
-  method: pending_verified_profile
+{
+  "id": "mellow_fly_cdy_v2_usb",
+  "name": "Mellow Fly-CDY V2 USB",
+  "vendor": "Mellow",
+  "family": "mainboard",
+  "source": [
+    "https://mellow-3d.github.io/fly_cdyv2_klipper_usb.html"
+  ],
+  "match": {
+    "chips": [
+      "stm32f407xx"
+    ],
+    "mcu_name_hints": [
+      "cdy",
+      "v2"
+    ],
+    "transports": [
+      "usb"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "stm32",
+    "processor": "STM32F407",
+    "clock_reference": "8MHz crystal",
+    "communication": "usb",
+    "bootloader_offset": "32KiB",
+    "gpio_pins_on_startup": "",
+    "usb_pins": "PA11/PA12"
+  },
+  "flash": {
+    "method": "sdcard"
+  },
+  "initial_flash": {
+    "method": "sdcard",
+    "physical_steps": [
+      "Build the selected Klipper/Kalico firmware.",
+      "Follow the linked Mellow SD-card procedure: use a FAT32 card and name the image firmware.bin.",
+      "Power off, insert the card, then power on and wait for the board bootloader to finish."
+    ]
+  },
+  "notes": {
+    "review_20261213": "Verified MCU/clock/32KiB stock-loader offset. Flashing is an SD-card operation, not automatic USB/Katapult flashing."
+  }
+}

@@ -32,13 +32,17 @@ as its directory. Profiles are not interchangeable merely because
 they share a directory.
 
 All 181 records are represented in Hardware profiles, including references.
-The two duplicate MMB imports are aliases of existing entries: 179 catalog
+Reviewed duplicate imports are aliases of existing entries: 164 catalog
 choices, without breaking saved profile IDs. Filter
 by hardware type or manufacturer. Esoterical and EZFlash are documentation
 sources, not manufacturers. Reference values are displayed separately from
 executable build settings; importing a reference never enables flashing.
 See [the catalog review](../docs/hardware-catalog-review.md) for missing fields
 and pinned EZFlash supplements. Bootloader offsets are not inferred from CPU.
+
+See [USB/CAN source review](../docs/esoterical-usb-can-review.md) for mode-specific
+menuconfig evidence and source conflicts. Manufacturer direct-flash/SD-card or
+vendor-tool procedures are not silently replaced with Katapult updates.
 
 Contributing a profile
 ----------------------

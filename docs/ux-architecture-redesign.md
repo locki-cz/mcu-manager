@@ -122,6 +122,21 @@ backend suite (307 passed, 5 platform skips, 685 subtests). Final catalog render
 was rechecked in all seven viewports after the label changes.
 See [catalog review](hardware-catalog-review.md) and [duplicate audit](profile-duplicate-audit.md).
 
+USB/CAN source review follow-up (2026-12-13): 57 specific profiles completed
+against separate source screenshots and manufacturer instructions. The catalog
+now has 164 choices and 17 compatibility aliases, with 98 unique complete MCU
+build configurations and 61 incomplete/family records. No physical flash tests
+were performed in this review. Manual SD/vendor workflows are excluded from
+automatic updates even when stale Aldis status reports an available update.
+Validation: 316 backend tests, 5 platform skips, 818 subtests; 51 UI unit tests
+and TypeScript checks passed. Current production assets: `index-afTrEK6r.js`,
+`index-DyoyGk7R.css`. See [source review](menuconfig-review-20261213.md).
+
+Devices inventory follow-up: operation output is rendered only on the explicit
+progress route, never below the inventory or inline setup. Hide/Close returns
+to Devices. The header link reopens a running operation; retained logs remain
+available in Log.
+
 The final 273-case browser matrix passed, including keyboard activation/skip navigation in the same
 seven sizes. Screenshots of the new desktop/mobile setup
 review were inspected and are documented in `docs/screenshots.md`.

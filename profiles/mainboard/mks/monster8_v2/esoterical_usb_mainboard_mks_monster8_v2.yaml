@@ -1,38 +1,84 @@
-id: esoterical_usb_mainboard_mks_monster8_v2
-name: MKS Monster8 v2 USB
-vendor: MKS
-family: mainboard
-source:
-  - https://usb.esoterical.online/hardware_config/MKS%20Monster8%20v2.html
-match:
-  mcu_name_hints:
-    - mks
-    - monster8
-    - v2
-  transports:
-    - usb
-build:
-  requires_esoterical_image_extraction: true
-initial_flash:
-  physical_steps:
-    - Disconnect heaters before flashing; some outputs may become active.
-    - Hold BOOT, press and release RESET, then release BOOT.
-    - Scan for the bootloader device in MCU Update Manager.
-flash:
-  method: pending_verified_profile
-
-reference:
-  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
-  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
-  variant: "Monster8 v2"
-  documentation: "https://github.com/makerbase-mks/MKS-Monster8/wiki"
-  settings:
-    processor: "STM32F407"
-    architecture: "stm32"
-    clock_reference: "8MHz crystal"
-    usb_pins: "PA11/PA12"
-    can_rx_pin: "PB8"
-    can_tx_pin: "PB9"
-  instructions:
-    bootrom_entry: "WARNING!\n\nRemove any heaters before flashing as some outputs may be enabled during flash.\n\nPress and hold the BOOT button, then press and release the RESET button. Release the BOOT button after 1 second."
-  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+{
+  "id": "esoterical_usb_mainboard_mks_monster8_v2",
+  "name": "MKS Monster8 v2 USB",
+  "vendor": "MKS",
+  "family": "mainboard",
+  "source": [
+    "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/MKS_Monster8_v2.md",
+    "https://user-images.githubusercontent.com/124253477/221387924-afb1784e-823b-48b4-a5d4-3ea08cd09071.png",
+    "https://github.com/user-attachments/assets/b919ed8a-4b52-4bc0-8141-4a47055290ea"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "mks",
+      "monster8",
+      "v2"
+    ],
+    "transports": [
+      "usb"
+    ],
+    "chips": [
+      "stm32f407xx"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "stm32",
+    "processor": "STM32F407",
+    "clock_reference": "8MHz crystal",
+    "communication": "usb",
+    "bootloader_offset": "32KiB",
+    "gpio_pins_on_startup": "",
+    "usb_pins": "PA11/PA12"
+  },
+  "initial_flash": {
+    "physical_steps": [
+      "Disconnect heaters before flashing; some outputs may become active.",
+      "Hold BOOT, press and release RESET, then release BOOT.",
+      "Scan for the bootloader device in MCU Update Manager."
+    ],
+    "method": "dfu_util",
+    "dfu_vid_pid": "0483:df11",
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Reconnect USB and board power as required by the guide, then run Scan for devices to find USB Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ]
+  },
+  "flash": {
+    "method": "klipper_make_flash_usb"
+  },
+  "reference": {
+    "source": "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json",
+    "revision": "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c",
+    "variant": "Monster8 v2",
+    "documentation": "https://github.com/makerbase-mks/MKS-Monster8/wiki",
+    "settings": {
+      "processor": "STM32F407",
+      "architecture": "stm32",
+      "clock_reference": "8MHz crystal",
+      "usb_pins": "PA11/PA12",
+      "can_rx_pin": "PB8",
+      "can_tx_pin": "PB9"
+    },
+    "instructions": {
+      "bootrom_entry": "WARNING!\n\nRemove any heaters before flashing as some outputs may be enabled during flash.\n\nPress and hold the BOOT button, then press and release the RESET button. Release the BOOT button after 1 second."
+    },
+    "notes": "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+  },
+  "notes": {
+    "review_20261213": "Klipper and bootloader settings transcribed from the linked menuconfig screenshots."
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "stm32",
+    "processor": "STM32F407",
+    "clock_reference": "8MHz crystal",
+    "communication": "usb",
+    "usb_pins": "PA11/PA12",
+    "type": "katapult",
+    "application_start_offset": "32KiB",
+    "support_double_click_reset": true
+  }
+}

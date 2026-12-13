@@ -87,6 +87,10 @@ def generate_klipper_dot_config(build: dict[str, Any]) -> str:
                  "STM32F446", "STM32G0B1", "STM32H723", "STM32H743", "RP2040"}
     if processor not in supported or architecture != ("rp2040" if processor == "RP2040" else "stm32"):
         raise ValueError("Unsupported architecture or processor.")
+    from .hardware_options import processor_options
+    offset = build.get('bootloader_offset') or build.get('application_start_offset')
+    if offset not in processor_options()[processor]['offsets']:
+        raise ValueError(f'Unsupported bootloader offset for {processor}: {offset}')
     if communication not in {"usb", "canbus", "usb_to_canbus_bridge"}:
         raise ValueError("Unsupported communication interface.")
     if architecture == "stm32":

@@ -25,7 +25,8 @@
           <v-alert v-if="workspace.writeBlockReason && !workspace.state.needsLogin" dense text type="info">{{ workspace.writeBlockReason }}</v-alert>
           <login-view v-if="workspace.state.needsLogin || workspace.view === 'login'" :workspace="workspace" />
           <template v-else-if="workspace.core">
-            <devices-view v-if="workspace.view === 'devices' || workspace.view === 'add-device'" :workspace="workspace" />
+            <device-operation-view v-if="workspace.view === 'devices' && workspace.route.operationId" :workspace="workspace" />
+            <devices-view v-else-if="workspace.view === 'devices' || workspace.view === 'add-device'" :workspace="workspace" />
             <device-detail-view v-else-if="workspace.view === 'device'" :workspace="workspace" />
             <host-versions v-else-if="workspace.view === 'klipper'" :engine="workspace.core" />
             <history-view v-else-if="workspace.view === 'history'" :workspace="workspace" />
@@ -46,6 +47,7 @@
 import { Component, Vue } from 'vue-property-decorator'
 import WorkspaceStore from './stores/WorkspaceStore'
 import DevicesView from './views/DevicesView.vue'
+import DeviceOperationView from './views/DeviceOperationView.vue'
 import DeviceDetailView from './views/DeviceDetailView.vue'
 import LogView from './views/LogView.vue'
 import HistoryView from './views/HistoryView.vue'
@@ -56,7 +58,7 @@ import ConfirmationView from './views/workflows/ConfirmationView.vue'
 import UpdateReviewView from './views/workflows/UpdateReviewView.vue'
 import BulkReviewView from './views/workflows/BulkReviewView.vue'
 import ProfileEditorView from './views/workflows/ProfileEditorView.vue'
-@Component({ components: { DevicesView, DeviceDetailView, HistoryView, LogView, ProfilesView, LoginView, HostVersions, ConfirmationView, UpdateReviewView, BulkReviewView, ProfileEditorView } })
+@Component({ components: { DevicesView, DeviceOperationView, DeviceDetailView, HistoryView, LogView, ProfilesView, LoginView, HostVersions, ConfirmationView, UpdateReviewView, BulkReviewView, ProfileEditorView } })
 export default class App extends Vue {
   workspace: WorkspaceStore | null = null
   get navigation() { return this.workspace?.navigation || [] }

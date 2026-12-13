@@ -1,22 +1,67 @@
-id: esoterical_usb_toolhead_dragondinghy
-name: DragonDinghy USB
-vendor: Replimat Labs
-family: expansion
-source:
-  - https://drachenkaetzchen.github.io/DragonDinghy/
-  - https://usb.esoterical.online/hardware_config/DragonDinghy.html
-match:
-  mcu_name_hints:
-    - dragondinghy
-  transports:
-    - usb
-build:
-  requires_esoterical_image_extraction: true
-initial_flash:
-  dfu_vid_pid: "0483:df11"
-  physical_steps:
-    - Verify the board power source and USB power jumper using the board documentation.
-    - Hold BOOT, press and release RESET, then release BOOT.
-    - Scan for the DFU device in MCU Update Manager.
-flash:
-  method: pending_verified_profile
+{
+  "id": "esoterical_usb_toolhead_dragondinghy",
+  "name": "DragonDinghy USB",
+  "vendor": "Replimat Labs",
+  "family": "expansion",
+  "source": [
+    "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/DragonDinghy.md",
+    "https://drachenkaetzchen.github.io/DragonDinghy/",
+    "https://raw.githubusercontent.com/Esoterical/klipper_usb_flashing/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/boards/DragonDinghy/DragonDinghyKatapult.jpg",
+    "https://raw.githubusercontent.com/Esoterical/klipper_usb_flashing/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/boards/DragonDinghy/DragonDinghyKlipper.jpg"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "dragondinghy"
+    ],
+    "transports": [
+      "usb"
+    ],
+    "chips": [
+      "stm32f072xb",
+      "stm32f072xx"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "stm32",
+    "processor": "STM32F072",
+    "clock_reference": "12MHz crystal",
+    "communication": "usb",
+    "bootloader_offset": "8KiB",
+    "gpio_pins_on_startup": "",
+    "usb_pins": "PA11/PA12"
+  },
+  "initial_flash": {
+    "dfu_vid_pid": "0483:df11",
+    "physical_steps": [
+      "Verify the board power source and USB power jumper using the board documentation.",
+      "Hold BOOT, press and release RESET, then release BOOT.",
+      "Scan for the DFU device in MCU Update Manager."
+    ],
+    "method": "dfu_util",
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Reconnect USB and board power as required by the guide, then run Scan for devices to find USB Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ]
+  },
+  "flash": {
+    "method": "klipper_make_flash_usb"
+  },
+  "notes": {
+    "review_20261213": "Klipper and bootloader settings transcribed from the linked menuconfig screenshots."
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "stm32",
+    "processor": "STM32F072",
+    "clock_reference": "12MHz crystal",
+    "communication": "usb",
+    "usb_pins": "PA11/PA12",
+    "type": "katapult",
+    "application_start_offset": "8KiB",
+    "support_double_click_reset": true,
+    "status_led_pin": "PA14"
+  }
+}

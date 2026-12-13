@@ -27,7 +27,7 @@ def audit():
              'Exact duplicate check: manufacturer + normalized board name + transport + complete build and bootloader settings.',
              'CPU/revision, USB, CAN and USB-CAN bridge variants are not interchangeable. Name similarity alone never merges profiles.', '',
              '## Merged Catalog Entries', '', *[f'- `{alias}` → `{canonical}`' for alias, canonical in aliases], '',
-             'The MMB V1.0/V2.0 imports describe the same respective CAN boards. Their source links and original IDs remain available.',
+             'Reviewed source imports and their exact existing profiles share one catalog choice. Their source links and original IDs remain available. USB, native CAN and USB-CAN bridge modes are not merged with each other.',
              'Incomplete references are labelled separately from executable profiles; a reference without a confirmed CPU/communication cannot be assumed equivalent to a ready profile.', '',
              '## Remaining Exact Duplicates', '', *((', '.join(ids) for ids in duplicates) if duplicates else ['None.']), '']
     (ROOT / 'docs/profile-duplicate-audit.md').write_text('\n'.join(lines), encoding='utf-8')

@@ -1,31 +1,78 @@
-id: esoterical_usb_mainboard_bigtreetech_kraken
-name: BigTreeTech Kraken USB
-vendor: BigTreeTech
-family: mainboard
-source:
-  - https://usb.esoterical.online/hardware_config/BigTreeTech%20Kraken.html
-match:
-  mcu_name_hints:
-    - kraken
-  transports:
-    - usb
-build:
-  requires_esoterical_image_extraction: true
-flash:
-  method: pending_verified_profile
-
-reference:
-  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
-  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
-  variant: "Kraken"
-  documentation: "https://github.com/bigtreetech/BIGTREETECH-Kraken"
-  settings:
-    processor: "STM32H723"
-    architecture: "stm32"
-    clock_reference: "25MHz crystal"
-    usb_pins: "PA11/PA12"
-    can_rx_pin: "PD0"
-    can_tx_pin: "PD1"
-  instructions:
-    bootrom_entry: "Press and hold the BOOT button, then press and release the RESET button. Release the BOOT button after 1 second."
-  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+{
+  "id": "esoterical_usb_mainboard_bigtreetech_kraken",
+  "name": "BigTreeTech Kraken USB",
+  "vendor": "BigTreeTech",
+  "family": "mainboard",
+  "source": [
+    "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/BTT_Kraken.md",
+    "https://github.com/Esoterical/voron_canbus/assets/124253477/42a4f43f-5f52-468b-a8dc-1a8dce937ea7",
+    "https://github.com/user-attachments/assets/53f6c4d5-89a1-4f7d-b8db-34380e60b91e"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "kraken"
+    ],
+    "transports": [
+      "usb"
+    ],
+    "chips": [
+      "stm32h723xx"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "stm32",
+    "processor": "STM32H723",
+    "clock_reference": "25MHz crystal",
+    "communication": "usb",
+    "bootloader_offset": "128KiB",
+    "gpio_pins_on_startup": "",
+    "usb_pins": "PA11/PA12"
+  },
+  "flash": {
+    "method": "klipper_make_flash_usb"
+  },
+  "reference": {
+    "source": "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json",
+    "revision": "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c",
+    "variant": "Kraken",
+    "documentation": "https://github.com/bigtreetech/BIGTREETECH-Kraken",
+    "settings": {
+      "processor": "STM32H723",
+      "architecture": "stm32",
+      "clock_reference": "25MHz crystal",
+      "usb_pins": "PA11/PA12",
+      "can_rx_pin": "PD0",
+      "can_tx_pin": "PD1"
+    },
+    "instructions": {
+      "bootrom_entry": "Press and hold the BOOT button, then press and release the RESET button. Release the BOOT button after 1 second."
+    },
+    "notes": "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+  },
+  "initial_flash": {
+    "method": "dfu_util",
+    "dfu_vid_pid": "0483:df11",
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Reconnect USB and board power as required by the guide, then run Scan for devices to find USB Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ]
+  },
+  "notes": {
+    "review_20261213": "Klipper and bootloader settings transcribed from the linked menuconfig screenshots."
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "stm32",
+    "processor": "STM32H723",
+    "clock_reference": "25MHz crystal",
+    "communication": "usb",
+    "usb_pins": "PA11/PA12",
+    "type": "katapult",
+    "application_start_offset": "128KiB",
+    "support_double_click_reset": true,
+    "status_led_pin": "PA14"
+  }
+}

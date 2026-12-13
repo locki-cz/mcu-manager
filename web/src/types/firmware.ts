@@ -68,6 +68,7 @@ export interface McuUpdateManagerDevice {
         vendor_flash_ready?: boolean
         vendor_managed?: boolean
         separate_firmware?: boolean
+        manual_flash_only?: boolean
         cartographer_can_to_usb_ready?: boolean
         cartographer_usb_to_can_ready?: boolean
         cartographer_usb_update_ready?: boolean

@@ -1,22 +1,70 @@
-id: esoterical_can_toolhead_mellow_fly_sb2040v3
-name: Mellow Fly SB2040v3
-vendor: Mellow
-family: toolhead
-source:
-  - https://canbus.esoterical.online/toolhead_flashing/common_hardware/Mellow%20Fly%20SB2040v3/README.html
-match:
-  mcu_name_hints:
-    - sb2040v3
-  transports:
-    - can
-build:
-  requires_esoterical_image_extraction: true
-initial_flash:
-  boot_vid_pid: "2e8a:0003"
-  physical_steps:
-    - Connect the board to the host via USB.
-    - Hold BOOT, press and release RST, then release BOOT.
-    - Scan for the BOOTSEL device in MCU Update Manager.
-    - For CAN operation verify the CAN mode switches in the board guide.
-flash:
-  method: pending_verified_profile
+{
+  "id": "esoterical_can_toolhead_mellow_fly_sb2040v3",
+  "name": "Mellow Fly SB2040v3",
+  "vendor": "Mellow",
+  "family": "toolhead",
+  "source": [
+    "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/toolhead_flashing/common_hardware/Mellow Fly SB2040v3/README.md",
+    "https://github.com/user-attachments/assets/9e9d2524-cf91-4b63-82b0-ac0d89e59bfd",
+    "https://github.com/user-attachments/assets/39847f63-bbd8-4f8b-8503-32e0981df504"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "sb2040v3"
+    ],
+    "transports": [
+      "can"
+    ],
+    "chips": [
+      "rp2040"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "communication": "canbus",
+    "bootloader_offset": "16KiB",
+    "gpio_pins_on_startup": "!gpio5",
+    "flash_chip": "W25Q080 with CLKDIV 2",
+    "can_rx_gpio": "gpio1",
+    "can_tx_gpio": "gpio0",
+    "can_bitrate": "{{ can_bitrate }}"
+  },
+  "initial_flash": {
+    "boot_vid_pid": "2e8a:0003",
+    "physical_steps": [
+      "Connect the board to the host via USB.",
+      "Hold BOOT, press and release RST, then release BOOT.",
+      "Scan for the BOOTSEL device in MCU Update Manager.",
+      "For CAN operation verify the CAN mode switches in the board guide."
+    ],
+    "method": "rp2040_bootsel_make_flash",
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Disconnect USB, reconnect CAN and board power, then run Scan for devices to find CAN Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ]
+  },
+  "flash": {
+    "method": "can_katapult"
+  },
+  "notes": {
+    "review_20261213": "Klipper and bootloader settings transcribed from the linked menuconfig screenshots."
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "communication": "canbus",
+    "flash_chip": "W25Q080 with CLKDIV 2",
+    "can_rx_gpio": "gpio1",
+    "can_tx_gpio": "gpio0",
+    "can_bitrate": "{{ can_bitrate }}",
+    "type": "katapult",
+    "application_start_offset": "16KiB",
+    "support_double_click_reset": true,
+    "status_led_pin": "!gpio5"
+  }
+}

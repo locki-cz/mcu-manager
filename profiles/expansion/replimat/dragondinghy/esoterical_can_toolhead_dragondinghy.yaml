@@ -1,23 +1,71 @@
-id: esoterical_can_toolhead_dragondinghy
-name: DragonDinghy
-vendor: Replimat Labs
-family: expansion
-source:
-  - https://drachenkaetzchen.github.io/DragonDinghy/
-  - https://canbus.esoterical.online/toolhead_flashing/common_hardware/DragonDinghy/README.html
-match:
-  mcu_name_hints:
-    - dragondinghy
-  transports:
-    - can
-build:
-  requires_esoterical_image_extraction: true
-initial_flash:
-  dfu_vid_pid: "0483:df11"
-  physical_steps:
-    - Verify the board power source and USB power jumper using the board documentation.
-    - Hold BOOT, press and release RESET, then release BOOT.
-    - Scan for the DFU device in MCU Update Manager.
-flash:
-  method: pending_verified_profile
-  # Fysetc H36 is provided by exact profile: fysetc_h36_combo
+{
+  "id": "esoterical_can_toolhead_dragondinghy",
+  "name": "DragonDinghy",
+  "vendor": "Replimat Labs",
+  "family": "expansion",
+  "source": [
+    "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/toolhead_flashing/common_hardware/DragonDinghy/README.md",
+    "https://drachenkaetzchen.github.io/DragonDinghy/",
+    "https://raw.githubusercontent.com/Esoterical/voron_canbus/2c0ce31344997e8e1c8e054b7e5051794112dd75/toolhead_flashing/common_hardware/DragonDinghy/DragonDinghyKatapult.jpg",
+    "https://raw.githubusercontent.com/Esoterical/voron_canbus/2c0ce31344997e8e1c8e054b7e5051794112dd75/toolhead_flashing/common_hardware/DragonDinghy/DragonDinghyKlipper.jpg"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "dragondinghy"
+    ],
+    "transports": [
+      "can"
+    ],
+    "chips": [
+      "stm32f072xb",
+      "stm32f072xx"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "stm32",
+    "processor": "STM32F072",
+    "clock_reference": "12MHz crystal",
+    "communication": "canbus",
+    "bootloader_offset": "8KiB",
+    "gpio_pins_on_startup": "",
+    "can_rx_pin": "PB8",
+    "can_tx_pin": "PB9",
+    "can_bitrate": "{{ can_bitrate }}"
+  },
+  "initial_flash": {
+    "dfu_vid_pid": "0483:df11",
+    "physical_steps": [
+      "Verify the board power source and USB power jumper using the board documentation.",
+      "Hold BOOT, press and release RESET, then release BOOT.",
+      "Scan for the DFU device in MCU Update Manager."
+    ],
+    "method": "dfu_util",
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Disconnect USB, reconnect CAN and board power, then run Scan for devices to find CAN Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ]
+  },
+  "flash": {
+    "method": "can_katapult"
+  },
+  "notes": {
+    "review_20261213": "Klipper and bootloader settings transcribed from the linked menuconfig screenshots."
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "stm32",
+    "processor": "STM32F072",
+    "clock_reference": "12MHz crystal",
+    "communication": "canbus",
+    "can_rx_pin": "PB8",
+    "can_tx_pin": "PB9",
+    "can_bitrate": "{{ can_bitrate }}",
+    "type": "katapult",
+    "application_start_offset": "8KiB",
+    "support_double_click_reset": true,
+    "status_led_pin": "PA14"
+  }
+}

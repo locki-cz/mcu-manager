@@ -22,7 +22,7 @@ class ProfileClassificationTest(unittest.TestCase):
         self.assertEqual(len(signatures), len(set(signatures)))
         catalog = {p['id']: p for p in profile_catalog([ROOT / 'profiles'])}
         self.assertEqual(len(catalog), len(profiles))
-        self.assertEqual(sum(not p.get('alias_of') for p in catalog.values()), 179)
+        self.assertEqual(sum(not p.get('alias_of') for p in catalog.values()), 164)
         self.assertEqual(catalog['esoterical_can_toolhead_bigtreetech_mmb_v20']['alias_of'], 'btt_mmb_can_v20')
         self.assertIn('esoterical', ' '.join(catalog['btt_mmb_can_v20']['settings']['sources']))
         self.assertEqual({p.id for p in profiles if p.category == 'adapter'}, {'btt_u2c', 'fysetc_ucan'})
@@ -33,8 +33,8 @@ class ProfileClassificationTest(unittest.TestCase):
         self.assertEqual(sum(bool(p.reference) for p in profiles), 58)
         reference = catalog['esoterical_can_mainboard_mks_monster8_v2']
         self.assertEqual(reference['reference']['settings']['processor'], 'STM32F407')
-        self.assertIn('bootloader_offset', reference['missing_settings'])
-        self.assertFalse(reference['supports_klipper'])
+        self.assertEqual(reference['settings']['klipper']['bootloader_offset'], '32KiB')
+        self.assertTrue(reference['supports_klipper'])
         self.assertIn('5bb333a4', ' '.join(reference['settings']['sources']))
 
     def test_adapter_cannot_become_klipper_target_even_with_build_settings(self):

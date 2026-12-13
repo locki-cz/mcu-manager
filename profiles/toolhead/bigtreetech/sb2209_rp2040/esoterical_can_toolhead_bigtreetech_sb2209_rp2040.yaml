@@ -1,35 +1,84 @@
-id: esoterical_can_toolhead_bigtreetech_sb2209_rp2040
-name: BigTreeTech SB2209 (RP2040)
-vendor: BigTreeTech
-family: toolhead
-source:
-  - https://canbus.esoterical.online/toolhead_flashing/common_hardware/BigTreeTech%20SB2209%20%28RP2040%29/README.html
-match:
-  mcu_name_hints:
-    - sb2209
-    - rp2040
-  transports:
-    - can
-build:
-  requires_esoterical_image_extraction: true
-initial_flash:
-  boot_vid_pid: "2e8a:0003"
-  physical_steps:
-    - Power off the printer and disconnect USB and CAN. Configure the 5V USB power jumper as shown in the board guide.
-    - Connect USB to the host. Hold BOOT, press and release RST, then release BOOT.
-    - Scan for the BOOTSEL device in MCU Update Manager.
-flash:
-  method: pending_verified_profile
-
-reference:
-  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
-  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
-  variant: "SB2209 (RP2040)"
-  documentation: "https://global.bttwiki.com/EBB%202209%20CAN%20RP2040.html"
-  settings:
-    processor: "RP2040"
-    architecture: "rp2040"
-  instructions:
-    bootrom_entry: "Install the VUSB jumper, connect the board to the SBC with a USB cable. Press and hold the BOOT button, then press and release the RESET button. Release the BOOT button after 1 second."
-    post_bootloader: "Please safely shutdown the printer, remove the USB power jumper and then connect the XT302+2 cableInstall the VUSB jumper, connect the board to the SBC with a USB cable, now."
-  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+{
+  "id": "esoterical_can_toolhead_bigtreetech_sb2209_rp2040",
+  "name": "BigTreeTech SB2209 (RP2040)",
+  "vendor": "BigTreeTech",
+  "family": "toolhead",
+  "source": [
+    "https://canbus.esoterical.online/toolhead_flashing/common_hardware/BigTreeTech%20SB2209%20(RP2040)/README.html",
+    "https://github.com/Esoterical/voron_canbus/assets/124253477/3b1a7a33-48ce-4136-8a0f-0aad49d65f76",
+    "https://github.com/Esoterical/voron_canbus/assets/124253477/aac98e3a-472f-4934-9000-13de6e66849e"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "sb2209",
+      "rp2040"
+    ],
+    "transports": [
+      "can"
+    ],
+    "chips": [
+      "rp2040"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "communication": "canbus",
+    "bootloader_offset": "16KiB",
+    "gpio_pins_on_startup": "gpio26",
+    "flash_chip": "W25Q080 with CLKDIV 2",
+    "can_rx_gpio": "gpio4",
+    "can_tx_gpio": "gpio5",
+    "can_bitrate": "{{ can_bitrate }}"
+  },
+  "initial_flash": {
+    "boot_vid_pid": "2e8a:0003",
+    "physical_steps": [
+      "Power off the printer and disconnect USB and CAN. Configure the 5V USB power jumper as shown in the board guide.",
+      "Connect USB to the host. Hold BOOT, press and release RST, then release BOOT.",
+      "Scan for the BOOTSEL device in MCU Update Manager."
+    ],
+    "method": "rp2040_bootsel_make_flash",
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Disconnect USB, reconnect CAN and board power, then run Scan for devices to find CAN Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ]
+  },
+  "flash": {
+    "method": "can_katapult"
+  },
+  "reference": {
+    "source": "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json",
+    "revision": "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c",
+    "variant": "SB2209 (RP2040)",
+    "documentation": "https://global.bttwiki.com/EBB%202209%20CAN%20RP2040.html",
+    "settings": {
+      "processor": "RP2040",
+      "architecture": "rp2040"
+    },
+    "instructions": {
+      "bootrom_entry": "Install the VUSB jumper, connect the board to the SBC with a USB cable. Press and hold the BOOT button, then press and release the RESET button. Release the BOOT button after 1 second."
+    },
+    "notes": "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+  },
+  "notes": {
+    "review_20261213": "Klipper and bootloader settings transcribed from the linked menuconfig screenshots."
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "communication": "canbus",
+    "flash_chip": "W25Q080 with CLKDIV 2",
+    "can_rx_gpio": "gpio4",
+    "can_tx_gpio": "gpio5",
+    "can_bitrate": "{{ can_bitrate }}",
+    "type": "katapult",
+    "application_start_offset": "16KiB",
+    "support_double_click_reset": true,
+    "status_led_pin": "gpio26"
+  }
+}

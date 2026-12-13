@@ -1,26 +1,68 @@
-id: esoterical_usb_toolhead_afc_lite_for_boxturtle
-name: AFC-Lite for Boxturtle USB
-vendor: Isik's Tech
-family: mmu
-source:
-  - https://github.com/xbst/AFC-Lite
-  - https://usb.esoterical.online/hardware_config/AFC-Lite%20for%20Boxturtle.html
-match:
-  mcu_name_hints:
-    - afc
-    - lite
-    - boxturtle
-  transports:
-    - usb
-build:
-  requires_esoterical_image_extraction: true
-initial_flash:
-  dfu_vid_pid: "0483:df11"
-  physical_steps:
-    - Connect the board to the host via USB.
-    - Hold BOOT, press and release RESET, then release BOOT.
-    - Scan for the DFU device in MCU Update Manager.
-flash:
-  method: pending_verified_profile
-  # BigTreeTech EBB36 Gen2 is provided by exact profile: btt_ebb36_gen2_usb
-  # BigTreeTech EBB42 Gen2 is provided by exact profile: btt_ebb42_gen2_usb
+{
+  "id": "esoterical_usb_toolhead_afc_lite_for_boxturtle",
+  "name": "AFC-Lite for Boxturtle USB",
+  "vendor": "Isik's Tech",
+  "family": "mmu",
+  "source": [
+    "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/AFC_Lite.md",
+    "https://github.com/xbst/AFC-Lite",
+    "https://github.com/user-attachments/assets/9380d150-1239-4084-80fd-17872320fe23",
+    "https://github.com/user-attachments/assets/ca4f5d64-2ba9-459d-96c5-8ad5457600c3"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "afc",
+      "lite",
+      "boxturtle"
+    ],
+    "transports": [
+      "usb"
+    ],
+    "chips": [
+      "stm32h723xx"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "stm32",
+    "processor": "STM32H723",
+    "clock_reference": "25MHz crystal",
+    "communication": "usb",
+    "bootloader_offset": "128KiB",
+    "gpio_pins_on_startup": "",
+    "usb_pins": "PA11/PA12"
+  },
+  "initial_flash": {
+    "dfu_vid_pid": "0483:df11",
+    "physical_steps": [
+      "Connect the board to the host via USB.",
+      "Hold BOOT, press and release RESET, then release BOOT.",
+      "Scan for the DFU device in MCU Update Manager."
+    ],
+    "method": "dfu_util",
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Reconnect USB and board power as required by the guide, then run Scan for devices to find USB Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ]
+  },
+  "flash": {
+    "method": "klipper_make_flash_usb"
+  },
+  "notes": {
+    "review_20261213": "Klipper and bootloader settings transcribed from the linked menuconfig screenshots."
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "stm32",
+    "processor": "STM32H723",
+    "clock_reference": "25MHz crystal",
+    "communication": "usb",
+    "usb_pins": "PA11/PA12",
+    "type": "katapult",
+    "application_start_offset": "128KiB",
+    "support_double_click_reset": true,
+    "status_led_pin": "PA13"
+  }
+}

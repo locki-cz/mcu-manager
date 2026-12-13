@@ -297,6 +297,7 @@ def device_actions(
         "needs_flash": bool((firmware_state_data or {}).get("needs_flash")),
         "vendor_managed": is_vendor_managed,
         "separate_firmware": separate_firmware,
+        "manual_flash_only": bool(profile and profile.flash.get('method') in {'sdcard', 'vendor_tool', 'rp2040_bootsel_only', 'vendor_documentation'}),
         "requires_manual_menuconfig": requires_manual_menuconfig,
         "requires_esoterical_image_extraction": requires_esoterical_image_extraction,
         "requires_import_config": requires_import_config,

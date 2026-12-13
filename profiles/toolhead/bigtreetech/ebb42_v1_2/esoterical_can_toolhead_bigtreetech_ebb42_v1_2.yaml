@@ -1,43 +1,86 @@
-id: esoterical_can_toolhead_bigtreetech_ebb42_v1_2
-name: BigTreeTech EBB42 V1.2
-vendor: BigTreeTech
-family: toolhead
-source:
-  - https://canbus.esoterical.online/toolhead_flashing/common_hardware/BigTreeTech%20EBB42%20V1.2/README.html
-match:
-  mcu_name_hints:
-    - ebb42
-    - v1
-  transports:
-    - can
-build:
-  firmware: klipper
-  architecture: stm32
-  processor: STM32G0B1
-  clock_reference: 8MHz crystal
-  communication: canbus
-  can_rx_pin: PB0
-  can_tx_pin: PB1
-  requires_manual_menuconfig: true
-initial_flash:
-  dfu_vid_pid: "0483:df11"
-  physical_steps:
-    - Power off the printer and verify USB power and jumper settings using the board documentation.
-    - Connect USB to the host. Hold BOOT, press and release RESET, then release BOOT.
-    - Scan for the DFU device in MCU Update Manager.
-flash:
-  method: pending_verified_profile
-
-reference:
-  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
-  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
-  variant: "EBB42 v1.2"
-  documentation: "https://global.bttwiki.com/EBB%2042%20CAN.html"
-  settings:
-    processor: "STM32G0B1"
-    architecture: "stm32"
-    clock_reference: "8MHz crystal"
-    usb_pins: "PA11/PA12"
-  instructions:
-    bootrom_entry: "Press and hold the BOOT button, then press and release the RESET button. Release the BOOT button after 1 second."
-  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+{
+  "id": "esoterical_can_toolhead_bigtreetech_ebb42_v1_2",
+  "name": "BigTreeTech EBB42 V1.2",
+  "vendor": "BigTreeTech",
+  "family": "toolhead",
+  "source": [
+    "https://canbus.esoterical.online/toolhead_flashing/common_hardware/BigTreeTech%20EBB42%20V1.2/README.html",
+    "https://user-images.githubusercontent.com/124253477/228764838-d75c7bc4-a27f-4c3a-b6c8-ef0e78f49f4f.png",
+    "https://user-images.githubusercontent.com/124253477/221349102-cd2f4060-9c29-44aa-b722-9883262b2fc3.png"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "ebb42",
+      "v1"
+    ],
+    "transports": [
+      "can"
+    ],
+    "chips": [
+      "stm32g0b1xx"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "stm32",
+    "processor": "STM32G0B1",
+    "clock_reference": "8MHz crystal",
+    "communication": "canbus",
+    "bootloader_offset": "8KiB",
+    "gpio_pins_on_startup": "",
+    "can_rx_pin": "PB0",
+    "can_tx_pin": "PB1",
+    "can_bitrate": "{{ can_bitrate }}"
+  },
+  "initial_flash": {
+    "dfu_vid_pid": "0483:df11",
+    "physical_steps": [
+      "Power off the printer and verify USB power and jumper settings using the board documentation.",
+      "Connect USB to the host. Hold BOOT, press and release RESET, then release BOOT.",
+      "Scan for the DFU device in MCU Update Manager."
+    ],
+    "method": "dfu_util",
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Disconnect USB, reconnect CAN and board power, then run Scan for devices to find CAN Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ]
+  },
+  "flash": {
+    "method": "can_katapult"
+  },
+  "reference": {
+    "source": "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json",
+    "revision": "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c",
+    "variant": "EBB42 v1.2",
+    "documentation": "https://global.bttwiki.com/EBB%2042%20CAN.html",
+    "settings": {
+      "processor": "STM32G0B1",
+      "architecture": "stm32",
+      "clock_reference": "8MHz crystal",
+      "usb_pins": "PA11/PA12"
+    },
+    "instructions": {
+      "bootrom_entry": "Press and hold the BOOT button, then press and release the RESET button. Release the BOOT button after 1 second."
+    },
+    "notes": "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+  },
+  "notes": {
+    "review_20261213": "Klipper and bootloader settings transcribed from the linked menuconfig screenshots."
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "stm32",
+    "processor": "STM32G0B1",
+    "clock_reference": "8MHz crystal",
+    "communication": "canbus",
+    "can_rx_pin": "PB0",
+    "can_tx_pin": "PB1",
+    "can_bitrate": "{{ can_bitrate }}",
+    "type": "katapult",
+    "application_start_offset": "8KiB",
+    "support_double_click_reset": true,
+    "status_led_pin": "PA13"
+  }
+}

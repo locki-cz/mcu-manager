@@ -1,42 +1,65 @@
-id: esoterical_can_toolhead_fysetc_pitb_v10
-name: Fysetc PITB V1.0
-vendor: FYSETC
-family: toolhead
-source:
-  - https://canbus.esoterical.online/toolhead_flashing/common_hardware/Fysetc%20PITB%20V1.0/README.html
-match:
-  mcu_name_hints:
-    - pitb
-    - v1
-  transports:
-    - can
-build:
-  firmware: klipper
-  architecture: rp2040
-  processor: RP2040
-  communication: canbus
-  can_rx_gpio: gpio14
-  can_tx_gpio: gpio13
-  requires_manual_menuconfig: true
-initial_flash:
-  boot_vid_pid: "2e8a:0003"
-  physical_steps:
-    - Power off the printer, disconnect the CAN cable, and connect the board to the host via USB.
-    - Hold BOOT SEL, press and release RST, then release BOOT SEL after a few seconds.
-    - Scan for the BOOTSEL device in MCU Update Manager.
-flash:
-  method: pending_verified_profile
-
-reference:
-  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
-  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
-  variant: "PITB v1.0"
-  documentation: "https://github.com/FYSETC/FYSETC-PITB"
-  settings:
-    processor: "RP2040"
-    architecture: "rp2040"
-    can_rx_pin: "gpio14"
-    can_tx_pin: "gpio13"
-  instructions:
-    bootrom_entry: "Press and hold the BOOT button and then connect the USB cable to place the board in bootrom mode."
-  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+{
+  "id": "esoterical_can_toolhead_fysetc_pitb_v10",
+  "name": "Fysetc PITB V1.0",
+  "vendor": "FYSETC",
+  "family": "toolhead",
+  "source": [
+    "https://github.com/FYSETC/FYSETC-PITB/tree/main/V1.0",
+    "https://raw.githubusercontent.com/FYSETC/FYSETC-PITB/main/V1.0/menu_config.png"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "pitb",
+      "v1"
+    ],
+    "transports": [
+      "can"
+    ],
+    "chips": [
+      "rp2040"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "communication": "canbus",
+    "bootloader_offset": "No bootloader",
+    "gpio_pins_on_startup": "",
+    "flash_chip": "W25Q080 with CLKDIV 2",
+    "can_rx_gpio": "gpio14",
+    "can_tx_gpio": "gpio13",
+    "can_bitrate": "{{ can_bitrate }}"
+  },
+  "initial_flash": {
+    "boot_vid_pid": "2e8a:0003",
+    "physical_steps": [
+      "Power off the printer, disconnect the CAN cable, and connect the board to the host via USB.",
+      "Hold BOOT SEL, press and release RST, then release BOOT SEL after a few seconds.",
+      "Scan for the BOOTSEL device in MCU Update Manager."
+    ],
+    "method": "rp2040_bootsel_make_flash"
+  },
+  "flash": {
+    "method": "rp2040_bootsel_only"
+  },
+  "reference": {
+    "source": "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json",
+    "revision": "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c",
+    "variant": "PITB v1.0",
+    "documentation": "https://github.com/FYSETC/FYSETC-PITB",
+    "settings": {
+      "processor": "RP2040",
+      "architecture": "rp2040",
+      "can_rx_pin": "gpio14",
+      "can_tx_pin": "gpio13"
+    },
+    "instructions": {
+      "bootrom_entry": "Press and hold the BOOT button and then connect the USB cable to place the board in bootrom mode."
+    },
+    "notes": "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+  },
+  "notes": {
+    "review_20261213": "Manufacturer documents direct CAN firmware without Katapult; updates require physical BOOTSEL/USB access. Match the configured CAN bitrate."
+  }
+}

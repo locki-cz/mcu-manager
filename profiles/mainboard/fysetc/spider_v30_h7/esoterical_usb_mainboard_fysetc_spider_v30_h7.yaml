@@ -1,17 +1,62 @@
-id: esoterical_usb_mainboard_fysetc_spider_v30_h7
-name: Fysetc Spider v3.0 H7 USB
-vendor: FYSETC
-family: mainboard
-source:
-  - https://usb.esoterical.online/hardware_config/Fysetc%20Spider%20v3.0%20H7.html
-match:
-  mcu_name_hints:
-    - spider
-    - v3
-    - h7
-  transports:
-    - usb
-build:
-  requires_esoterical_image_extraction: true
-flash:
-  method: pending_verified_profile
+{
+  "id": "esoterical_usb_mainboard_fysetc_spider_v30_h7",
+  "name": "Fysetc Spider v3.0 H7 USB",
+  "vendor": "FYSETC",
+  "family": "mainboard",
+  "source": [
+    "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/Fysetc_Spider_v3.0_H7.md",
+    "https://github.com/user-attachments/assets/6e60954a-8907-47d8-9f3f-19f2d79f764a",
+    "https://github.com/user-attachments/assets/31666b09-6716-445d-bdfd-f1bf23cdf5bb"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "spider",
+      "v3",
+      "h7"
+    ],
+    "transports": [
+      "usb"
+    ],
+    "chips": [
+      "stm32h723xx"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "stm32",
+    "processor": "STM32H723",
+    "clock_reference": "25MHz crystal",
+    "communication": "usb",
+    "bootloader_offset": "128KiB",
+    "gpio_pins_on_startup": "",
+    "usb_pins": "PA11/PA12"
+  },
+  "flash": {
+    "method": "klipper_make_flash_usb"
+  },
+  "initial_flash": {
+    "method": "dfu_util",
+    "dfu_vid_pid": "0483:df11",
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Reconnect USB and board power as required by the guide, then run Scan for devices to find USB Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ]
+  },
+  "notes": {
+    "review_20261213": "Klipper and bootloader settings transcribed from the linked menuconfig screenshots."
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "stm32",
+    "processor": "STM32H723",
+    "clock_reference": "25MHz crystal",
+    "communication": "usb",
+    "usb_pins": "PA11/PA12",
+    "type": "katapult",
+    "application_start_offset": "128KiB",
+    "support_double_click_reset": true,
+    "status_led_pin": "PD3"
+  }
+}

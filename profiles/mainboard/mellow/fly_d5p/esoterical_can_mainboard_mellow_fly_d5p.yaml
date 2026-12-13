@@ -1,19 +1,67 @@
-id: esoterical_can_mainboard_mellow_fly_d5p
-name: Mellow FLY-D5P
-vendor: Mellow
-family: mainboard
-source:
-  - https://canbus.esoterical.online/mainboard_flashing/common_hardware/Mellow%20Fly-D5P/README.html
-match:
-  mcu_name_hints:
-    - d5p
-  transports:
-    - can
-build:
-  requires_esoterical_image_extraction: true
-initial_flash:
-  physical_steps:
-    - Hold BOOT, press and release RESET, then release BOOT after a few seconds.
-    - Scan for the bootloader device in MCU Update Manager.
-flash:
-  method: pending_verified_profile
+{
+  "id": "esoterical_can_mainboard_mellow_fly_d5p",
+  "name": "Mellow FLY-D5P",
+  "vendor": "Mellow",
+  "family": "mainboard",
+  "source": [
+    "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/mainboard_flashing/common_hardware/Mellow Fly-D5P/README.md",
+    "https://github.com/Esoterical/voron_canbus/assets/124253477/ee04bdb5-164d-4475-83a0-e675626c7a0a",
+    "https://github.com/Esoterical/voron_canbus/assets/124253477/d1dfe729-eba7-457b-8c3f-4a0c3b80aec0"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "d5p"
+    ],
+    "transports": [
+      "can"
+    ],
+    "chips": [
+      "stm32f072xb",
+      "stm32f072xx"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "stm32",
+    "processor": "STM32F072",
+    "clock_reference": "8MHz crystal",
+    "communication": "usb_to_canbus_bridge",
+    "bootloader_offset": "8KiB",
+    "gpio_pins_on_startup": "",
+    "usb_pins": "PA11/PA12",
+    "can_rx_pin": "PB8",
+    "can_tx_pin": "PB9",
+    "can_bitrate": "{{ can_bitrate }}"
+  },
+  "initial_flash": {
+    "physical_steps": [
+      "Hold BOOT, press and release RESET, then release BOOT after a few seconds.",
+      "Scan for the bootloader device in MCU Update Manager."
+    ],
+    "method": "dfu_util",
+    "dfu_vid_pid": "0483:df11",
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Reconnect USB and board power as required by the guide, then run Scan for devices to find USB Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ]
+  },
+  "flash": {
+    "method": "usb_katapult_or_make_flash"
+  },
+  "notes": {
+    "review_20261213": "Klipper and bootloader settings transcribed from the linked menuconfig screenshots."
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "stm32",
+    "processor": "STM32F072",
+    "clock_reference": "8MHz crystal",
+    "communication": "usb",
+    "usb_pins": "PA11/PA12",
+    "type": "katapult",
+    "application_start_offset": "8KiB",
+    "support_double_click_reset": true
+  }
+}

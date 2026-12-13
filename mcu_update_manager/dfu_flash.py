@@ -56,7 +56,7 @@ def profile_catalog(profile_paths: list[str | Path], custom_profile_dir: str | P
                     "update_method": profile.flash.get("method") or profile.update.get("method"),
                     "sources": list(dict.fromkeys([*profile.source, *[url for url in (profile.reference.get("source"), profile.reference.get("documentation")) if url]])),
                 },
-                "custom_template": profile.category == "mcu" and profile.build.get("firmware") == "klipper" and bool(profile.build.get("architecture") and profile.build.get("processor")),
+                "custom_template": profile.category == "mcu" and profile.build.get("firmware") == "klipper" and bool(profile.build.get("architecture") and profile.build.get("processor")) and initial.get("method") not in {"vendor_documentation", "vendor_tool"},
                 "initial_flash": {
                     "method": initial.get("method"),
                     "dfu_vid_pid": initial.get("dfu_vid_pid"),

@@ -1,31 +1,82 @@
-id: esoterical_can_mainboard_bigtreetech_skr_pico
-name: BigTreeTech SKR Pico
-vendor: BigTreeTech
-family: mainboard
-source:
-  - https://canbus.esoterical.online/mainboard_flashing/common_hardware/BigTreeTech%20SKR%20Pico/README.html
-match:
-  mcu_name_hints:
-    - skr
-    - pico
-  transports:
-    - can
-build:
-  requires_esoterical_image_extraction: true
-flash:
-  method: pending_verified_profile
-
-reference:
-  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
-  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
-  variant: "SKR Pico"
-  documentation: "https://global.bttwiki.com/SKR%20Pico.html"
-  settings:
-    processor: "RP2040"
-    architecture: "rp2040"
-    can_rx_pin: "gpio1"
-    can_tx_pin: "gpio0"
-  instructions:
-    bootrom_entry: "If the board does not have external DC power, install the USB power jumper for flashing if not connected to external power. Install a jumper on the boot header and then press and release the reset button to place the board in bootrom mode."
-    post_bootloader: "Please remove the boot jumper now and press the reset button."
-  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+{
+  "id": "esoterical_can_mainboard_bigtreetech_skr_pico",
+  "name": "BigTreeTech SKR Pico",
+  "vendor": "BigTreeTech",
+  "family": "mainboard",
+  "source": [
+    "https://canbus.esoterical.online/mainboard_flashing/common_hardware/BigTreeTech%20SKR%20Pico/README.html",
+    "https://canbus.esoterical.online/mainboard_flashing/common_hardware.html"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "skr",
+      "pico"
+    ],
+    "transports": [
+      "usb",
+      "can"
+    ],
+    "chips": [
+      "rp2040"
+    ]
+  },
+  "reference": {
+    "source": "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json",
+    "revision": "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c",
+    "variant": "SKR Pico",
+    "documentation": "https://global.bttwiki.com/SKR%20Pico.html",
+    "settings": {
+      "processor": "RP2040",
+      "architecture": "rp2040",
+      "can_rx_pin": "gpio1",
+      "can_tx_pin": "gpio0"
+    },
+    "instructions": {
+      "bootrom_entry": "If the board does not have external DC power, install the USB power jumper for flashing if not connected to external power. Install a jumper on the boot header and then press and release the reset button to place the board in bootrom mode.",
+      "post_bootloader": "Please remove the boot jumper now and press the reset button."
+    },
+    "notes": "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+  },
+  "alias_of": "esoterical_bigtreetech_skr_pico_usb_can_bridge",
+  "build": {
+    "firmware": "klipper",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "bootloader_offset": "16KiB",
+    "communication": "usb_to_canbus_bridge",
+    "can_rx_gpio": "gpio1",
+    "can_tx_gpio": "gpio0",
+    "can_bitrate": "{{ can_bitrate }}"
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "type": "katapult",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "flash_chip": "W25Q080 with CLKDIV 2",
+    "communication": "usb",
+    "support_double_click_reset": true,
+    "status_led": false,
+    "application_start_offset": "16KiB"
+  },
+  "initial_flash": {
+    "method": "rp2040_bootsel_make_flash",
+    "bootloader": "katapult",
+    "boot_vid_pid": "2e8a:0003",
+    "physical_steps": [
+      "Hold BOOTSEL.",
+      "Connect USB while holding BOOTSEL.",
+      "Release BOOTSEL after the RP2040 boot device appears."
+    ]
+  },
+  "flash": {
+    "method": "usb_katapult_or_make_flash"
+  },
+  "update": {
+    "method": "usb_katapult_or_make_flash",
+    "stop_klipper": true,
+    "enter_bootloader": "make flash FLASH_DEVICE={{ serial }}",
+    "flash": "make flash FLASH_DEVICE={{ serial }}",
+    "start_klipper": true
+  }
+}

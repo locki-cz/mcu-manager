@@ -1,31 +1,74 @@
-id: esoterical_usb_mainboard_bigtreetech_skr_pico
-name: BigTreeTech SKR Pico USB
-vendor: BigTreeTech
-family: mainboard
-source:
-  - https://usb.esoterical.online/hardware_config/BigTreeTech%20SKR%20Pico.html
-match:
-  mcu_name_hints:
-    - skr
-    - pico
-  transports:
-    - usb
-build:
-  requires_esoterical_image_extraction: true
-flash:
-  method: pending_verified_profile
-
-reference:
-  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
-  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
-  variant: "SKR Pico"
-  documentation: "https://global.bttwiki.com/SKR%20Pico.html"
-  settings:
-    processor: "RP2040"
-    architecture: "rp2040"
-    can_rx_pin: "gpio1"
-    can_tx_pin: "gpio0"
-  instructions:
-    bootrom_entry: "If the board does not have external DC power, install the USB power jumper for flashing if not connected to external power. Install a jumper on the boot header and then press and release the reset button to place the board in bootrom mode."
-    post_bootloader: "Please remove the boot jumper now and press the reset button."
-  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+{
+  "id": "esoterical_usb_mainboard_bigtreetech_skr_pico",
+  "name": "BigTreeTech SKR Pico USB",
+  "vendor": "BigTreeTech",
+  "family": "mainboard",
+  "source": [
+    "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/RP2040/BTT_SKR_Pico.md",
+    "https://user-images.githubusercontent.com/124253477/221390508-c6fdd63a-f4af-46e1-b100-ee90dd723bf8.png",
+    "https://github.com/user-attachments/assets/2ea7a708-334c-4f89-a108-c5f4abed0bf6"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "skr",
+      "pico"
+    ],
+    "transports": [
+      "usb"
+    ],
+    "chips": [
+      "rp2040"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "communication": "usb",
+    "bootloader_offset": "16KiB",
+    "gpio_pins_on_startup": "",
+    "flash_chip": "W25Q080 with CLKDIV 2"
+  },
+  "flash": {
+    "method": "klipper_make_flash_usb"
+  },
+  "reference": {
+    "source": "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json",
+    "revision": "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c",
+    "variant": "SKR Pico",
+    "documentation": "https://global.bttwiki.com/SKR%20Pico.html",
+    "settings": {
+      "processor": "RP2040",
+      "architecture": "rp2040",
+      "can_rx_pin": "gpio1",
+      "can_tx_pin": "gpio0"
+    },
+    "instructions": {
+      "bootrom_entry": "If the board does not have external DC power, install the USB power jumper for flashing if not connected to external power. Install a jumper on the boot header and then press and release the reset button to place the board in bootrom mode."
+    },
+    "notes": "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+  },
+  "initial_flash": {
+    "method": "rp2040_bootsel_make_flash",
+    "boot_vid_pid": "2e8a:0003",
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Reconnect USB and board power as required by the guide, then run Scan for devices to find USB Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ]
+  },
+  "notes": {
+    "review_20261213": "Klipper and bootloader settings transcribed from the linked menuconfig screenshots."
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "communication": "usb",
+    "flash_chip": "W25Q080 with CLKDIV 2",
+    "type": "katapult",
+    "application_start_offset": "16KiB",
+    "support_double_click_reset": true
+  }
+}

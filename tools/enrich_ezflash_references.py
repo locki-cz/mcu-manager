@@ -40,6 +40,8 @@ def enrich(catalog: Path, revision: str, report: Path, apply: bool = False) -> N
                for variants in boards.values() for variant, entry in variants.items()]
     source = f"https://github.com/Klipper-EZFlash/klipper-ezflash/blob/{revision}/klipper_ezflash/boards/boards.json"
     profiles = load_profiles([ROOT / "profiles"])
+    alias_count = sum(bool(profile.alias_of) for profile in profiles)
+    retained_references = sum(bool(profile.reference) for profile in profiles)
     rows = []
     matched = 0
     for profile in profiles:
@@ -63,9 +65,9 @@ def enrich(catalog: Path, revision: str, report: Path, apply: bool = False) -> N
         missing = ", ".join(missing_build_settings(profile)) if profile.category == "mcu" else "Not applicable: separate firmware"
         rows.append(f"| {profile.id} | {profile.vendor} | {profile.category} | {missing or '-'} | {reference} |")
     report.write_text("\n".join([
-        "# Hardware Catalog Review", "", f"Profiles: {len(profiles)}. EZFlash variants: {len(entries)}. Reference matches imported: {matched}.",
+        "# Hardware Catalog Review", "", f"Source records: {len(profiles)}. Catalog choices: {len(profiles) - alias_count}. EZFlash variants: {len(entries)}. Retained reference supplements: {retained_references}. Remaining name matches: {matched}.",
         f"Source revision: `{revision}`. [EZFlash catalog]({source}).", "",
-        "All profile data remain visible: 181 source IDs, 179 catalog choices and two retained MMB compatibility aliases. See [duplicate audit](profile-duplicate-audit.md). Adapters and vendor firmware are excluded from Klipper/Kalico Update all.",
+        f"All profile data remain visible: {len(profiles)} source IDs, {len(profiles) - alias_count} catalog choices and {alias_count} retained compatibility aliases. See [duplicate audit](profile-duplicate-audit.md). Adapters and vendor firmware are excluded from Klipper/Kalico Update all.",
         "EZFlash reference values are separate from executable build configuration. Name matching does not prove a physical board revision.",
         "This EZFlash catalog does not specify complete bootloader/application offsets. Those are not inferred from CPU type.",
         "Existing verified configurations are not overwritten. Importing references never enables flashing.", "",

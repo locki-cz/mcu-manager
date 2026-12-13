@@ -1,43 +1,84 @@
-id: esoterical_usb_toolhead_fysetc_sb_combo_v2
-name: Fysetc SB Combo V2 USB
-vendor: FYSETC
-family: toolhead
-source:
-  - https://usb.esoterical.online/hardware_config/Fysetc%20SB%20Combo%20V2.html
-match:
-  mcu_name_hints:
-    - sb
-    - combo
-    - v2
-  transports:
-    - usb
-build:
-  firmware: klipper
-  architecture: stm32
-  processor: STM32F072
-  clock_reference: 12MHz crystal
-  communication: usb
-  usb_pins: PA11/PA12
-  requires_manual_menuconfig: true
-initial_flash:
-  dfu_vid_pid: "0483:df11"
-  physical_steps:
-    - Connect the board to the host via USB.
-    - Hold BOOT, press and release RESET, then release BOOT.
-    - Scan for the DFU device in MCU Update Manager.
-flash:
-  method: pending_verified_profile
-
-reference:
-  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
-  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
-  variant: "SB Combo v2"
-  documentation: "https://wiki.fysetc.com/docs/SBComboV2"
-  settings:
-    processor: "STM32F072"
-    architecture: "stm32"
-    clock_reference: "12MHz crystal"
-    usb_pins: "PA11/PA12"
-  instructions:
-    bootrom_entry: "Press and hold the BOOT button, then press and release the RESET button. Release the BOOT button after 1 second."
-  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+{
+  "id": "esoterical_usb_toolhead_fysetc_sb_combo_v2",
+  "name": "Fysetc SB Combo V2 USB",
+  "vendor": "FYSETC",
+  "family": "toolhead",
+  "source": [
+    "https://usb.esoterical.online/hardware_config/STM32/Fysetc_SB_Combo_V2.html",
+    "https://github.com/user-attachments/assets/1b74e630-9896-4240-b50e-49419b0b0982",
+    "https://github.com/user-attachments/assets/07166d06-09c7-46aa-8448-3f5f27e415df"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "sb",
+      "combo",
+      "v2"
+    ],
+    "transports": [
+      "usb"
+    ],
+    "chips": [
+      "stm32f072xb",
+      "stm32f072xx"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "stm32",
+    "processor": "STM32F072",
+    "clock_reference": "12MHz crystal",
+    "communication": "usb",
+    "bootloader_offset": "8KiB",
+    "gpio_pins_on_startup": "",
+    "usb_pins": "PA11/PA12"
+  },
+  "initial_flash": {
+    "dfu_vid_pid": "0483:df11",
+    "physical_steps": [
+      "Connect the board to the host via USB.",
+      "Hold BOOT, press and release RESET, then release BOOT.",
+      "Scan for the DFU device in MCU Update Manager."
+    ],
+    "method": "dfu_util",
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Reconnect USB and board power as required by the guide, then run Scan for devices to find USB Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ]
+  },
+  "flash": {
+    "method": "klipper_make_flash_usb"
+  },
+  "reference": {
+    "source": "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json",
+    "revision": "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c",
+    "variant": "SB Combo v2",
+    "documentation": "https://wiki.fysetc.com/docs/SBComboV2",
+    "settings": {
+      "processor": "STM32F072",
+      "architecture": "stm32",
+      "clock_reference": "12MHz crystal",
+      "usb_pins": "PA11/PA12"
+    },
+    "instructions": {
+      "bootrom_entry": "Press and hold the BOOT button, then press and release the RESET button. Release the BOOT button after 1 second."
+    },
+    "notes": "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+  },
+  "notes": {
+    "review_20261213": "Set both mode switches DOWN for USB. Use the V2 cable, not the SB1.3 cable."
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "stm32",
+    "processor": "STM32F072",
+    "clock_reference": "12MHz crystal",
+    "communication": "usb",
+    "usb_pins": "PA11/PA12",
+    "type": "katapult",
+    "application_start_offset": "8KiB",
+    "support_double_click_reset": true,
+    "status_led_pin": "!PC13"
+  }
+}

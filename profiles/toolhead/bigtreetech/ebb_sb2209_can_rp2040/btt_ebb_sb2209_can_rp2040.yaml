@@ -1,18 +1,69 @@
-id: btt_ebb_sb2209_can_rp2040
-name: BigTreeTech EBB SB2209 CAN RP2040
-vendor: BigTreeTech
-family: toolhead
-source:
-  - https://global.bttwiki.com/EBB%202209%20CAN%20RP2040.html
-match:
-  chips:
-    - rp2040
-  mcu_name_hints:
-    - sb2209
-    - ebb
-  transports:
-    - can
-build:
-  requires_esoterical_image_extraction: true
-flash:
-  method: pending_verified_profile
+{
+  "id": "btt_ebb_sb2209_can_rp2040",
+  "name": "BigTreeTech EBB SB2209 CAN RP2040",
+  "vendor": "BigTreeTech",
+  "family": "toolhead",
+  "source": [
+    "https://global.bttwiki.com/EBB%202209%20CAN%20RP2040.html",
+    "https://canbus.esoterical.online/toolhead_flashing/common_hardware/BigTreeTech%20SB2209%20(RP2040)/README.html",
+    "https://github.com/Esoterical/voron_canbus/assets/124253477/3b1a7a33-48ce-4136-8a0f-0aad49d65f76",
+    "https://github.com/Esoterical/voron_canbus/assets/124253477/aac98e3a-472f-4934-9000-13de6e66849e"
+  ],
+  "match": {
+    "chips": [
+      "rp2040"
+    ],
+    "mcu_name_hints": [
+      "sb2209",
+      "ebb"
+    ],
+    "transports": [
+      "can"
+    ]
+  },
+  "alias_of": "esoterical_can_toolhead_bigtreetech_sb2209_rp2040",
+  "build": {
+    "firmware": "klipper",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "communication": "canbus",
+    "bootloader_offset": "16KiB",
+    "gpio_pins_on_startup": "gpio26",
+    "flash_chip": "W25Q080 with CLKDIV 2",
+    "can_rx_gpio": "gpio4",
+    "can_tx_gpio": "gpio5",
+    "can_bitrate": "{{ can_bitrate }}"
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "communication": "canbus",
+    "flash_chip": "W25Q080 with CLKDIV 2",
+    "can_rx_gpio": "gpio4",
+    "can_tx_gpio": "gpio5",
+    "can_bitrate": "{{ can_bitrate }}",
+    "type": "katapult",
+    "application_start_offset": "16KiB",
+    "support_double_click_reset": true,
+    "status_led_pin": "gpio26"
+  },
+  "initial_flash": {
+    "boot_vid_pid": "2e8a:0003",
+    "physical_steps": [
+      "Power off the printer and disconnect USB and CAN. Configure the 5V USB power jumper as shown in the board guide.",
+      "Connect USB to the host. Hold BOOT, press and release RST, then release BOOT.",
+      "Scan for the BOOTSEL device in MCU Update Manager."
+    ],
+    "method": "rp2040_bootsel_make_flash",
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Disconnect USB, reconnect CAN and board power, then run Scan for devices to find CAN Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ]
+  },
+  "flash": {
+    "method": "can_katapult"
+  }
+}

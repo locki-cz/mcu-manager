@@ -1,0 +1,242 @@
+[
+  {
+    "title": "DragonDinghy",
+    "mode": "CAN",
+    "section": "Katapult Config",
+    "url": "https://raw.githubusercontent.com/Esoterical/voron_canbus/2c0ce31344997e8e1c8e054b7e5051794112dd75/toolhead_flashing/common_hardware/DragonDinghy/DragonDinghyKatapult.jpg",
+    "guide": "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/toolhead_flashing/common_hardware/DragonDinghy/README.md",
+    "sha256": "4d7bed450d36733f71ffa6c8e6757dd772c5045c9b3ea72a9adc5cd290125730"
+  },
+  {
+    "title": "DragonDinghy",
+    "mode": "CAN",
+    "section": "Klipper Config",
+    "url": "https://raw.githubusercontent.com/Esoterical/voron_canbus/2c0ce31344997e8e1c8e054b7e5051794112dd75/toolhead_flashing/common_hardware/DragonDinghy/DragonDinghyKlipper.jpg",
+    "guide": "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/toolhead_flashing/common_hardware/DragonDinghy/README.md",
+    "sha256": "4eafb63459f01c9f70d2089a768b18337c85fbc44f0da72079181b25c98787cf"
+  },
+  {
+    "title": "DragonDinghy",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://raw.githubusercontent.com/Esoterical/klipper_usb_flashing/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/boards/DragonDinghy/DragonDinghyKatapult.jpg",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/DragonDinghy.md",
+    "sha256": "272d25a642875026ae7449a2e0ed29a8ef2fa997c192c13df0884051153750cf"
+  },
+  {
+    "title": "DragonDinghy",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://raw.githubusercontent.com/Esoterical/klipper_usb_flashing/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/boards/DragonDinghy/DragonDinghyKlipper.jpg",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/DragonDinghy.md",
+    "sha256": "82ffef64692aa7484f737e34a2d9c281a84da5a2a9a9cfe33579028955279eed"
+  },
+  {
+    "title": "LDO Leviathan v1.2",
+    "mode": "CAN",
+    "section": "Katapult Config",
+    "url": "https://github.com/Esoterical/voron_canbus/assets/124253477/272721d7-6bbd-44bc-a977-ccfc6917f0b1",
+    "guide": "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/mainboard_flashing/common_hardware/LDO Leviathan v1.2/README.md",
+    "sha256": "cf267ca68a2f261c4d1b1ac3d5263bdc56f221cbcd3bcfec22daaf0df8f86965"
+  },
+  {
+    "title": "LDO Leviathan v1.2",
+    "mode": "CAN",
+    "section": "Klipper Config",
+    "url": "https://github.com/Esoterical/voron_canbus/assets/124253477/5eae405b-0c87-49ba-9c64-77c533e03e77",
+    "guide": "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/mainboard_flashing/common_hardware/LDO Leviathan v1.2/README.md",
+    "sha256": "cae2042280058d54d5cfa88f4e1c9574e740991a7307ca3467d3ec206b979978"
+  },
+  {
+    "title": "LDO Leviathan v1.2",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/Esoterical/voron_canbus/assets/124253477/272721d7-6bbd-44bc-a977-ccfc6917f0b1",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/LDO_Leviathan_v1.2.md",
+    "sha256": "cf267ca68a2f261c4d1b1ac3d5263bdc56f221cbcd3bcfec22daaf0df8f86965"
+  },
+  {
+    "title": "LDO Leviathan v1.2",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/919cffad-2936-42a7-a85e-96111d434811",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/LDO_Leviathan_v1.2.md",
+    "sha256": "ede9b7bccb10f1f25ca39c483fb2a30448755bcb38bc9aba914e7bf67b6b0c1d"
+  },
+  {
+    "title": "LDO Leviathan v1.3",
+    "mode": "CAN",
+    "section": "Katapult Config",
+    "url": "https://github.com/user-attachments/assets/105fad5d-b3fe-46b5-8b1a-6b14002bad55",
+    "guide": "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/mainboard_flashing/common_hardware/LDO Leviathan v1.3/README.md",
+    "sha256": "7b72c1700101dff89b55ecf1b849cca01b8e32d48ce6f42c872bc48c88ca14aa"
+  },
+  {
+    "title": "LDO Leviathan v1.3",
+    "mode": "CAN",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/d36cdc98-ddb3-4fc4-8f47-e8ecdc8c574c",
+    "guide": "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/mainboard_flashing/common_hardware/LDO Leviathan v1.3/README.md",
+    "sha256": "13f0e6aa8c5ef7a4e5cdfe986367fd962f6fd5369e9c338ee76ddde59452e835"
+  },
+  {
+    "title": "LDO Leviathan v1.3",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/user-attachments/assets/b09fae78-f96b-4d63-962e-e06cbf9e2f4f",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/LDO_Leviathan_v1.3.md",
+    "sha256": "043f6c94096d47ad504d876afad6ee91324ab4c9c7c7140949abdbf972111f34"
+  },
+  {
+    "title": "LDO Leviathan v1.3",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/b296d266-e91c-4963-b1fb-4903ac01d788",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/LDO_Leviathan_v1.3.md",
+    "sha256": "9cda896f505afb7825a6f80d2ec0b3f8048e72e703c4e9565ab8d5af3e65c08c"
+  },
+  {
+    "title": "Mellow FLY-D5P",
+    "mode": "CAN",
+    "section": "Katapult Config",
+    "url": "https://github.com/Esoterical/voron_canbus/assets/124253477/ee04bdb5-164d-4475-83a0-e675626c7a0a",
+    "guide": "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/mainboard_flashing/common_hardware/Mellow Fly-D5P/README.md",
+    "sha256": "af9ddaba33c987cd15122542eca61f3418e7d0b500d8a0fa893903bdc3665cd2"
+  },
+  {
+    "title": "Mellow FLY-D5P",
+    "mode": "CAN",
+    "section": "Klipper Config",
+    "url": "https://github.com/Esoterical/voron_canbus/assets/124253477/d1dfe729-eba7-457b-8c3f-4a0c3b80aec0",
+    "guide": "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/mainboard_flashing/common_hardware/Mellow Fly-D5P/README.md",
+    "sha256": "1b40f84c61bc2c52b178b1c19b8fff51dc4e091f650e28e6996ce00eab05b7aa"
+  },
+  {
+    "title": "Mellow FLY-D5P",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/Esoterical/voron_canbus/assets/124253477/ee04bdb5-164d-4475-83a0-e675626c7a0a",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/Mellow_Fly-D5P.md",
+    "sha256": "af9ddaba33c987cd15122542eca61f3418e7d0b500d8a0fa893903bdc3665cd2"
+  },
+  {
+    "title": "Mellow FLY-D5P",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/4bbc7f06-867b-43d1-884c-9d5540e1a459",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/Mellow_Fly-D5P.md",
+    "sha256": "08494b93726f3854bb31622a87e991db0e891186b01cf464900634d8d2c24355"
+  },
+  {
+    "title": "MKS Monster8 v2",
+    "mode": "CAN",
+    "section": "Katapult Config",
+    "url": "https://user-images.githubusercontent.com/124253477/221387924-afb1784e-823b-48b4-a5d4-3ea08cd09071.png",
+    "guide": "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/mainboard_flashing/common_hardware/MKS Monster8 v2/README.md",
+    "sha256": "9b8a5a01ba682513fcf08d3e1547f9d16e65994b29674049b823ad32ac41186a"
+  },
+  {
+    "title": "MKS Monster8 v2",
+    "mode": "CAN",
+    "section": "Klipper Config",
+    "url": "https://user-images.githubusercontent.com/124253477/221387939-22b5a327-af94-4337-b952-849758bec999.png",
+    "guide": "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/mainboard_flashing/common_hardware/MKS Monster8 v2/README.md",
+    "sha256": "69bb41a1646abcd20e1c63b167821e66798e1efc27a3e3997ca3e4136c76b37b"
+  },
+  {
+    "title": "MKS Monster8 v2",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://user-images.githubusercontent.com/124253477/221387924-afb1784e-823b-48b4-a5d4-3ea08cd09071.png",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/MKS_Monster8_v2.md",
+    "sha256": "9b8a5a01ba682513fcf08d3e1547f9d16e65994b29674049b823ad32ac41186a"
+  },
+  {
+    "title": "MKS Monster8 v2",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/b919ed8a-4b52-4bc0-8141-4a47055290ea",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/MKS_Monster8_v2.md",
+    "sha256": "68ed2d3f2c1c2ce44e8ab914d357252c0ad8795400c3db2a7bcc3ffc562a9113"
+  },
+  {
+    "title": "AFC-Lite for Boxturtle",
+    "mode": "CAN",
+    "section": "Katapult Config",
+    "url": "https://github.com/user-attachments/assets/b48ca731-ad33-4eaf-b87a-2869557836c5",
+    "guide": "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/toolhead_flashing/common_hardware/AFC-Lite/README.md",
+    "sha256": "334dfa877d47097e3e51ec046491d6fc0b96de0f4bf918c14c86db8204b6d140"
+  },
+  {
+    "title": "AFC-Lite for Boxturtle",
+    "mode": "CAN",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/a4fee86d-34aa-49e5-86a2-11d98f595efc",
+    "guide": "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/toolhead_flashing/common_hardware/AFC-Lite/README.md",
+    "sha256": "cd0e555bccfe922a1b1c2802098a9f2f12752e8cfce0fbc5cb04ff6bd821e1c8"
+  },
+  {
+    "title": "AFC-Lite for Boxturtle",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/user-attachments/assets/9380d150-1239-4084-80fd-17872320fe23",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/AFC_Lite.md",
+    "sha256": "8a3cd48a98cdf01bb93e79480eed16b850eaf6238d0166ac8bf58bee7cdb1a8c"
+  },
+  {
+    "title": "AFC-Lite for Boxturtle",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/ca4f5d64-2ba9-459d-96c5-8ad5457600c3",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/AFC_Lite.md",
+    "sha256": "a4431728159b740ea8abe9d5932c178f3be0fdaad8281f8c5b6f2a8b02677e94"
+  },
+  {
+    "title": "AFC-Pro",
+    "mode": "CAN",
+    "section": "Katapult Config",
+    "url": "https://github.com/user-attachments/assets/9e9852b9-2159-43f9-abdc-87565c2e0454",
+    "guide": "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/toolhead_flashing/common_hardware/AFC-Pro/README.md",
+    "sha256": "5dce6cb42d7bb9612059988c11e9e4790dd324a0d79ecbeaf47284fae347425e"
+  },
+  {
+    "title": "AFC-Pro",
+    "mode": "CAN",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/f6d2382f-bd65-4dbf-9776-e08c10a24640",
+    "guide": "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/toolhead_flashing/common_hardware/AFC-Pro/README.md",
+    "sha256": "24a3aef64aa0e98272d81f48593de38d74d0f2cc733ef3e6ececf774a09a88a4"
+  },
+  {
+    "title": "LDO Nitehawk SB",
+    "mode": "USB",
+    "section": "Katapult Config",
+    "url": "https://github.com/user-attachments/assets/c28f80ab-3460-401a-873b-43b6336ac004",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/RP2040/LDO_Nitehawk-SB.md",
+    "sha256": "619b57a253ff5e26c5a6c45ac914939c30aa80d5172db464d30834356becb256"
+  },
+  {
+    "title": "LDO Nitehawk SB",
+    "mode": "USB",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/195fe4be-9ed4-4638-aa19-e6fc934c3b22",
+    "guide": "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/RP2040/LDO_Nitehawk-SB.md",
+    "sha256": "84637bafff0a53f020e2ed374b9d9e58abc64d761b5bab702689629364355f1b"
+  },
+  {
+    "title": "Mellow Fly SB2040v3",
+    "mode": "CAN",
+    "section": "Katapult Config",
+    "url": "https://github.com/user-attachments/assets/9e9d2524-cf91-4b63-82b0-ac0d89e59bfd",
+    "guide": "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/toolhead_flashing/common_hardware/Mellow Fly SB2040v3/README.md",
+    "sha256": "b1603b54d93cedc9aaddd9bde16977756467b0e7de241a78924b3ee5e8f77019"
+  },
+  {
+    "title": "Mellow Fly SB2040v3",
+    "mode": "CAN",
+    "section": "Klipper Config",
+    "url": "https://github.com/user-attachments/assets/39847f63-bbd8-4f8b-8503-32e0981df504",
+    "guide": "https://github.com/Esoterical/voron_canbus/blob/2c0ce31344997e8e1c8e054b7e5051794112dd75/toolhead_flashing/common_hardware/Mellow Fly SB2040v3/README.md",
+    "sha256": "aefdbd747a06d1840af99e36ddff94badc1ff5daccdef5f2c5738be257426bc6"
+  }
+]

@@ -1,34 +1,92 @@
-id: esoterical_can_mainboard_bigtreetech_skrat_v10
-name: BigTreeTech SKRat v1.0
-vendor: BigTreeTech
-family: mainboard
-source:
-  - https://canbus.esoterical.online/mainboard_flashing/common_hardware/BigTreeTech%20SKRat%20v1.0/README.html
-match:
-  mcu_name_hints:
-    - skrat
-    - v1
-  transports:
-    - can
-build:
-  requires_esoterical_image_extraction: true
-flash:
-  method: pending_verified_profile
-  # Fysetc Hexa Distro Fusion is provided by exact profile: fysetc_hexa_distro_fusion
-  # Fysetc Spider King is provided by exact profile: fysetc_spider_king
-
-reference:
-  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
-  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
-  variant: "SKRat v1.0"
-  documentation: "https://global.bttwiki.com/SKRat.html"
-  settings:
-    processor: "STM32G0B1"
-    architecture: "stm32"
-    clock_reference: "8MHz crystal"
-    usb_pins: "PA11/PA12"
-    can_rx_pin: "PD0"
-    can_tx_pin: "PD1"
-  instructions:
-    bootrom_entry: "Press and hold the BOOT button, then press and release the RESET button. Release the BOOT button after 1 second."
-  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+{
+  "id": "esoterical_can_mainboard_bigtreetech_skrat_v10",
+  "name": "BigTreeTech SKRat v1.0",
+  "vendor": "BigTreeTech",
+  "family": "mainboard",
+  "source": [
+    "https://canbus.esoterical.online/mainboard_flashing/common_hardware/BigTreeTech%20SKRat%20v1.0/README.html",
+    "https://canbus.esoterical.online/mainboard_flashing/common_hardware.html"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "skrat",
+      "v1"
+    ],
+    "transports": [
+      "usb",
+      "can"
+    ],
+    "chips": [
+      "stm32g0b1xx"
+    ]
+  },
+  "reference": {
+    "source": "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json",
+    "revision": "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c",
+    "variant": "SKRat v1.0",
+    "documentation": "https://global.bttwiki.com/SKRat.html",
+    "settings": {
+      "processor": "STM32G0B1",
+      "architecture": "stm32",
+      "clock_reference": "8MHz crystal",
+      "usb_pins": "PA11/PA12",
+      "can_rx_pin": "PD0",
+      "can_tx_pin": "PD1"
+    },
+    "instructions": {
+      "bootrom_entry": "Press and hold the BOOT button, then press and release the RESET button. Release the BOOT button after 1 second."
+    },
+    "notes": "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+  },
+  "alias_of": "esoterical_bigtreetech_skrat_v10_usb_can_bridge",
+  "build": {
+    "firmware": "klipper",
+    "architecture": "stm32",
+    "processor": "STM32G0B1",
+    "clock_reference": "8MHz crystal",
+    "bootloader_offset": "8KiB",
+    "communication": "usb_to_canbus_bridge",
+    "usb_pins": "PA11/PA12",
+    "can_rx_pin": "PD0",
+    "can_tx_pin": "PD1",
+    "can_bitrate": "{{ can_bitrate }}",
+    "gpio_pins_on_startup": "PA4"
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "type": "katapult",
+    "architecture": "stm32",
+    "processor": "STM32G0B1",
+    "clock_reference": "8MHz crystal",
+    "bootloader_offset": "8KiB",
+    "communication": "usb",
+    "usb_pins": "PA11/PA12",
+    "application_start_offset": "8KiB",
+    "support_double_click_reset": true,
+    "status_led": true,
+    "status_led_pin": "PE2"
+  },
+  "initial_flash": {
+    "method": "dfu_util",
+    "bootloader": "katapult",
+    "dfu_vid_pid": "0483:df11",
+    "artifact": "~/katapult/out/katapult.bin",
+    "command": "dfu-util -R -a 0 -s 0x08000000:mass-erase:force:leave -D ~/katapult/out/katapult.bin -d 0483:df11",
+    "physical_steps": [
+      "Disconnect USB and switch off separate board power before changing jumpers.",
+      "Locate the BOOT/BOOT0 jumper or BOOT button in the linked guide for this exact board revision.",
+      "Follow that guide to fit the BOOT jumper or hold BOOT while resetting or powering the board into DFU. Do not change unrelated jumpers.",
+      "Connect USB and provide power as required by the board guide, then use Scan for devices to detect STM32 DFU."
+    ]
+  },
+  "flash": {
+    "method": "usb_katapult_or_make_flash"
+  },
+  "update": {
+    "method": "usb_katapult_or_make_flash",
+    "stop_klipper": true,
+    "enter_bootloader": "make flash FLASH_DEVICE={{ serial }}",
+    "flash": "make flash FLASH_DEVICE={{ serial }}",
+    "start_klipper": true
+  }
+}

@@ -1,45 +1,83 @@
-id: esoterical_can_toolhead_bigtreetech_eddy_duo
-name: BigTreeTech Eddy Duo
-vendor: BigTreeTech
-family: toolhead
-source:
-  - https://canbus.esoterical.online/toolhead_flashing/common_hardware/BigTreeTech%20Eddy%20Duo/README.html
-match:
-  mcu_name_hints:
-    - eddy
-    - duo
-  transports:
-    - can
-build:
-  firmware: klipper
-  architecture: rp2040
-  processor: RP2040
-  communication: canbus
-  can_rx_gpio: gpio4
-  can_tx_gpio: gpio5
-  requires_manual_menuconfig: true
-initial_flash:
-  boot_vid_pid: "2e8a:0003"
-  physical_steps:
-    - Power off before disconnecting CAN and set the USB/CAN switch to USB.
-    - Hold BOOT while connecting USB to the host, then release BOOT.
-    - Scan for the BOOTSEL device in MCU Update Manager.
-  after_katapult_steps:
-    - Power off before disconnecting USB or connecting CAN.
-    - Return the USB/CAN switch to CAN and reconnect the CAN cable.
-    - Power on and scan for the CAN bootloader.
-flash:
-  method: pending_verified_profile
-
-reference:
-  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
-  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
-  variant: "Eddy Duo"
-  documentation: "https://github.com/bigtreetech/Eddy"
-  settings:
-    processor: "RP2040"
-    architecture: "rp2040"
-  instructions:
-    bootrom_entry: "Move the CAN/USB switch to the USB position.\n\nPress and hold the BOOT button at the top and then connect the USB cable to place the board in bootrom mode."
-    post_bootloader: "If using the Eddy Duo in CAN mode, disconnect the USB cable, move the switches to the CAN position, power off the printer and then connect the Eddy Duo to the printer."
-  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+{
+  "id": "esoterical_can_toolhead_bigtreetech_eddy_duo",
+  "name": "BigTreeTech Eddy Duo",
+  "vendor": "BigTreeTech",
+  "family": "toolhead",
+  "source": [
+    "https://canbus.esoterical.online/toolhead_flashing/common_hardware/BigTreeTech%20Eddy%20Duo/README.html",
+    "https://github.com/user-attachments/assets/4f4add54-70fc-430f-8186-480cca7655fe",
+    "https://github.com/user-attachments/assets/83382734-0ed1-4e6e-b48a-cfe9d895ecd1"
+  ],
+  "match": {
+    "mcu_name_hints": [
+      "eddy",
+      "duo"
+    ],
+    "transports": [
+      "can"
+    ],
+    "chips": [
+      "rp2040"
+    ]
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "communication": "canbus",
+    "bootloader_offset": "16KiB",
+    "gpio_pins_on_startup": "",
+    "flash_chip": "W25Q080 with CLKDIV 2",
+    "can_rx_gpio": "gpio4",
+    "can_tx_gpio": "gpio5",
+    "can_bitrate": "{{ can_bitrate }}"
+  },
+  "initial_flash": {
+    "boot_vid_pid": "2e8a:0003",
+    "physical_steps": [
+      "Power off before disconnecting CAN and set the USB/CAN switch to USB.",
+      "Hold BOOT while connecting USB to the host, then release BOOT.",
+      "Scan for the BOOTSEL device in MCU Update Manager."
+    ],
+    "after_katapult_steps": [
+      "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
+      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "Disconnect USB, reconnect CAN and board power, then run Scan for devices to find CAN Katapult.",
+      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+    ],
+    "method": "rp2040_bootsel_make_flash"
+  },
+  "flash": {
+    "method": "can_katapult"
+  },
+  "reference": {
+    "source": "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json",
+    "revision": "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c",
+    "variant": "Eddy Duo",
+    "documentation": "https://github.com/bigtreetech/Eddy",
+    "settings": {
+      "processor": "RP2040",
+      "architecture": "rp2040"
+    },
+    "instructions": {
+      "bootrom_entry": "Move the CAN/USB switch to the USB position.\n\nPress and hold the BOOT button at the top and then connect the USB cable to place the board in bootrom mode."
+    },
+    "notes": "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
+  },
+  "notes": {
+    "review_20261213": "Klipper and bootloader settings transcribed from the linked menuconfig screenshots."
+  },
+  "bootloader": {
+    "firmware": "katapult",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "communication": "canbus",
+    "flash_chip": "W25Q080 with CLKDIV 2",
+    "can_rx_gpio": "gpio4",
+    "can_tx_gpio": "gpio5",
+    "can_bitrate": "{{ can_bitrate }}",
+    "type": "katapult",
+    "application_start_offset": "16KiB",
+    "support_double_click_reset": true
+  }
+}

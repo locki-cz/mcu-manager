@@ -21,7 +21,7 @@ KATAPULT_OFFSETS = {
     "STM32G0B1": ["8KiB"], "STM32H723": ["128KiB"],
     "STM32H743": ["128KiB"], "RP2040": ["16KiB"],
 }
-RP2040_CAN_PAIRS = ["gpio1/gpio0", "gpio4/gpio5"]
+RP2040_CAN_PAIRS = ["gpio1/gpio0", "gpio0/gpio1", "gpio4/gpio5", "gpio8/gpio9", "gpio9/gpio8", "gpio14/gpio13"]
 
 
 def processor_options() -> dict:
