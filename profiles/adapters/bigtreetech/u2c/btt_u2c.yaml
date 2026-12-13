@@ -11,6 +11,6 @@ match:
     - usb
     - can
 build:
-  requires_esoterical_image_extraction: true
+  firmware: candlelight
 flash:
-  method: pending_verified_profile
+  method: vendor_documentation

@@ -173,7 +173,11 @@ def vendor_name(title: str) -> str:
         return "MKS"
     if lower.startswith("ldo"):
         return "LDO"
-    return "Esoterical"
+    if lower.startswith("afc-"):
+        return "Isik's Tech"
+    if lower.startswith("dragondinghy"):
+        return "Replimat Labs"
+    return "Other"
 
 
 def hints(title: str) -> list[str]:

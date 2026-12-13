@@ -272,6 +272,7 @@ def device_actions(
         and device.get("serial")
     )
     vendor_firmware = device.get("vendor_firmware") or {}
+    separate_firmware = bool(profile and profile.category != "mcu")
     is_vendor_managed = vendor_firmware.get("manager") == "cartographer"
     revision_confirmed = bool((vendor_firmware.get("hardware") or {}).get("confirmed_revision"))
     is_cartographer_usb = is_vendor_managed and device.get("transport") == "usb"
@@ -288,13 +289,14 @@ def device_actions(
 
     return {
         "needs_confirmation": not has_profile or (is_vendor_managed and not revision_confirmed),
-        "can_build": has_profile and not is_vendor_managed and not is_dfu and not blocked_build and bool(profile and automatic_build_ready(profile.build)),
-        "can_flash": has_profile and has_uuid_or_serial and (katapult_can or direct_usb_flash) and not is_vendor_managed and not unidentified_katapult,
+        "can_build": has_profile and not separate_firmware and not is_vendor_managed and not is_dfu and not blocked_build and bool(profile and automatic_build_ready(profile.build)),
+        "can_flash": has_profile and has_uuid_or_serial and (katapult_can or direct_usb_flash) and not separate_firmware and not is_vendor_managed and not unidentified_katapult,
         "can_verify": has_profile and has_uuid_or_serial,
         "already_matching": bool((firmware_state_data or {}).get("already_matching")),
         "needs_build": bool((firmware_state_data or {}).get("needs_build")),
         "needs_flash": bool((firmware_state_data or {}).get("needs_flash")),
         "vendor_managed": is_vendor_managed,
+        "separate_firmware": separate_firmware,
         "requires_manual_menuconfig": requires_manual_menuconfig,
         "requires_esoterical_image_extraction": requires_esoterical_image_extraction,
         "requires_import_config": requires_import_config,

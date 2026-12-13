@@ -20,3 +20,16 @@ initial_flash:
     - Scan for the BOOTSEL device in MCU Update Manager.
 flash:
   method: pending_verified_profile
+
+reference:
+  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
+  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
+  variant: "SB2209 (RP2040)"
+  documentation: "https://global.bttwiki.com/EBB%202209%20CAN%20RP2040.html"
+  settings:
+    processor: "RP2040"
+    architecture: "rp2040"
+  instructions:
+    bootrom_entry: "Install the VUSB jumper, connect the board to the SBC with a USB cable. Press and hold the BOOT button, then press and release the RESET button. Release the BOOT button after 1 second."
+    post_bootloader: "Please safely shutdown the printer, remove the USB power jumper and then connect the XT302+2 cableInstall the VUSB jumper, connect the board to the SBC with a USB cable, now."
+  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."

@@ -14,3 +14,20 @@ build:
   requires_esoterical_image_extraction: true
 flash:
   method: pending_verified_profile
+
+reference:
+  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
+  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
+  variant: "Spider v1.0"
+  documentation: "https://github.com/FYSETC/FYSETC-SPIDER"
+  settings:
+    processor: "STM32F446"
+    architecture: "stm32"
+    clock_reference: "12MHz crystal"
+    usb_pins: "PA11/PA12"
+    can_rx_pin: "PD0"
+    can_tx_pin: "PD1"
+  instructions:
+    bootrom_entry: "Install the jumper on the boot header and then plug in the USB cable to place the board in bootrom mode."
+    post_bootloader: "Please remove the BOOT jumper now."
+  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."

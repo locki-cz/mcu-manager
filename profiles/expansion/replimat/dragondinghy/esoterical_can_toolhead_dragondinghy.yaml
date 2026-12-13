@@ -1,8 +1,9 @@
 id: esoterical_can_toolhead_dragondinghy
 name: DragonDinghy
-vendor: Esoterical
-family: toolhead
+vendor: Replimat Labs
+family: expansion
 source:
+  - https://drachenkaetzchen.github.io/DragonDinghy/
   - https://canbus.esoterical.online/toolhead_flashing/common_hardware/DragonDinghy/README.html
 match:
   mcu_name_hints:

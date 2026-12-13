@@ -107,10 +107,20 @@ Verification so far:
 - Production assets generated using `pnpm run publish:ui`; no hand-edited bundle.
 - Route-prefix/reloaded-review tests passed, including Back/Forward invalidation
   and draft restoration without restored hardware acknowledgement.
-- Production bundle: `index-BDgF3qrQ.js`, `index-BF-QpmQK.css`.
+- Production bundle: `index-BKKKhU-G.js`, `index-DyoyGk7R.css`.
   The existing large-chunk warning remains; no dependency was added.
 
 ### Final Stabilization
+
+Hardware catalog follow-up (2026-12-13): all 181 source records are represented
+by 179 choices, with two compatibility aliases. MCU, USB-CAN adapters and vendor
+firmware are grouped separately. Esoterical is a guide source, not a manufacturer.
+58 records have pinned EZFlash reference supplements; references cannot authorize
+builds. Standard build/flash and bulk validation reject adapters/vendor firmware.
+Validation: 50 UI unit tests, 70 browser cases across seven viewports, and the full
+backend suite (307 passed, 5 platform skips, 685 subtests). Final catalog rendering
+was rechecked in all seven viewports after the label changes.
+See [catalog review](hardware-catalog-review.md) and [duplicate audit](profile-duplicate-audit.md).
 
 The final 273-case browser matrix passed, including keyboard activation/skip navigation in the same
 seven sizes. Screenshots of the new desktop/mobile setup

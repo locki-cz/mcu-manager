@@ -21,7 +21,17 @@ class HardwareProfile:
     update: dict[str, Any] = field(default_factory=dict)
     flash: dict[str, Any] = field(default_factory=dict)
     source: list[str] = field(default_factory=list)
+    reference: dict[str, Any] = field(default_factory=dict)
+    alias_of: str = ""
     path: str = ""
+
+    @property
+    def category(self) -> str:
+        if self.family == "adapter":
+            return "adapter"
+        if self.flash.get("method") == "cartographer_prebuilt_bin" or self.build.get("firmware") in {"candlelight", "fluidnc"}:
+            return "vendor"
+        return "mcu"
 
     def score(
         self,
@@ -140,6 +150,8 @@ def profile_from_data(data: dict[str, Any], file: Path) -> HardwareProfile:
         update=dict(data.get("update", {})),
         flash=dict(data.get("flash", {})),
         source=list(data.get("source", [])),
+        reference=dict(data.get("reference", {})),
+        alias_of=str(data.get("alias_of", "")),
         path=str(file),
     )
 
@@ -154,6 +166,8 @@ def best_profile_matches(
 ) -> list[dict[str, Any]]:
     scored = []
     for profile in profiles:
+        if profile.alias_of or profile.category == "adapter" or (profile.category == "vendor" and profile.vendor != "Cartographer"):
+            continue
         score, detail = profile.score(
             chip=chip,
             transport=transport,
@@ -240,7 +254,10 @@ def _parse_scalar(value: str) -> Any:
     if value in {"false", "False"}:
         return False
     if value.startswith('"') and value.endswith('"'):
-        return value[1:-1]
+        try:
+            return json.loads(value)
+        except json.JSONDecodeError:
+            return value[1:-1]
     return value
 
 

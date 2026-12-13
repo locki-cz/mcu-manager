@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from mcu_update_manager.profiles import automatic_build_ready, load_profiles  # noqa: E402
+from mcu_update_manager.dfu_flash import missing_build_settings
 
 
 def missing_fields(build):
@@ -27,7 +28,7 @@ def missing_fields(build):
 
 def generate():
     profiles = load_profiles([ROOT / "profiles"])
-    selected = [p for p in profiles if p.family in {"mainboard", "toolhead", "mmu", "adapter"}
+    selected = [p for p in profiles if p.category == "mcu" and not p.alias_of
                 and not automatic_build_ready(p.build)]
     counts = Counter(p.family for p in selected)
     lines = ["# Neuplne profily pro Klipper / Kalico", "",
@@ -38,7 +39,7 @@ def generate():
              "| Profil | ID | Chybejici pole v buildu | Katapult | Prvni flash | Zdroj |",
              "| --- | --- | --- | --- | --- | --- |"]
     for profile in selected:
-        missing = ", ".join(missing_fields(profile.build)) or "zadna z kontrolovanych; vyzaduje overeni"
+        missing = ", ".join(missing_build_settings(profile)) or "zadna z kontrolovanych; vyzaduje overeni"
         boot = "neuveden" if not profile.bootloader else "uveden" if automatic_build_ready(profile.bootloader) else "neuplny / neovereny"
         method = str(profile.initial_flash.get("method") or "neuveden")
         source = f"[odkaz]({profile.source[0]})" if profile.source else "chybi"

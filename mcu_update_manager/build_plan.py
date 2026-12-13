@@ -41,6 +41,8 @@ def create_build_plan(
         raise ValueError("No firmware source repository is available.")
 
     profile = profiles[profile_id]
+    if profile.category != "mcu":
+        raise ValueError("Adapters and vendor firmware cannot use Klipper/Kalico build plans.")
     if not automatic_build_ready(profile.build):
         raise ValueError(f"Profile lacks verified settings for automatic build: {profile_id}")
     if profile.build.get("requires_manual_menuconfig"):

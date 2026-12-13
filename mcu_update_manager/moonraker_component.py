@@ -588,6 +588,8 @@ class MCUUpdateManagerComponent:
         if not device or not saved or saved.get("confirmed_by_user") is not True:
             raise RuntimeError("Device and its hardware profile must be explicitly confirmed.")
         profile = get_profile(load_profiles(self._profile_paths()), str(saved.get("confirmed_profile") or ""))
+        if profile.category != "mcu":
+            raise RuntimeError("Adapters and vendor firmware are excluded from Klipper/Kalico updates.")
         if not automatic_build_ready(profile.build) or device.get("vendor_firmware"):
             raise RuntimeError("This profile is not ready for a standard firmware build.")
         if not device.get("firmware_version") or (not profile_update and device.get("mcu_kconfig") is not None):

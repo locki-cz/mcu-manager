@@ -26,19 +26,23 @@ def profile_catalog(profile_paths: list[str | Path], custom_profile_dir: str | P
     items = []
     for profile in profiles:
         initial = profile.initial_flash
-        build_ready = automatic_build_ready(profile.build)
-        bootloader_ready = automatic_build_ready(profile.bootloader)
+        build_ready = profile.category == "mcu" and automatic_build_ready(profile.build)
+        bootloader_ready = profile.category == "mcu" and automatic_build_ready(profile.bootloader)
         items.append(
             {
                 "id": profile.id,
                 "name": profile.name,
                 "vendor": profile.vendor,
                 "family": profile.family,
+                "category": profile.category,
+                "alias_of": profile.alias_of or None,
+                "reference": profile.reference,
+                "missing_settings": missing_build_settings(profile) if profile.category == "mcu" else [],
                 "path": profile.path,
                 "custom": bool(custom_profile_dir and is_custom_profile(profile, custom_profile_dir)),
                 "chips": profile.match.get("chips", []),
                 "transports": profile.match.get("transports", []),
-                "supports_dfu": initial.get("method") in {"dfu_util", "klipper_make_flash_dfu", "rp2040_bootsel_make_flash"},
+                "supports_dfu": profile.category == "mcu" and initial.get("method") in {"dfu_util", "klipper_make_flash_dfu", "rp2040_bootsel_make_flash"},
                 "supports_katapult": bootloader_ready,
                 "supports_klipper": build_ready,
                 "verification": {
@@ -50,24 +54,57 @@ def profile_catalog(profile_paths: list[str | Path], custom_profile_dir: str | P
                     "katapult": profile_settings(profile.bootloader, can_bitrate=can_bitrate),
                     "initial_flash_method": initial.get("method"),
                     "update_method": profile.flash.get("method") or profile.update.get("method"),
-                    "sources": profile.source,
+                    "sources": list(dict.fromkeys([*profile.source, *[url for url in (profile.reference.get("source"), profile.reference.get("documentation")) if url]])),
                 },
-                "custom_template": profile.build.get("firmware") == "klipper" and bool(profile.build.get("architecture") and profile.build.get("processor")),
+                "custom_template": profile.category == "mcu" and profile.build.get("firmware") == "klipper" and bool(profile.build.get("architecture") and profile.build.get("processor")),
                 "initial_flash": {
                     "method": initial.get("method"),
                     "dfu_vid_pid": initial.get("dfu_vid_pid"),
                     "boot_vid_pid": initial.get("boot_vid_pid"),
-                    "physical_steps": initial.get("physical_steps") if isinstance(initial.get("physical_steps"), list) else [],
-                    "after_katapult_steps": initial.get("after_katapult_steps") if isinstance(initial.get("after_katapult_steps"), list) else [],
+                    "physical_steps": catalog_physical_steps(profile),
+                    "after_katapult_steps": catalog_after_katapult_steps(profile),
                 },
                 "targets": catalog_firmware_targets(profile, can_bitrate),
             }
         )
 
+    by_id = {item["id"]: item for item in items}
+    for item in items:
+        if item["alias_of"]:
+            canonical = by_id.get(item["alias_of"])
+            if not canonical or canonical["alias_of"]:
+                raise ValueError(f"Invalid profile alias: {item['id']}")
+            canonical.setdefault("aliases", []).append({"id": item["id"], "name": item["name"]})
+            canonical["settings"]["sources"] = list(dict.fromkeys([*canonical["settings"]["sources"], *item["settings"]["sources"]]))
+            for key in ("physical_steps", "after_katapult_steps"):
+                if not canonical["initial_flash"][key]:
+                    canonical["initial_flash"][key] = item["initial_flash"][key]
     return sorted(items, key=lambda item: (str(item["family"]), str(item["name"])))
 
 
+def catalog_physical_steps(profile: HardwareProfile) -> list[str]:
+    steps = profile.initial_flash.get("physical_steps")
+    if isinstance(steps, list) and steps:
+        return steps
+    instructions = profile.reference.get("instructions") or {}
+    if instructions.get("bootrom_entry"):
+        return ["Follow the linked guide for the exact board revision. Disconnect power before changing jumpers.",
+                str(instructions["bootrom_entry"]), "Connect USB as instructed in the board guide and run Scan for devices in MCU Update Manager."]
+    return []
+
+
+def catalog_after_katapult_steps(profile: HardwareProfile) -> list[str]:
+    steps = profile.initial_flash.get("after_katapult_steps")
+    steps = list(steps) if isinstance(steps, list) else []
+    post = (profile.reference.get("instructions") or {}).get("post_bootloader")
+    if post:
+        steps.insert(0, str(post))
+    return list(dict.fromkeys(steps))
+
+
 def catalog_firmware_targets(profile: HardwareProfile, can_bitrate: str | None) -> list[dict[str, Any]]:
+    if profile.category != "mcu":
+        return []
     targets = []
     for target in firmware_targets(profile):
         try:
@@ -92,7 +129,20 @@ def profile_settings(config: dict[str, Any], *, can_bitrate: str | None = None) 
     return settings
 
 
+def missing_build_settings(profile: HardwareProfile) -> list[str]:
+    required = ["architecture", "processor", "clock_reference", "communication", "bootloader_offset"]
+    config = profile.build
+    if config.get("architecture") == "rp2040":
+        required.remove("clock_reference")
+    missing = [key for key in required if not config.get(key) and not (key == "bootloader_offset" and config.get("application_start_offset"))]
+    if config.get("communication") in {"canbus", "usb_to_canbus_bridge"}:
+        missing.extend(key for key in ("can_rx_pin", "can_tx_pin") if not config.get(key) and not config.get(key.replace("_pin", "_gpio")))
+    return missing
+
+
 def profile_verification_reasons(profile: HardwareProfile) -> list[str]:
+    if profile.category != "mcu":
+        return ["Separate firmware; excluded from Klipper/Kalico bulk updates"]
     reasons = []
     configs = (("Klipper/Kalico", profile.build), ("Katapult", profile.bootloader))
     for label, config in configs:
@@ -117,6 +167,8 @@ def profile_verification_reasons(profile: HardwareProfile) -> list[str]:
 
 
 def firmware_targets(profile: HardwareProfile) -> list[dict[str, str]]:
+    if profile.category != "mcu":
+        return []
     if profile.initial_flash.get("method") not in {"dfu_util", "klipper_make_flash_dfu", "rp2040_bootsel_make_flash"}:
         return []
     targets: list[dict[str, str]] = []
@@ -166,6 +218,8 @@ def dfu_flash(
         raise ValueError(f"Profile not found: {profile_id}")
 
     profile = profiles[profile_id]
+    if profile.category != "mcu":
+        raise ValueError("Adapters and vendor firmware require their dedicated flashing procedure.")
     if profile.initial_flash.get("method") not in {"dfu_util", "klipper_make_flash_dfu", "rp2040_bootsel_make_flash"}:
         raise ValueError(f"Profile does not support automatic initial flashing: {profile_id}")
     if usb_bootloader:

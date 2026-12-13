@@ -67,6 +67,7 @@ export interface McuUpdateManagerDevice {
         needs_confirmation?: boolean
         vendor_flash_ready?: boolean
         vendor_managed?: boolean
+        separate_firmware?: boolean
         cartographer_can_to_usb_ready?: boolean
         cartographer_usb_to_can_ready?: boolean
         cartographer_usb_update_ready?: boolean
@@ -193,6 +194,12 @@ export interface McuUpdateManagerStatus {
     }
     profile_catalog?: Array<{
         id: string
+        category?: 'mcu' | 'adapter' | 'vendor'
+        alias_of?: string | null
+        aliases?: Array<{ id: string; name: string }>
+        family?: string
+        reference?: { settings?: Record<string, string | number | boolean>; variant?: string; revision?: string; notes?: string; instructions?: { bootrom_entry?: string; post_bootloader?: string } }
+        missing_settings?: string[]
         name?: string
         vendor?: string
         custom?: boolean

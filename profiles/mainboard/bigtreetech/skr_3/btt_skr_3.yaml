@@ -11,3 +11,19 @@ build:
   requires_esoterical_image_extraction: true
 flash:
   method: pending_verified_profile
+
+reference:
+  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
+  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
+  variant: "SKR-3"
+  documentation: "https://github.com/bigtreetech/skr-3"
+  settings:
+    processor: "STM32H723"
+    architecture: "stm32"
+    clock_reference: "25MHz crystal"
+    usb_pins: "PA11/PA12"
+    can_rx_pin: "PB8"
+    can_tx_pin: "PB9"
+  instructions:
+    bootrom_entry: "Press and hold the BOOT button, then press and release the RESET button. Release the BOOT button after 1 second."
+  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."

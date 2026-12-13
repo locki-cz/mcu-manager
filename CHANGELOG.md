@@ -2,6 +2,12 @@
 
 ## Unreleased - UX Redesign - 2026-12-12
 
+- Show all 181 hardware records, grouped as MCU, USB-CAN adapters and vendor firmware. Correct AFC/DragonDinghy manufacturers and Rodent's CNC classification; keep Esoterical as a documentation source only. Block adapters/vendor images from standard build, flash and bulk update paths, including Aldis selection.
+- Merge duplicate MMB CAN V1.0/V2.0 imports into 179 visible catalog choices with all source links and original IDs retained as compatibility aliases. Preserve distinct CPU/revision/USB/CAN/bridge variants; add a repeatable duplicate audit.
+- Supplement 58 incomplete records with pinned EZFlash reference CPU/clock/pin data and boot/reconnection instructions. Keep reference evidence separate from executable settings; list missing build fields per profile and do not infer bootloader offsets or enable flashing from name matches.
+- Remove the redundant Firmware actions section from device details. Keep updates and saved-image rollback in their existing workflows, with Aldis downgrade alongside firmware selection.
+- Use the board name as the single device heading, keep a compact processor/connection/version summary, place confirmation beside Hardware profile, and toggle device log output with Show/Hide.
+- Remove the duplicate read-only Hardware confirmed checkbox; retain the persisted confirmation and the green status in the Hardware profile heading.
 - Add official Klipper, Kalico main and experimental bleeding-edge-v2 channel choices with Apply. Update fast-forwards the tracking branch, including after a pinned rollback. Host changes use single-use reviewed plans, preserve untracked add-ons, retain Git backups and record exact previous commits/channels for History rollback. Channel changes back up printer configuration and install requirements only in the existing host virtual environment.
 - Add supervised Update All with Aldis preferred per MCU and confirmed-profile build/flash fallback without Aldis. Exclude vendor firmware, update CAN bridges last, retain per-device results and stop at the first failure without retrying another engine.
 - Consolidate device details into one page, remove the Advanced/device tab menu, show checked green hardware confirmation and explicit Aldis support/availability. Preserve old detail links as section targets.

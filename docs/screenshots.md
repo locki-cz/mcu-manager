@@ -17,7 +17,7 @@ stay explicitly unrecorded; the capture below uses illustrative demo data.
 ![Separate retained flash output in Log](redesign-flash-log.png)
 
 Device details now use one page rather than the older tab menu. Hardware
-confirmation stays visibly checked in green, with Aldis support reported separately.
+confirmation appears in green beside Hardware profile, with Aldis support reported separately.
 
 ![Single-page device detail in read-only demo mode](redesign-device-detail.png)
 

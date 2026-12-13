@@ -47,6 +47,8 @@ def create_flash_plan(
         raise ValueError(f"Profile not found: {profile_id}")
 
     profile = profiles[profile_id]
+    if profile.category != "mcu":
+        raise ValueError("Adapters and vendor firmware require their dedicated flashing procedure.")
     flash_method = str(profile.flash.get("method") or "")
     supported_methods = {"can_katapult", "usb_katapult_or_make_flash", "klipper_make_flash_usb", "usb_make_flash"}
     if flash_method not in supported_methods:

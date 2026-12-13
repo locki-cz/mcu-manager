@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import hashlib
+import json
 import unittest
 
 from mcu_update_manager.custom_profiles import get_profile, profile_fields, save_custom_profile
@@ -46,6 +47,17 @@ class CustomProfilesTest(unittest.TestCase):
             save_custom_profile(self.paths, self.custom, self.fields(), template_id=self.base.id)
         with self.assertRaisesRegex(ValueError, "name already exists"):
             save_custom_profile(self.paths, self.custom, self.fields("BIGTREETECH EBB36 GEN2"), template_id=self.base.id)
+
+    def test_custom_copy_drops_import_alias_and_reference_evidence(self) -> None:
+        source = self.custom / 'source.yaml'
+        source.parent.mkdir(parents=True, exist_ok=True)
+        data = load_simple_yaml(self.base.path)
+        data.update(id='source', name='Source board', alias_of=self.base.id, reference={'settings': {'processor': 'OTHER'}})
+        source.write_text(json.dumps(data), encoding='utf-8')
+        result = save_custom_profile(self.paths, self.custom, self.fields('Independent copy'), template_id='source')
+        saved = load_simple_yaml(self.custom / (result['id'] + '.yaml'))
+        self.assertNotIn('alias_of', saved)
+        self.assertNotIn('reference', saved)
 
     def test_duplicate_id_in_catalog_is_not_silently_overridden(self) -> None:
         saved = save_custom_profile(self.paths, self.custom, self.fields(), template_id=self.base.id)

@@ -22,3 +22,15 @@ initial_flash:
     - Scan for the BOOTSEL device in MCU Update Manager.
 flash:
   method: pending_verified_profile
+
+reference:
+  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
+  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
+  variant: "Eddy USB"
+  documentation: "https://github.com/bigtreetech/Eddy"
+  settings:
+    processor: "RP2040"
+    architecture: "rp2040"
+  instructions:
+    bootrom_entry: "Press and hold the BOOT button and then connect the USB cable to place the board in bootrom mode."
+  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."

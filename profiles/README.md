@@ -5,6 +5,10 @@ Profiles are grouped by device role:
 
 - `mainboard/` - printer controller boards, including USB-CAN bridge boards.
 - `toolhead/` - CAN or USB toolhead boards such as EBB, SB, SHT, H36.
+- `adapters/` - U2C and UCAN USB-CAN adapters with separate CandleLight firmware;
+  never included in Klipper/Kalico Update all.
+- `mmu/`, `expansion/` - filament controllers and general-purpose expansion boards.
+- `vendor/` - non-Klipper firmware, including the Rodent CNC/FluidNC controller.
 - `cartographer/` - Cartographer probe firmware profiles, managed from the
   Cartographer firmware repository instead of Klipper/Kalico builds.
 - `beacon/` - reserved for Beacon vendor-managed firmware profiles.
@@ -24,9 +28,17 @@ toolhead/bigtreetech/ebb36_gen2/
 Some existing hardware is represented by both an incomplete catalog entry and
 a more specific profile. These remain separate so existing profile IDs and
 confirmed assignments do not change. Read the profile's `family` field as well
-as its directory: existing accessory and MMU profiles remain under their
-original role directories. Profiles are not interchangeable merely because
+as its directory. Profiles are not interchangeable merely because
 they share a directory.
+
+All 181 records are represented in Hardware profiles, including references.
+The two duplicate MMB imports are aliases of existing entries: 179 catalog
+choices, without breaking saved profile IDs. Filter
+by hardware type or manufacturer. Esoterical and EZFlash are documentation
+sources, not manufacturers. Reference values are displayed separately from
+executable build settings; importing a reference never enables flashing.
+See [the catalog review](../docs/hardware-catalog-review.md) for missing fields
+and pinned EZFlash supplements. Bootloader offsets are not inferred from CPU.
 
 Contributing a profile
 ----------------------

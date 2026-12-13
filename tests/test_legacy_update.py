@@ -119,7 +119,7 @@ class LegacyUpdateTest(unittest.IsolatedAsyncioTestCase):
         }]})
         saved = {"devices": [{"id": "ebb", "confirmed_by_user": True, "confirmed_profile": "board",
                               "canbus_uuid": "abc", "can_interface": "can0"}]}
-        profile = SimpleNamespace(id="board", build={"architecture": "stm32", "processor": "STM32G0B1",
+        profile = SimpleNamespace(id="board", category="mcu", build={"architecture": "stm32", "processor": "STM32G0B1",
                                                        "communication": "canbus", "bootloader_offset": "8KiB"},
                                   match={"transports": ["can"], "chips": ["stm32g0b1xx"]},
                                   flash={"method": "can_katapult"})

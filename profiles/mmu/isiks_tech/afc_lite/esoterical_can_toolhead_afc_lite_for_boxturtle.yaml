@@ -1,16 +1,17 @@
-id: esoterical_usb_toolhead_afc_lite_for_boxturtle
-name: AFC-Lite for Boxturtle USB
-vendor: Esoterical
-family: toolhead
+id: esoterical_can_toolhead_afc_lite_for_boxturtle
+name: AFC-Lite for Boxturtle
+vendor: Isik's Tech
+family: mmu
 source:
-  - https://usb.esoterical.online/hardware_config/AFC-Lite%20for%20Boxturtle.html
+  - https://github.com/xbst/AFC-Lite
+  - https://canbus.esoterical.online/toolhead_flashing/common_hardware/AFC-Lite%20for%20Boxturtle/README.html
 match:
   mcu_name_hints:
     - afc
     - lite
     - boxturtle
   transports:
-    - usb
+    - can
 build:
   requires_esoterical_image_extraction: true
 initial_flash:
@@ -21,5 +22,3 @@ initial_flash:
     - Scan for the DFU device in MCU Update Manager.
 flash:
   method: pending_verified_profile
-  # BigTreeTech EBB36 Gen2 is provided by exact profile: btt_ebb36_gen2_usb
-  # BigTreeTech EBB42 Gen2 is provided by exact profile: btt_ebb42_gen2_usb

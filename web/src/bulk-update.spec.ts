@@ -37,4 +37,14 @@ describe('bulk updater preference and profile fallback', () => {
     expect(engine.operationKind).toBe('bulk')
     expect(agent).not.toHaveBeenCalled()
   })
+  it('excludes adapters even when Aldis offers an update and build actions are true', () => {
+    const { engine, device } = setup()
+    engine.status!.profile_catalog = [{ id: 'board', category: 'adapter' }]
+    engine.aldisConnected = true
+    engine.aldisMcus = [{ name: 'mcu ebb', state: 'update_available', actions: ['update'] }]
+    expect(engine.aldisCanUpdate(device)).toBe(false)
+    expect(engine.canUpdateLegacy(device)).toBe(false)
+    expect(engine.bulkUpdateCandidates).toEqual([])
+    expect(engine.hardwareProfileOptions(device)).toEqual([])
+  })
 })

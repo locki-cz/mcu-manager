@@ -150,11 +150,11 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     }
 
     get wizardVendors(): string[] {
-        return [...new Set((this.status?.profile_catalog ?? []).filter((profile) => (profile.supports_dfu || profile.initial_flash?.physical_steps?.length) && profile.vendor).map((profile) => profile.vendor as string))].sort()
+        return [...new Set((this.status?.profile_catalog ?? []).filter((profile) => !profile.alias_of && (!profile.category || profile.category === 'mcu') && (profile.supports_dfu || profile.initial_flash?.physical_steps?.length) && profile.vendor).map((profile) => profile.vendor as string))].sort()
     }
 
     get wizardProfileOptions(): Array<{ label: string; value: string }> {
-        return (this.status?.profile_catalog ?? []).filter((profile) => (profile.supports_dfu || profile.initial_flash?.physical_steps?.length) && profile.vendor === this.wizardVendor)
+        return (this.status?.profile_catalog ?? []).filter((profile) => !profile.alias_of && (!profile.category || profile.category === 'mcu') && (profile.supports_dfu || profile.initial_flash?.physical_steps?.length) && profile.vendor === this.wizardVendor)
             .map((profile) => ({ label: this.hardwareProfileLabel(profile), value: profile.id }))
     }
 
@@ -820,6 +820,8 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
 
     hardwareProfileOptions(device: McuUpdateManagerDevice): Array<{ label: string; value: string }> {
         return (this.status?.profile_catalog ?? [])
+            .filter((profile) => !profile.alias_of || profile.id === device.confirmed_profile)
+            .filter((profile) => profile.category !== 'adapter' && (profile.category !== 'vendor' || this.isCartographerProfile(profile)))
             .filter((profile) => this.isCartographer(device) ? this.isCartographerProfile(profile) : !this.isCartographerProfile(profile))
             // Source-only catalog records are not build profiles. Keep a saved selection visible for repair.
             .filter((profile) => this.isCartographerProfile(profile) || profile.verification?.ready !== false ||
@@ -1633,12 +1635,12 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
 
     aldisCanUpdate(device: McuUpdateManagerDevice): boolean {
         const mcu = this.aldisDevice(device)
-        return !this.isCartographer(device) && !device.actions?.vendor_managed && !this.aldisBlocker && mcu?.state === 'update_available' && Array.isArray(mcu.actions) && mcu.actions.includes('update')
+        return !this.hasSeparateFirmware(device) && !this.isCartographer(device) && !device.actions?.vendor_managed && !this.aldisBlocker && mcu?.state === 'update_available' && Array.isArray(mcu.actions) && mcu.actions.includes('update')
     }
 
     aldisFirmwareNewer(device: McuUpdateManagerDevice): boolean {
         const mcu = this.aldisDevice(device)
-        return !this.isCartographer(device) && !device.actions?.vendor_managed && mcu?.state === 'current' &&
+        return !this.hasSeparateFirmware(device) && !this.isCartographer(device) && !device.actions?.vendor_managed && mcu?.state === 'current' &&
             typeof mcu.message === 'string' && mcu.message.includes('newer than')
     }
 
@@ -1662,15 +1664,20 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     }
 
     get currentHostVersion(): string { return this.aldisHostVersion || connection.state.hostVersion }
+    hasSeparateFirmware(device: McuUpdateManagerDevice): boolean {
+        const profile = this.status?.profile_catalog?.find(item => item.id === device.confirmed_profile)
+        return !!device.actions?.separate_firmware || profile?.category === 'adapter' || profile?.category === 'vendor'
+    }
     canUpdateLegacy(device: McuUpdateManagerDevice): boolean {
         const target = this.currentHostVersion
-        return this.hardwareConfirmed(device) && !!device.firmware_version && !!target && device.firmware_version !== target &&
+        return !this.hasSeparateFirmware(device) && this.hardwareConfirmed(device) && !!device.firmware_version && !!target && device.firmware_version !== target &&
             this.aldisDevice(device)?.state !== 'current' &&
             !!device.actions?.can_build && !!device.actions?.can_flash && !device.actions?.vendor_managed && !this.isCartographer(device) && !this.isDfuDevice(device)
     }
 
     aldisSupportLabel(device: McuUpdateManagerDevice): string {
         if (this.isCartographer(device)) return 'Vendor firmware · Cartographer'
+        if (this.hasSeparateFirmware(device)) return 'Separate firmware · Not included in Update all'
         if (!this.aldisConnected) return 'Aldis unavailable · Profile updater'
         const mcu = this.aldisDevice(device)
         return mcu && ['current', 'update_available'].includes(mcu.state) ? 'Aldis supported' : 'Aldis unsupported · Profile updater'

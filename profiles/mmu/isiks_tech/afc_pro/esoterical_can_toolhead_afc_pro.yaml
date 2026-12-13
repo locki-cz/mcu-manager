@@ -1,8 +1,9 @@
 id: esoterical_can_toolhead_afc_pro
 name: AFC-Pro
-vendor: Esoterical
-family: toolhead
+vendor: Isik's Tech
+family: mmu
 source:
+  - https://github.com/xbst/AFC-Pro
   - https://canbus.esoterical.online/toolhead_flashing/common_hardware/AFC-Pro/README.html
 match:
   mcu_name_hints:

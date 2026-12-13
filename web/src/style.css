@@ -211,7 +211,8 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .profile-list strong { font-weight: 500; display: block; overflow-wrap: anywhere; }
 .profile-list span:not(.profile-mode) { display: block; color: var(--muted); font-size: 12px; margin-top: 5px; }
 .profile-mode { margin-left: auto; font-size: 12px; min-width: 60px; text-align: right; }
-.profile-toolbar .v-input--checkbox { margin-top: 0; padding-top: 0; min-width: 235px; }
+.catalog-count { color: var(--muted); margin: -10px 0 16px; }
+.catalog-group { font-size: 16px; padding: 14px 12px; margin: 0; border-bottom: 1px solid var(--line); }
 .source-link { display: block; overflow-wrap: anywhere; margin-bottom: 14px; font-size: 12px; line-height: 1.5; }
 .source-link .v-icon { margin-left: 4px; }
 .connection-snippet, .log-output { padding: 14px; background: rgba(127, 127, 127, .08); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.7; max-height: 65vh; overflow: auto; }
@@ -285,10 +286,11 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .host-channel-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 24px; }
 .host-channel-controls > .v-input { flex: 1 1 280px; max-width: 500px; }
 .device-detail-section { padding: 24px 0; border-top: 1px solid var(--line); min-width: 0; }
+.device-heading { margin-top: 18px; overflow-wrap: anywhere; }
+.redesign .device-summary { grid-template-columns: 100px minmax(0, 1fr); max-width: 760px; row-gap: 10px; }
+.device-updater-status { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+.hardware-confirmation { margin-left: 6px; }
 .device-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.device-inline-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
-.confirmed-hardware .v-label { color: #66bb6a !important; }
-.v-application.theme--light .confirmed-hardware .v-label { color: #2e7d32 !important; }
 .device-detail-section h4 { margin: 20px 0 12px; }
 .flash-log-records { min-width: 0; }
 .flash-log-records > button { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 16px 12px; border-bottom: 1px solid var(--line); text-align: left; color: inherit; }

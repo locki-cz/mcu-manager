@@ -7,16 +7,18 @@ sys.path.insert(0, str(ROOT))
 from mcu_update_manager.dfu_flash import profile_catalog
 
 catalog = profile_catalog([ROOT / "profiles"])
+choices = [item for item in catalog if not item.get("alias_of")]
 lines = ["# Hardware catalog", "",
-         f"**{len(catalog)} profiles** including USB/CAN/CPU variants, not independently tested boards.",
+         f"**{len(choices)} catalog choices / {len(catalog)} source IDs**, including USB/CAN/CPU variants and retained aliases.",
          "A complete configuration does not guarantee hardware validation. Check the exact",
          "revision, processor, pins and offsets before confirming. Vendor firmware is separate.", "",
-         "| Vendor | Board / variant | Build settings | Initial flash targets |",
-         "| --- | --- | --- | --- |"]
-for item in sorted(catalog, key=lambda x: (str(x["vendor"]), str(x["name"]))):
-    readiness = "Complete" if item["verification"]["ready"] else "Incomplete / review required"
+         "| Vendor | Board / variant | Category | Build settings | Initial flash targets |",
+         "| --- | --- | --- | --- | --- |"]
+for item in sorted(choices, key=lambda x: (str(x["category"]), str(x["vendor"]), str(x["name"]))):
+    readiness = "Separate firmware" if item["category"] != "mcu" else "Complete" if item["verification"]["ready"] else "Additional build settings required"
     targets = ", ".join(t["label"] for t in item["targets"]) or "Not offered"
-    lines.append(f"| {item['vendor']} | {item['name']} | {readiness} | {targets} |")
+    aliases = "; aliases: " + ", ".join(alias["id"] for alias in item.get("aliases", [])) if item.get("aliases") else ""
+    lines.append(f"| {item['vendor']} | {item['name']}{aliases} | {item['category']} | {readiness} | {targets} |")
 lines += ["", "Generated from the catalog by tools/hardware_list.py.",
           "See [CONTRIBUTING](../CONTRIBUTING.md) to request or add hardware.", ""]
 (ROOT / "docs/hardware.md").write_text("\n".join(lines), encoding="utf-8")

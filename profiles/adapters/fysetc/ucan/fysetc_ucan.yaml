@@ -1,0 +1,14 @@
+id: fysetc_ucan
+name: FYSETC UCAN
+vendor: FYSETC
+family: adapter
+source:
+  - https://github.com/FYSETC/UCAN
+  - https://wiki.fysetc.com/docs/UCAN
+match:
+  mcu_name_hints:
+    - ucan
+build:
+  firmware: candlelight
+flash:
+  method: vendor_documentation

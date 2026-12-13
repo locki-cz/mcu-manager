@@ -199,6 +199,8 @@ def save_custom_profile(
     if base and "profiles" in original:
         original = next(item for item in original["profiles"] if item["id"] == base.id)
     data = deepcopy(original)
+    data.pop("alias_of", None)
+    data.pop("reference", None)
     old_build = dict(data.get("build", {}))
     if architecture == "stm32" and old_build.get("communication") != "canbus" and not old_build.get("usb_pins"):
         old_build["usb_pins"] = "PA11/PA12"

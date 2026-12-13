@@ -159,6 +159,10 @@ def write_catalog(
 
 
 def profile_yaml(profile_id: str, name: str, family: str, transport: str, url: str, pending: bool) -> list[str]:
+    if "mmb" in name.lower() or name.lower().startswith("afc-"):
+        family = "mmu"
+    elif name.lower().startswith("dragondinghy"):
+        family = "expansion"
     vendor = vendor_name(name)
     lines = [
         f"  - id: {profile_id}",
@@ -211,7 +215,11 @@ def vendor_name(name: str) -> str:
         return "MKS"
     if name.lower().startswith("ldo"):
         return "LDO"
-    return "Esoterical"
+    if name.lower().startswith("afc-"):
+        return "Isik's Tech"
+    if name.lower().startswith("dragondinghy"):
+        return "Replimat Labs"
+    return "Other"
 
 
 def hints(name: str) -> list[str]:

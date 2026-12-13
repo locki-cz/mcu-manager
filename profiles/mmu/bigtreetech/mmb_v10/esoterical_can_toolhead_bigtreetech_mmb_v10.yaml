@@ -1,7 +1,8 @@
 id: esoterical_can_toolhead_bigtreetech_mmb_v10
 name: BigTreeTech MMB v1.0
 vendor: BigTreeTech
-family: toolhead
+family: mmu
+alias_of: btt_mmb_can_v10
 source:
   - https://canbus.esoterical.online/toolhead_flashing/common_hardware/BigTreeTech%20MMB%20v1.0/README.html
 match:

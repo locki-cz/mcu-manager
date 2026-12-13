@@ -6,6 +6,7 @@ import { connection } from '../connection'
 import { HashRouter, devicePath, operationPath, type DeviceTab } from '../router'
 import { setupDraft } from './setup-draft'
 import { logDayHeading } from '../log-presentation'
+import { filterProfiles, profileCategory, profileStatus } from '../profile-catalog'
 import { mdiChip, mdiHistory, mdiLayersOutline, mdiCogOutline, mdiArrowLeft, mdiMenu, mdiRadar, mdiPlus,
   mdiRefresh, mdiDownload, mdiMagnify, mdiCheckCircleOutline, mdiAlertOutline, mdiArrowUpBoldCircleOutline,
   mdiShieldCheckOutline, mdiLinkVariant, mdiFileDocumentOutline, mdiChevronRight, mdiChevronDown,
@@ -55,7 +56,10 @@ export default class WorkspaceStore extends Vue {
   expandedLogEvents: Record<string, boolean> = {}
   profileVendor = ''
   profileSearch = ''
-  includeReferences = false
+  profileCategory = ''
+  categoryFilters = [{ text: 'All hardware', value: '' }, { text: 'Klipper / Kalico MCU', value: 'mcu' }, { text: 'USB-CAN adapters', value: 'adapter' }, { text: 'Vendor firmware', value: 'vendor' }]
+  catalogCategory = profileCategory
+  catalogStatus = profileStatus
   selectedProfileId = ''
   username = ''
   password = ''
@@ -114,12 +118,16 @@ export default class WorkspaceStore extends Vue {
   get selectedDevice(): Device | undefined { return this.devices.find(device => device.id === (this.route.page === 'device' ? this.route.id : this.selectedDeviceId)) }
   get selectedProfile(): Profile | undefined { return this.selectedDevice && this.core?.selectedCatalogProfile(this.selectedDevice) }
   get profiles(): Profile[] { return this.core?.status?.profile_catalog || [] }
+  get catalogProfileCount(): number { return filterProfiles(this.profiles, '', '', '').length }
   get catalogSelection(): Profile | undefined { return this.filteredProfiles.find(profile => profile.id === this.selectedProfileId) || this.filteredProfiles[0] }
   get vendorFilters() { return [{ text: 'All manufacturers', value: '' }, ...[...new Set(this.profiles.map(profile => profile.vendor || 'Other'))].sort().map(value => ({ text: value, value }))] }
   get filteredProfiles(): Profile[] {
-    return this.profiles.filter(profile => (!this.profileVendor || profile.vendor === this.profileVendor) &&
-      (this.includeReferences || profile.verification?.ready || profile.custom_template || profile.vendor === 'Cartographer') &&
-      `${profile.name} ${profile.vendor} ${profile.settings?.klipper?.processor}`.toLowerCase().includes((this.profileSearch || '').toLowerCase()))
+    return filterProfiles(this.profiles, this.profileVendor, this.profileCategory, this.profileSearch || '')
+  }
+  get profileGroups() {
+    return this.categoryFilters.filter(item => item.value).map(item => ({
+      ...item, profiles: this.filteredProfiles.filter(profile => this.catalogCategory(profile) === item.value),
+    })).filter(group => group.profiles.length)
   }
   get deviceFilters() { return [{ text: 'All devices', value: '' }, ...this.devices.map(device => ({ text: device.id, value: device.id }))] }
   get filteredEvents(): HistoryEvent[] {

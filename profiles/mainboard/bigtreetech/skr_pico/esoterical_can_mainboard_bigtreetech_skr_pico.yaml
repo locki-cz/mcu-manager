@@ -14,3 +14,18 @@ build:
   requires_esoterical_image_extraction: true
 flash:
   method: pending_verified_profile
+
+reference:
+  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
+  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
+  variant: "SKR Pico"
+  documentation: "https://global.bttwiki.com/SKR%20Pico.html"
+  settings:
+    processor: "RP2040"
+    architecture: "rp2040"
+    can_rx_pin: "gpio1"
+    can_tx_pin: "gpio0"
+  instructions:
+    bootrom_entry: "If the board does not have external DC power, install the USB power jumper for flashing if not connected to external power. Install a jumper on the boot header and then press and release the reset button to place the board in bootrom mode."
+    post_bootloader: "Please remove the boot jumper now and press the reset button."
+  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."

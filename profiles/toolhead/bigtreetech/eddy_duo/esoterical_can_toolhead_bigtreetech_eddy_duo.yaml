@@ -30,3 +30,16 @@ initial_flash:
     - Power on and scan for the CAN bootloader.
 flash:
   method: pending_verified_profile
+
+reference:
+  source: "https://github.com/Klipper-EZFlash/klipper-ezflash/blob/5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c/klipper_ezflash/boards/boards.json"
+  revision: "5bb333a4b4c6d896ec8e2ca7bf21d262eb688d0c"
+  variant: "Eddy Duo"
+  documentation: "https://github.com/bigtreetech/Eddy"
+  settings:
+    processor: "RP2040"
+    architecture: "rp2040"
+  instructions:
+    bootrom_entry: "Move the CAN/USB switch to the USB position.\n\nPress and hold the BOOT button at the top and then connect the USB cable to place the board in bootrom mode."
+    post_bootloader: "If using the Eddy Duo in CAN mode, disconnect the USB cable, move the switches to the CAN position, power off the printer and then connect the Eddy Duo to the printer."
+  notes: "Board-name reference. Confirm revision/CPU; bootloader offsets and complete build settings must be verified separately."
