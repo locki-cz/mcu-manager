@@ -3,44 +3,13 @@ set -euo pipefail
 umask 077
 
 REPO_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-MAINSAIL_DIR=${MAINSAIL_DIR:-$HOME/mainsail}
-MCU_BACKEND_ONLY=${MCU_BACKEND_ONLY:-0}
-MCU_FRONTEND=${MCU_FRONTEND:-auto}
-if [[ "$MCU_BACKEND_ONLY" == 1 ]]; then
-    MCU_FRONTEND=standalone
-    if [[ ! -f "$MAINSAIL_DIR/index.html" && -f "${FLUIDD_DIR:-$HOME/fluidd}/index.html" ]]; then
-        MAINSAIL_DIR=${FLUIDD_DIR:-$HOME/fluidd}
-    fi
+[[ "${MCU_BACKEND_ONLY:-0}" == 1 ]] || { echo 'Run the top-level install.sh instead.' >&2; exit 1; }
+if [[ ! -f "$MAINSAIL_DIR/index.html" && -f "${FLUIDD_DIR:-$HOME/fluidd}/index.html" ]]; then
+    MAINSAIL_DIR=${FLUIDD_DIR:-$HOME/fluidd}
 fi
-if [[ "$MCU_FRONTEND" == auto ]]; then
-    if [[ -f "$MAINSAIL_DIR/index.html" && -f "${FLUIDD_DIR:-$HOME/fluidd}/index.html" ]]; then
-        echo 'Both frontends found. Set MCU_FRONTEND=mainsail or MCU_FRONTEND=fluidd explicitly.' >&2
-        exit 1
-    elif [[ -f "${FLUIDD_DIR:-$HOME/fluidd}/index.html" ]]; then
-        MCU_FRONTEND=fluidd
-    else
-        MCU_FRONTEND=mainsail
-    fi
-fi
-case "$MCU_FRONTEND" in
-    standalone) UI_VERSION=standalone ;;
-    mainsail) UI_VERSION=v2.19.0 ;;
-    fluidd) MAINSAIL_DIR=${FLUIDD_DIR:-$HOME/fluidd}; UI_VERSION=v1.38.1 ;;
-    *) echo 'MCU_FRONTEND must be auto, mainsail or fluidd.' >&2; exit 1 ;;
-esac
-# MAINSAIL_DIR remains the internal UI-root variable for existing rollback receipts.
 MOONRAKER_DIR=${MOONRAKER_DIR:-$HOME/moonraker}
 MOONRAKER_CONF=${MOONRAKER_CONF:-$HOME/printer_data/config/moonraker.conf}
 COMPONENT="$MOONRAKER_DIR/moonraker/components/mcu_manager.py"
-RELEASE_TAG=v0.1.3
-if [[ "$MCU_FRONTEND" == fluidd ]]; then
-    ASSET=fluidd-mcu-manager-v1.38.1-v0.1.3.tar.gz
-    UI_SHA256=b2e9b3ea7b02bcfaef8c05891fa029b37bbba68054624c703894539b0fb4ed72
-else
-    ASSET=mainsail-mcu-manager-v2.19.0-v0.1.3.tar.gz
-    UI_SHA256=999c7907d2e6f93b4b343628e07c69261921d1653c43ffa0eae14939a1fc60ab
-fi
-DOWNLOAD_URL="https://github.com/locki-cz/mcu-manager/releases/download/$RELEASE_TAG/$ASSET"
 USER_CONFIG="$HOME/printer_data/config/mcu-manager/mcu-manager.cfg"
 UI_RECEIPT="$HOME/printer_data/config/mcu-manager/ui-installation.json"
 INCLUDE="[include $USER_CONFIG]"
@@ -62,11 +31,6 @@ if grep -Fqx '[include ~/mcu-manager/mcu-manager.cfg]' "$MOONRAKER_CONF"; then
 fi
 if [[ "$REPO_DIR" != "$HOME/mcu-manager" ]]; then
     echo 'This beta requires a checkout at ~/mcu-manager.' >&2
-    exit 1
-fi
-installed_version=$(tr -d '\r\n' < "$MAINSAIL_DIR/.version" 2>/dev/null || true)
-if [[ "$MCU_BACKEND_ONLY" != 1 && "$installed_version" != "$UI_VERSION" ]]; then
-    printf 'This beta UI requires %s %s; found: %s. Nothing was installed.\n' "$MCU_FRONTEND" "$UI_VERSION" "${installed_version:-unknown}" >&2
     exit 1
 fi
 for command in curl tar xz python3 readlink systemctl sudo sha256sum install; do
@@ -106,28 +70,6 @@ fi
 
 tmp_dir=$(mktemp -d)
 trap 'rm -rf -- "$tmp_dir"' EXIT
-if [[ "$MCU_BACKEND_ONLY" != 1 ]]; then
-if [[ -n "${MCU_UI_ARCHIVE:-}" ]]; then
-    [[ "${MCU_UI_SHA256:-}" =~ ^[a-f0-9]{64}$ ]] || { echo 'MCU_UI_SHA256 is required for a local bundle.' >&2; exit 1; }
-    cp -- "$MCU_UI_ARCHIVE" "$tmp_dir/$ASSET"
-    printf '%s  %s\n' "$MCU_UI_SHA256" "$tmp_dir/$ASSET" | sha256sum -c -
-else
-    printf 'Downloading %s %s beta build...\n' "$MCU_FRONTEND" "$UI_VERSION"
-    curl --fail --location --retry 2 --output "$tmp_dir/$ASSET" "$DOWNLOAD_URL"
-    printf '%s  %s\n' "$UI_SHA256" "$tmp_dir/$ASSET" | sha256sum -c -
-fi
-python3 "$REPO_DIR/scripts/frontend_bundle.py" verify "$tmp_dir/$ASSET" --frontend "$MCU_FRONTEND" --version "$UI_VERSION"
-tar -tzf "$tmp_dir/$ASSET" > "$tmp_dir/contents.txt"
-if ! grep -Eq '^\./?index\.html$' "$tmp_dir/contents.txt" || ! grep -q '/assets/' "$tmp_dir/contents.txt"; then
-    echo 'Release archive is missing index.html or assets; nothing was installed.' >&2
-    exit 1
-fi
-if grep -Eq '(^/|(^|/)\.\.(/|$)|(^|/)config\.json$)' "$tmp_dir/contents.txt"; then
-    echo 'Release archive contains an unsafe path or config.json; nothing was installed.' >&2
-    exit 1
-fi
-
-fi
 ALDIS_BIN="$HOME/aldis/aldis"
 official_aldis_setup() {
     local archive="aldis-$(uname -m)-linux.tar.xz" digest
@@ -271,9 +213,6 @@ python3 "$REPO_DIR/scripts/install_safety.py" >/dev/null
 stamp=$(date +%Y%m%d-%H%M%S)
 backup_dir="$HOME/mcu-manager-backups/$stamp"
 mkdir -p "$backup_dir"
-if [[ "$MCU_BACKEND_ONLY" != 1 ]]; then
-    tar -C "$(dirname "$MAINSAIL_DIR")" -czf "$backup_dir/mainsail-$stamp.tar.gz" "$(basename "$MAINSAIL_DIR")"
-fi
 cp -p "$MOONRAKER_CONF" "$backup_dir/moonraker.conf"
 if [[ -f "$HOME/printer_data/moonraker.asvc" ]]; then
     cp -p "$HOME/printer_data/moonraker.asvc" "$backup_dir/moonraker.asvc"
@@ -304,11 +243,7 @@ finish_install() {
         elif [[ -L "$COMPONENT" && "$(readlink -f "$COMPONENT")" == "$REPO_DIR/moonraker_component_entry.py" ]]; then
             rm -f -- "$COMPONENT"
         fi
-        if [[ -f "$backup_dir/mainsail-$stamp.tar.gz" ]]; then
-            tar --no-same-owner --same-permissions -xzf "$backup_dir/mainsail-$stamp.tar.gz" -C "$(dirname "$MAINSAIL_DIR")"
-        fi
         rm -f -- "$USER_CONFIG"
-        rm -f -- "$UI_RECEIPT"
         sudo -n systemctl restart moonraker
         echo "Recovery attempted; inspect services and backup: $backup_dir. Installed dependencies were preserved." >&2
     fi
@@ -378,15 +313,6 @@ if "$new_aldis"; then
 else
     echo 'Existing Aldis was not changed or automatically registered with Moonraker Update Manager.'
 fi
-if [[ "$MCU_BACKEND_ONLY" != 1 ]]; then
-tar --no-same-owner -xzf "$tmp_dir/$ASSET" -C "$MAINSAIL_DIR"
-(cd "$REPO_DIR"; "$worker_python" - "$MAINSAIL_DIR" "$backup_dir/mainsail-$stamp.tar.gz" "$tmp_dir/$ASSET" "$UI_RECEIPT" <<'UI_RECEIPT_RECORD'
-import sys
-from mcu_manager.ui_installation import record_ui_installation
-record_ui_installation(*sys.argv[1:])
-UI_RECEIPT_RECORD
-)
-fi
 
 sudo systemctl restart moonraker
 printf 'Waiting for Moonraker API...\n'
@@ -423,7 +349,7 @@ WORKER_CHECK
                     echo 'MCU Manager was installed, but Cartographer dependencies need attention. See the checks above; installation is not marked complete.' >&2
                     exit 1
                 }
-                echo "Installation complete. Refresh $MCU_FRONTEND with Ctrl+F5."
+                echo 'Backend installation complete.'
                 exit 0
             fi
             sleep 2

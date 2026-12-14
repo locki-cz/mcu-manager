@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 import asyncio
 import json
+import logging
 import re
 import subprocess
 import sys
@@ -35,6 +36,38 @@ def load_component(config: Any) -> "MCUManagerComponent":
 
 
 class MCUManagerComponent:
+    async def _sync_host_updater(self, *args):
+        # Moonraker's built-in klipper updater ignores primary_branch overrides.
+        # Restrict this compatibility adapter to known GitDeploy/GitRepo layouts.
+        try:
+            manager = self.server.lookup_component('update_manager', None)
+            if not manager or not hasattr(manager, 'cmd_request_lock'):
+                return
+            from .host_channels import updater_target
+            async with manager.cmd_request_lock:
+                deploy = manager.updaters.get('klipper')
+                repo = getattr(deploy, 'repo', None)
+                if not repo or not all(hasattr(obj, key) for obj, key in (
+                    (deploy, 'path'), (deploy, 'origin'), (deploy, 'primary_branch'),
+                    (repo, 'primary_branch'), (repo, 'origin_url'), (repo, 'recovery_url')
+                )):
+                    return
+                root = Path(deploy.path).resolve()
+                if root not in {Path(p).expanduser().resolve() for p in (self.klipper_path, self.kalico_path)}:
+                    return
+                target = await asyncio.to_thread(updater_target, root)
+                if not target or manager.updaters.get('klipper') is not deploy:
+                    return
+                origin, branch = target
+                if (deploy.primary_branch == repo.primary_branch == branch
+                        and deploy.origin == repo.origin_url == repo.recovery_url == origin):
+                    return
+                deploy.primary_branch = repo.primary_branch = branch
+                deploy.origin = repo.origin_url = repo.recovery_url = origin
+            await asyncio.to_thread(refresh_klipper_updater, self.moonraker_url)
+        except Exception:
+            logging.exception('MCU Manager: could not sync Klipper updater')
+
     def __init__(self, config: Any) -> None:
         self.server = config.get_server()
         self.enabled = config.getboolean("enabled", True)
@@ -64,6 +97,9 @@ class MCUManagerComponent:
         if not self.enabled:
             return
 
+        if hasattr(self.server, 'register_event_handler'):
+            self.server.register_event_handler('server:klippy_identified', self._schedule_updater_sync)
+            self.server.register_event_handler('server:klippy_ready', self._schedule_updater_sync)
         self.server.register_endpoint("/machine/mcu-manager/protocol", ["GET"], self._handle_protocol)
         self.server.register_endpoint("/machine/mcu-manager/history", ["GET"], self._handle_history)
         self.server.register_endpoint("/machine/mcu-manager/acknowledge_recovery", ["POST"], self._write_handler(self._handle_acknowledge_recovery))
@@ -198,6 +234,10 @@ class MCUManagerComponent:
             finally:
                 _write_request.reset(context)
         return checked
+
+    async def _schedule_updater_sync(self, *args):
+        # A Klipper restart may itself be waiting inside the updater lock.
+        self.server.get_event_loop().register_callback(self._sync_host_updater)
 
     async def _handle_status(self, web_request: Any) -> dict[str, Any]:
         refresh = web_request.get_str("refresh_repositories", "false").lower() == "true"

@@ -17,6 +17,26 @@ CHANNELS = {
 }
 
 
+def updater_target(root):
+    """Resolve only official origins and published channel branches, never a fork."""
+    from .firmware_source import run_git
+    remote = checked(root, 'remote', 'get-url', 'origin').lower().removesuffix('.git')
+    candidates = [(url, name) for url, name, _ in CHANNELS.values()
+                  if url.lower().removesuffix('.git') == remote]
+    if not candidates:
+        return None
+    branch = checked(root, 'branch', '--show-current')
+    if not branch:
+        # Recovery needs the correct primary branch even before HEAD is repaired.
+        saved = run_git(root, ['config', '--get', 'mcuManager.branch'])
+        branch = saved.stdout.strip() if saved.ok else candidates[0][1]
+    for url, name in candidates:
+        if branch == name and run_git(root, ['show-ref', '--verify', '--quiet',
+                                              'refs/remotes/origin/' + name]).ok:
+            return url, name
+    return None
+
+
 def checked(root, *args):
     from .firmware_source import run_git, redact_git_message
     result = run_git(root, list(args))

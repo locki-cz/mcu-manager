@@ -112,6 +112,40 @@ class HostChannelsTest(unittest.TestCase):
             self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), self.new)
             self.assertTrue((self.repo / 'addon.py').exists())
 
+    def test_sync_moonraker_after_channel_changes(self):
+        import asyncio
+        from types import SimpleNamespace
+        from mcu_manager.moonraker_component import MCUManagerComponent
+        from mcu_manager.host_channels import CHANNELS
+        repo = SimpleNamespace(primary_branch='master', origin_url='', recovery_url='')
+        deploy = SimpleNamespace(repo=repo, primary_branch='master', path=self.repo, origin='')
+        manager = SimpleNamespace(updaters={'klipper': deploy}, cmd_request_lock=asyncio.Lock())
+        component = MCUManagerComponent.__new__(MCUManagerComponent)
+        component.server = SimpleNamespace(lookup_component=lambda *_: manager)
+        component.klipper_path = component.kalico_path = self.repo
+        component.moonraker_url = 'http://localhost'
+        with patch('mcu_manager.moonraker_component.refresh_klipper_updater') as refresh:
+            for channel in ('kalico', 'kalico-bleeding-edge-v2', 'klipper'):
+                url, branch, _ = CHANNELS[channel]
+                git(self.repo, 'remote', 'set-url', 'origin', url)
+                git(self.repo, 'checkout', '-B', branch)
+                git(self.repo, 'update-ref', 'refs/remotes/origin/' + branch, self.old)
+                asyncio.run(component._sync_host_updater())
+                self.assertEqual((deploy.primary_branch, repo.primary_branch), (branch, branch))
+                self.assertEqual((repo.origin_url, repo.recovery_url), (url, url))
+            git(self.repo, 'remote', 'set-url', 'origin', 'https://example.invalid/fork.git')
+            asyncio.run(component._sync_host_updater())
+            self.assertEqual(refresh.call_count, 3)
+
+    def test_downgrade_repairs_missing_tracking_then_updates(self):
+        git(self.repo, 'pull', '--ff-only')
+        git(self.repo, 'branch', '--unset-upstream')
+        for ref, expected in [(self.old, self.old), ('latest', self.new)]:
+            result = switch_firmware_ref(firmware_ref=ref, klipper_path=str(self.repo), kalico_path=None, execute=True)
+            self.assertEqual(result['status'], 'ok', result)
+            self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), expected)
+            self.assertEqual(git(self.repo, 'rev-parse', '--abbrev-ref', '@{upstream}'), 'origin/main')
+
     def test_local_commits_block_rewind_before_service_stop(self):
         git(self.repo, 'config', 'user.name', 'Test')
         git(self.repo, 'config', 'user.email', 'test@example.invalid')

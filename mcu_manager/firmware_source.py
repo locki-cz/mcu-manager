@@ -208,12 +208,21 @@ def switch_firmware_ref(
             if now["current"] != expected_current or now["selected"] != expected_selected:
                 raise ValueError("The source or selected revision changed after confirmation. Review the changes again.")
         selected_commit = now["selected"]
-        from .host_channels import check_tracking_target, checkout_tracking_target
-        upstream = active.get('upstream') or active.get('return_upstream') or ''
+        from .host_channels import CHANNELS, check_tracking_target, checkout_tracking_target
+        upstream = active.get('upstream') or ''
+        if not active.get('branch'):
+            upstream = active.get('return_upstream') or ''
+        supported = {entry[1] for entry in CHANNELS.values()}
+        candidate = active.get('branch') or active.get('return_branch')
+        if not upstream and candidate in supported and target['kind'] not in {'branch', 'current', 'update'}:
+            if run_git(root, ['show-ref', '--verify', '--quiet', f'refs/remotes/origin/{candidate}']).ok:
+                upstream = 'origin/' + candidate
         branch = upstream.removeprefix('origin/')
         attach = (target['kind'] not in {'branch', 'current'} and upstream.startswith('origin/')
-                  and branch in {'main', 'master', 'bleeding-edge-v2'}
+                  and branch in supported
                   and active.get('branch') in {'', None, branch, 'mcu-manager/' + str(active.get('channel'))})
+        if not attach and target['kind'] not in {'branch', 'current'} and active.get('remote'):
+            raise ValueError('No matching tracking branch. Select the host channel first to avoid a detached HEAD.')
         if attach and target['kind'] == 'update' and active.get('branch') == branch:
             # Keep normal updates on the original fast-forward-only path.
             attach = False
