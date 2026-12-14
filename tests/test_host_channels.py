@@ -70,7 +70,7 @@ class HostChannelsTest(unittest.TestCase):
                 restart_host=True, moonraker_url='http://localhost', expected_current=self.old, expected_selected=self.new)
         self.assertEqual(result['status'], 'ok', result)
         self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), self.new)
-        self.assertEqual(git(self.repo, 'branch', '--show-current'), 'mcu-update-manager/kalico')
+        self.assertEqual(git(self.repo, 'branch', '--show-current'), 'main')
         self.assertEqual((self.repo/'addon.py').read_text(), 'local add-on\n')
         self.assertTrue((Path(result['backup'])/'printer-config/printer.cfg').is_file())
         self.assertEqual([call.args[0] for call in service.call_args_list], ['stop', 'start'])
@@ -91,11 +91,50 @@ class HostChannelsTest(unittest.TestCase):
             result = switch_channel(root=self.repo, active=self.active, firmware_ref='host-commit:kalico:' + self.old,
                 execute=True, restart_host=True, moonraker_url='http://localhost')
         self.assertEqual(result['status'], 'ok', result)
-        self.assertEqual(git(self.repo, 'branch', '--show-current'), '')
+        self.assertEqual(git(self.repo, 'branch', '--show-current'), 'main')
+        self.assertEqual(git(self.repo, 'rev-parse', '--abbrev-ref', '@{upstream}'), 'origin/main')
         with patch('mcu_update_manager.host_channels.install_requirements'):
             updated = switch_firmware_ref(firmware_ref='latest', klipper_path=str(self.repo), kalico_path=None, execute=True)
         self.assertEqual(updated['status'], 'ok', updated)
         self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), self.new)
+
+    def test_downgrade_and_reattach_allow_normal_pull(self):
+        git(self.repo, 'pull', '--ff-only')
+        for detached in (False, True):
+            if detached:
+                git(self.repo, 'checkout', '--detach', self.old)
+            result = switch_firmware_ref(firmware_ref=self.old, klipper_path=str(self.repo), kalico_path=None, execute=True)
+            self.assertEqual(result['status'], 'ok', result)
+            self.assertEqual(git(self.repo, 'branch', '--show-current'), 'main')
+            self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), self.old)
+            self.assertEqual(git(self.repo, 'rev-list', '--count', 'HEAD..@{upstream}'), '1')
+            git(self.repo, 'pull', '--ff-only')
+            self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), self.new)
+            self.assertTrue((self.repo / 'addon.py').exists())
+
+    def test_local_commits_block_rewind_before_service_stop(self):
+        git(self.repo, 'config', 'user.name', 'Test')
+        git(self.repo, 'config', 'user.email', 'test@example.invalid')
+        git(self.repo, 'commit', '--allow-empty', '-m', 'local only')
+        head = git(self.repo, 'rev-parse', 'HEAD')
+        with ExitStack() as stack:
+            service = self.runtime(stack)
+            result = switch_firmware_ref(firmware_ref=self.old, klipper_path=str(self.repo), kalico_path=None,
+                                         execute=True, restart_host=True)
+        self.assertEqual(result['status'], 'blocked')
+        self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), head)
+        service.assert_not_called()
+
+    def test_klipper_master_tag_stays_attached(self):
+        git(self.remote, 'branch', '-m', 'master')
+        git(self.remote, 'tag', 'v0.12.0', self.old)
+        git(self.repo, 'fetch', '--tags', 'origin')
+        git(self.repo, 'checkout', '-b', 'master', 'origin/master')
+        result = switch_firmware_ref(firmware_ref='v0.12.0', klipper_path=str(self.repo), kalico_path=None, execute=True)
+        self.assertEqual(result['status'], 'ok', result)
+        self.assertEqual(git(self.repo, 'branch', '--show-current'), 'master')
+        self.assertEqual(git(self.repo, 'rev-parse', '--abbrev-ref', '@{upstream}'), 'origin/master')
+        self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), self.old)
 
     def test_dependency_failure_does_not_start_new_host(self):
         with ExitStack() as stack:

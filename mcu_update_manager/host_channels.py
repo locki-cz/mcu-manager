@@ -41,6 +41,37 @@ def backup_host(root, active, selected):
     return str(backup)
 
 
+def check_tracking_target(root, branch, selected, upstream):
+    """Only rewind a branch whose tip and target are both published upstream."""
+    from .firmware_source import run_git
+    if not run_git(root, ['merge-base', '--is-ancestor', selected, upstream]).ok:
+        raise ValueError(f'The selected revision is not on origin/{branch}. Select the matching host channel.')
+    local = f'refs/heads/{branch}'
+    if run_git(root, ['show-ref', '--verify', '--quiet', local]).ok:
+        if not run_git(root, ['merge-base', '--is-ancestor', local, upstream]).ok:
+            raise ValueError(f'{branch} contains local or divergent commits. The branch was not changed.')
+        tracking = checked(root, 'for-each-ref', '--format=%(upstream)', local)
+        if tracking and tracking != f'refs/remotes/origin/{branch}':
+            raise ValueError(f'{branch} tracks a different upstream. The branch was not changed.')
+
+
+def checkout_tracking_target(root, branch, selected, backup):
+    from .firmware_source import run_git
+    upstream = f'refs/remotes/origin/{branch}'
+    check_tracking_target(root, branch, selected, upstream)
+    if checked(root, 'status', '--porcelain', '--untracked-files=no'):
+        raise ValueError('Tracked files changed during the host switch.')
+    local = run_git(root, ['rev-parse', '--verify', f'refs/heads/{branch}'])
+    if local.ok:
+        checked(root, 'update-ref', f'refs/mcu-update-manager/backups/{Path(backup).name}-branch', local.stdout.strip())
+    # -B moves the local tip only if checkout succeeds; never force the working tree.
+    checked(root, 'checkout', '--no-overwrite-ignore', '-B', branch, selected)
+    checked(root, 'branch', '--set-upstream-to', f'origin/{branch}', branch)
+    checked(root, 'config', 'mcuUpdateManager.branch', branch)
+    if checked(root, 'symbolic-ref', 'HEAD') != f'refs/heads/{branch}' or checked(root, 'rev-parse', 'HEAD') != selected:
+        raise ValueError('The selected branch changed during checkout.')
+
+
 def prepare_channel(root, firmware_ref):
     pieces = firmware_ref.split(':')
     if len(pieces) not in {2, 3} or pieces[0] not in {'channel', 'host-commit'}:
@@ -130,6 +161,7 @@ def switch_channel(*, root, active, firmware_ref, execute, restart_host, moonrak
         return {**result, 'status': 'blocked', 'message': 'A channel change must include host preflight and restart.'}
     stopped = False
     try:
+        check_tracking_target(root, target['branch'], target['commit'], target['remote_commit'])
         verify_host_preflight(root, moonraker_url)
         info = moonraker_info(moonraker_url)
         if checked(root, 'rev-parse', 'HEAD') != comparison['current']:
@@ -152,23 +184,10 @@ def switch_channel(*, root, active, firmware_ref, execute, restart_host, moonrak
         stopped = True
         if checked(root, 'rev-parse', 'HEAD') != comparison['current'] or checked(root, 'status', '--porcelain', '--untracked-files=no'):
             raise ValueError('Host source changed while stopping Klipper; inspect the backup before recovery')
-        checked(root, 'checkout', '--detach', target['commit'])
         checked(root, 'remote', 'set-url', 'origin', target['remote'])
         checked(root, 'update-ref', f"refs/remotes/origin/{target['branch']}", target['remote_commit'])
-        local = f"mcu-update-manager/{target['channel']}"
-        from .firmware_source import run_git
-        exists = run_git(root, ['show-ref', '--verify', '--quiet', f'refs/heads/{local}']).ok
-        if target['pinned'] and not exists:
-            checked(root, 'branch', local, target['remote_commit'])
-        if not target['pinned']:
-            if exists:
-                checked(root, 'checkout', local)
-                checked(root, 'merge', '--ff-only', target['commit'])
-            else:
-                checked(root, 'checkout', '-b', local, target['commit'])
-        checked(root, 'branch', '--set-upstream-to', f"origin/{target['branch']}", local)
+        checkout_tracking_target(root, target['branch'], target['commit'], result['backup'])
         checked(root, 'config', 'mcuUpdateManager.channel', target['channel'])
-        checked(root, 'config', 'mcuUpdateManager.branch', local)
         if checked(root, 'rev-parse', 'HEAD') != target['commit'] or checked(root, 'status', '--porcelain', '--untracked-files=no'):
             raise ValueError('The channel checkout changed unexpectedly; Klipper remains stopped')
         install_requirements(root, info)

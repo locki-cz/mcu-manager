@@ -208,6 +208,17 @@ def switch_firmware_ref(
             if now["current"] != expected_current or now["selected"] != expected_selected:
                 raise ValueError("The source or selected revision changed after confirmation. Review the changes again.")
         selected_commit = now["selected"]
+        from .host_channels import check_tracking_target, checkout_tracking_target
+        upstream = active.get('upstream') or active.get('return_upstream') or ''
+        branch = upstream.removeprefix('origin/')
+        attach = (target['kind'] not in {'branch', 'current'} and upstream.startswith('origin/')
+                  and branch in {'main', 'master', 'bleeding-edge-v2'}
+                  and active.get('branch') in {'', None, branch, 'mcu-update-manager/' + str(active.get('channel'))})
+        if attach and target['kind'] == 'update' and active.get('branch') == branch:
+            # Keep normal updates on the original fast-forward-only path.
+            attach = False
+        if attach:
+            check_tracking_target(root, branch, selected_commit, 'refs/remotes/' + upstream)
         result["target"]["commit"] = selected_commit
         if restart_host:
             verify_host_preflight(root, moonraker_url)
@@ -226,13 +237,18 @@ def switch_firmware_ref(
         from .host_channels import backup_host
         result["backup"] = backup_host(root, active, selected_commit)
         checkout_target = str(target["checkout_ref"]) if target.get("kind") == "branch" else selected_commit
-        if target.get("kind") == "update":
+        if attach:
+            if run_git(root, ['rev-parse', 'HEAD']).stdout.strip() != now['current']:
+                raise ValueError('Host source changed during preflight. Review the revision again.')
+            checkout_tracking_target(root, branch, selected_commit, result['backup'])
+            checkout = None
+        elif target.get("kind") == "update":
             checkout = run_git(root, ["checkout", str(target["branch"])])
             if checkout.ok:
                 checkout = run_git(root, ["merge", "--ff-only", selected_commit])
         else:
             checkout = run_git(root, ["checkout", checkout_target])
-        if not checkout.ok:
+        if checkout is not None and not checkout.ok:
             checkout_error = checkout.stderr.strip() or checkout.stdout.strip() or "Git checkout failed"
         elif run_git(root, ["rev-parse", "HEAD"]).stdout.strip() != selected_commit:
             # A local branch may have moved during checkout. Restore the reviewed commit.

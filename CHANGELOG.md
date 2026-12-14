@@ -2,6 +2,8 @@
 
 ## Unreleased - UX Redesign - 2026-12-12
 
+- Keep supported Klipper/Kalico revisions on their origin tracking branch after rollback. Back up the old branch tip, reject unpublished branch commits, and refresh Moonraker's Klipper updater after a successful host switch.
+
 - Separate pending requests from active firmware jobs. Show live bulk progress below Devices only while running; retain completed output in Log.
 
 - Offer confirmed bulk MCU downgrades after a host rollback, preferring Aldis with explicit allow_downgrade and retaining profile fallback. Show downgrade/mixed batch labels and exclude Cartographer as before.

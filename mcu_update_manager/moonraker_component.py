@@ -1065,6 +1065,8 @@ class MCUUpdateManagerComponent:
                     else:
                         result = await self._run_json(command)
             status = operation_result_status(result)
+            if operation['action'] == 'switch_firmware_ref' and status == 'ok':
+                result['updater_refreshed'] = await asyncio.to_thread(refresh_klipper_updater, self.moonraker_url)
             from .history import snapshot_operation_output
             with suppress(OSError, ValueError):
                 if operation['action'] != 'bulk_update':
@@ -1148,6 +1150,18 @@ def source_supports_embedded_config(path: str | None) -> bool:
     try:
         return all(marker in (source / name).read_text(encoding="utf-8") for name, marker in checks)
     except (OSError, UnicodeError):
+        return False
+
+
+def refresh_klipper_updater(base_url: str) -> bool:
+    # Refresh the updater's cache even if the browser closed during the restart.
+    from http.client import HTTPException
+    try:
+        request = Request(base_url.rstrip('/') + '/machine/update/refresh?name=klipper', method='POST')
+        with urlopen(request, timeout=15) as response:
+            data = json.load(response)
+        return isinstance(data, dict) and 'result' in data and not data.get('error')
+    except (OSError, ValueError, HTTPException):
         return False
 
 

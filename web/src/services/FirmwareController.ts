@@ -1928,7 +1928,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             return
         }
         const confirmed = await this.confirmAction(
-            `${hostDowngrade ? 'Downgrade' : 'Switch'} the Klipper/Kalico host to ${label}?\n\n${comparisonText}\n\nKlipper will stop and restart. The previous Git revision is backed up. This changes the host source only: MCU firmware is not flashed. After the host restarts, review Downgrade all in Devices to align newer MCU firmware. Configuration changes or matching MCU firmware may be required. Local untracked add-ons are preserved, but compatibility is not guaranteed. Conflicting source changes block this operation.\n\n${targetRef.startsWith('channel:') || targetRef.startsWith('host-commit:') ? 'Official project/branch selection also changes origin and installs host Python requirements. Printer configuration is backed up but is not automatically converted. Check Moonraker updater status after changing project. Bleeding-edge-v2 is experimental.' : targetRef === 'latest' ? 'The tracking branch is updated by fast-forward only; divergent local changes are never overwritten.' : 'This revision is intentionally pinned. Update returns to the latest tracking branch; History can review a return to the recorded previous revision.'}`,
+            `${hostDowngrade ? 'Downgrade' : 'Switch'} the Klipper/Kalico host to ${label}?\n\n${comparisonText}\n\nKlipper will stop and restart. The previous Git revision is backed up. This changes the host source only: MCU firmware is not flashed. After the host restarts, review Downgrade all in Devices to align newer MCU firmware. Configuration changes or matching MCU firmware may be required. Local untracked add-ons are preserved, but compatibility is not guaranteed. Conflicting source changes block this operation.\n\n${targetRef.startsWith('channel:') || targetRef.startsWith('host-commit:') ? 'Official project/branch selection also changes origin and installs host Python requirements. Printer configuration is backed up but is not automatically converted. Check Moonraker updater status after changing project. Bleeding-edge-v2 is experimental.' : targetRef === 'latest' ? 'The tracking branch is updated by fast-forward only; divergent local changes are never overwritten.' : 'On a supported tracking branch, Update can advance this revision again. History keeps the previous revision for rollback.'}`,
             { title: hostDowngrade ? 'Confirm host downgrade' : 'Review host version change', fields: [{ label: 'Current commit', value: expectedCurrent }, { label: 'Target', value: label }, { label: 'Target commit', value: expectedSelected }] }
         )
         if (!confirmed || connection.hostBlocked || this.busy || this.aldisRunning) return
@@ -2171,8 +2171,9 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
                 this.operationRunning = false
                 this.busyAction = ''
                 this.stopProgressRefresh()
-                if (job.action === 'switch_firmware_ref') {
-                    await this.mcuRefreshSoftwareVersions()
+                if (job.action === 'switch_firmware_ref' && job.status === 'ok' && job.result?.updater_refreshed !== true) {
+                    try { await this.mcuRefreshSoftwareVersions() }
+                    catch { this.operationWarning = 'Host changed. Refresh Klipper in Moonraker Update Manager to check its status.' }
                 }
                 if (!this.refreshPromise) await this.refresh()
                 if (job.status === 'failed' || job.status === 'interrupted' || job.status === 'blocked') {
