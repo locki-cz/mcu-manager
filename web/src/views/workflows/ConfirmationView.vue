@@ -1,4 +1,4 @@
-<template><review-page v-model="core.reviewAccepted" :title="core.reviewDetails.title" :fields="core.reviewDetails.fields" :summary="core.reviewMessage" @cancel="core.resolveConfirmation(false)" @proceed="core.resolveConfirmation(true)" /></template>
+<template><review-page v-model="core.reviewAccepted" :title="core.reviewDetails.title" :fields="core.reviewDetails.fields" :summary="core.reviewMessage" :action="core.reviewDetails.title === 'Confirm host downgrade' ? 'Confirm downgrade' : 'Continue'" @cancel="core.resolveConfirmation(false)" @proceed="core.resolveConfirmation(true)" /></template>
 <script lang="ts">
 import { Component, Prop, Vue } from 'vue-property-decorator'
 import FirmwareController from '../../services/FirmwareController'

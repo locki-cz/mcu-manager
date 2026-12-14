@@ -5,6 +5,22 @@ const engines: InstanceType<typeof McuEngine>[] = []
 afterEach(() => { engines.splice(0).forEach(engine => engine.$destroy()); vi.restoreAllMocks() })
 
 describe('bulk updater preference and profile fallback', () => {
+  it('offers bulk downgrade with Aldis and with profile fallback after host rollback', () => {
+    const { engine, device } = setup()
+    device.firmware_version = 'v2026.12.00-3-gabcdef12'
+    engine.aldisHostVersion = 'v2026.12.00-1-gabcdef10'
+    expect(engine.bulkActionLabel).toBe('Downgrade all eligible MCU')
+    expect(engine.bulkUpdateCandidates.map(row => row.id)).toEqual(['ebb'])
+    engine.aldisConnected = true
+    engine.aldisMcus = [{ name: 'mcu ebb', state: 'current', message: 'MCU firmware is newer than host' }]
+    expect(engine.aldisCanDowngrade(device)).toBe(true)
+    expect(engine.bulkUpdateCandidates.map(row => row.id)).toEqual(['ebb'])
+    engine.bulkPlanRows = [{ id: 'ebb', engine: 'aldis', version: device.firmware_version, target_version: engine.aldisHostVersion, allow_downgrade: true }]
+    expect(engine.bulkReviewDowngrade).toBe(true)
+    engine.status!.devices!.push({ ...device, id: 'older', firmware_version: 'v2026.11.00-1-gabcdef11' })
+    expect(engine.bulkActionLabel).toBe('Update / downgrade eligible MCU')
+    expect(engine.firmwareDirection('unknown', 'old')).toBe(0)
+  })
   function setup() {
     const engine = new McuEngine(); engines.push(engine)
     const device = { id: 'ebb', firmware_version: 'old', confirmed_by_user: true, confirmed_profile: 'board', actions: { can_build: true, can_flash: true } }

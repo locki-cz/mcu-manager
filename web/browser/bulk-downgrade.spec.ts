@@ -1,0 +1,32 @@
+import { expect, test } from '@playwright/test'
+
+test('host rollback offers a reviewed bulk downgrade without including Cartographer', async ({ page }, testInfo) => {
+  await page.goto('/?demo=1#/devices')
+  await page.locator('.device-row').first().waitFor()
+  await page.evaluate(() => {
+    type VM = { $options: { name?: string }; $children: VM[]; [key: string]: any }
+    const root = (document.querySelector('.v-application') as any).__vue__.$root as VM
+    const queue = [root]
+    while (queue.length) {
+      const vm = queue.shift()!
+      if (vm.$options.name === 'FirmwareController') {
+        vm.aldisHostVersion = 'v2026.12.00-1-gabcdef10'
+        for (const device of vm.devices) if (device.id !== 'cartographer') device.firmware_version = 'v2026.12.00-3-gabcdef12'
+        vm.aldisMcus = vm.devices.filter((device: any) => device.id !== 'cartographer').map((device: any) => ({ name: device.id, state: 'current', message: 'firmware is newer than host' }))
+        Object.defineProperty(vm, 'printerIsPrinting', { get: () => false })
+        Object.defineProperty(vm.$parent, 'blocked', { get: () => false })
+        vm.fetchApi = async () => ({ status: 'confirmation_required', confirmation_token: 'demo-plan', devices: vm.bulkUpdateCandidates.map((device: any) => ({ id: device.id, engine: 'aldis', version: device.firmware_version, target_version: vm.aldisHostVersion, allow_downgrade: true })) })
+      }
+      queue.push(...vm.$children)
+    }
+  })
+  await page.getByRole('button', { name: 'Downgrade all eligible MCU', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Review firmware downgrade', exact: true })).toBeVisible()
+  await expect(page.locator('.review-device-list')).not.toContainText('cartographer')
+  await expect(page.locator('.review-device-list')).toContainText('v2026.12.00-3-gabcdef12 → v2026.12.00-1-gabcdef10')
+  await expect(page.getByRole('button', { name: 'Confirm downgrade', exact: true })).toBeDisabled()
+  await page.screenshot({ path: testInfo.outputPath('bulk-downgrade.png'), fullPage: true })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true)
+  await page.getByRole('button', { name: 'Abort', exact: true }).click()
+  await expect(page).toHaveURL(/#\/devices$/)
+})

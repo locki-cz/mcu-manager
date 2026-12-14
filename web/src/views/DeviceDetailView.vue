@@ -16,7 +16,7 @@
       <device-hardware-view v-if="!confirmed || workspace.route.tab === 'hardware'" :workspace="workspace" />
       <template v-else><template v-for="section in core.isCartographer(device) ? [] : workspace.settingsSections"><h4 :key="section">{{ section === 'klipper' ? 'Klipper / Kalico' : 'Katapult' }}</h4><dl :key="section + '-settings'" class="details"><template v-for="row in core.profileSettingsRows(workspace.selectedProfile?.settings?.[section])"><dt :key="row.label">{{ row.label }}</dt><dd :key="row.label + '-value'">{{ row.value }}</dd></template></dl></template><p v-if="core.isCartographer(device)">Revision: {{ device.vendor_firmware?.hardware?.confirmed_revision }}</p></template>
     </section>
-    <section class="device-detail-section" data-device-section="connection" tabindex="-1"><h3>Connection</h3><device-connection-view :workspace="workspace" inline /></section>
+    <section class="device-detail-section" data-device-section="connection" tabindex="-1"><h3>Connection</h3><device-connection-view :workspace="workspace" /></section>
     <section class="device-detail-section" data-device-section="logs" tabindex="-1"><header class="device-section-heading"><h3>Log</h3><v-btn small text color="primary" aria-controls="device-log-output" :aria-expanded="logVisible ? 'true' : 'false'" @click="toggleLog">{{ logVisible ? 'Hide' : 'Show' }}</v-btn></header><div id="device-log-output" v-show="logVisible"><device-logs-view v-if="logVisible" :workspace="workspace" /></div></section>
   </section>
   <section v-else><v-alert dense text type="warning">This device is not in the current inventory. No other device has been selected in its place.</v-alert><a href="#/devices">Back to devices</a></section>

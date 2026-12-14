@@ -1,14 +1,14 @@
 <template>
-<section v-if="workspace.selectedDevice"><div data-workflow-body><pre class="connection-snippet">{{ workspace.selectedDevice.printer_cfg_snippet || workspace.connectionSnippet(workspace.selectedDevice) }}</pre></div>
-<footer data-workflow-actions><v-btn text color="primary" @click="workspace.copyConnection">Copy</v-btn><v-spacer /><v-btn v-if="!inline" text @click="workspace.deviceTab('overview')">Close</v-btn></footer></section>
+<section v-if="workspace.selectedDevice">
+  <header class="device-section-heading"><span role="status" :class="workspace.selectedDevice.config_source ? 'good' : 'warning-text'">{{ workspace.selectedDevice.config_source ? 'In printer.cfg' : 'Not in printer.cfg' }}</span><v-tooltip bottom><template #activator="{ on, attrs }"><v-btn icon color="primary" aria-label="Copy connection" v-bind="attrs" v-on="on" @click="workspace.copyConnection"><v-icon>{{ workspace.icons.copy }}</v-icon></v-btn></template><span>Copy connection</span></v-tooltip></header>
+  <pre class="connection-snippet">{{ workspace.selectedDevice.printer_cfg_snippet || workspace.connectionSnippet(workspace.selectedDevice) }}</pre>
+</section>
 </template>
 <script lang="ts">
 import { Component, Prop, Vue } from 'vue-property-decorator'
 import WorkspaceStore from '../stores/WorkspaceStore'
-import CartographerControls from '../CartographerControls.vue'
-@Component({ components: { CartographerControls } })
+@Component
 export default class DeviceConnectionView extends Vue {
-  @Prop({ default: false }) readonly inline!: boolean
   @Prop({ required: true }) readonly workspace!: InstanceType<typeof WorkspaceStore>
 }
 </script>

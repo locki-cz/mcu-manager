@@ -129,13 +129,23 @@ build configurations and 61 incomplete/family records. No physical flash tests
 were performed in this review. Manual SD/vendor workflows are excluded from
 automatic updates even when stale Aldis status reports an available update.
 Validation: 316 backend tests, 5 platform skips, 818 subtests; 51 UI unit tests
-and TypeScript checks passed. Current production assets: `index-afTrEK6r.js`,
+and TypeScript checks passed. Current production assets: `index-CQFHQZJ-.js`,
 `index-DyoyGk7R.css`. See [source review](menuconfig-review-20261213.md).
 
 Devices inventory follow-up: operation output is rendered only on the explicit
 progress route, never below the inventory or inline setup. Hide/Close returns
 to Devices. The header link reopens a running operation; retained logs remain
 available in Log.
+
+Host rollback follow-up: confirmed newer MCUs can enter a reviewed bulk downgrade.
+Aldis receives explicit allow_downgrade only for downgrade targets; profile
+fallback retains the existing confirmed identity/build/flash checks. Downgrade
+eligibility is rechecked before execution and a changed plan never retries a
+different engine. Cartographer remains excluded. Connection snippets have one
+copy icon with HTTP fallback and printer.cfg membership status.
+Validation: 24 targeted backend tests, 52 UI unit tests and 12 desktop/mobile
+browser cases passed; clipboard HTTP fallback was additionally rechecked in
+both browser sizes. No hardware was flashed.
 
 The final 273-case browser matrix passed, including keyboard activation/skip navigation in the same
 seven sizes. Screenshots of the new desktop/mobile setup

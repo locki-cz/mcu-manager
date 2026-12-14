@@ -2,6 +2,8 @@
 
 ## Unreleased - UX Redesign - 2026-12-12
 
+- Offer confirmed bulk MCU downgrades after a host rollback, preferring Aldis with explicit allow_downgrade and retaining profile fallback. Show downgrade/mixed batch labels and exclude Cartographer as before.
+- Replace Connection Copy/Close footer with a tooltip-labelled copy icon, HTTP clipboard fallback and printer.cfg membership status.
 - Keep live operation output on its dedicated progress route, not below the Devices inventory. Hide/Close returns to the clean inventory; the header reopens a running operation and retained output stays in Log.
 - Review 57 specific profiles against separate Esoterical USB/CAN menuconfig images and manufacturer instructions. Complete offsets, bootloaders, revision-specific CAN directions, LED/startup GPIOs and BOOTSEL/DFU continuation. Record image-source revisions/hashes and preserve source conflicts instead of guessing.
 - Consolidate exact reviewed imports into 164 catalog choices with 17 compatibility aliases; retain all 181 source IDs. The current catalog has 98 unique complete MCU build configurations and 61 incomplete/family records; source review is not physical flash testing.

@@ -8,11 +8,11 @@
                 <div class="device-version">{{ workspace.core.basicVersionText(device) }}</div>
                 <div class="device-action" @click.stop>
                   <v-btn v-if="workspace.core.isCartographer(device) && !device.vendor_firmware?.hardware?.confirmed_revision" small text color="warning" @click="workspace.openSettings(device)">Review hardware</v-btn>
-                  <span v-else-if="workspace.core.aldisDevice(device)?.state === 'current'" class="current-status"><v-icon small color="success">{{ workspace.icons.check }}</v-icon>Up to date</span>
+                  <v-btn v-else-if="workspace.core.aldisCanDowngrade(device)" small outlined color="warning" :disabled="workspace.blocked || workspace.busy" @click="workspace.core.downgradeWithAldis(device)">Downgrade</v-btn>
+                  <span v-else-if="workspace.core.aldisDevice(device)?.state === 'current' && !workspace.core.canUpdateLegacy(device)" class="current-status"><v-icon small color="success">{{ workspace.icons.check }}</v-icon>Up to date</span>
                   <v-btn v-else-if="workspace.isUpdate(device)" small outlined color="primary" :disabled="workspace.blocked || workspace.busy" @click="workspace.updateDevice(device)"><v-icon small left>{{ workspace.icons.update }}</v-icon>Update</v-btn>
                   <v-btn v-else-if="workspace.core.isDfuDevice(device)" small outlined color="primary" :disabled="workspace.busy" @click="workspace.core.openSetup(device.id)">Set up</v-btn>
                   <v-btn v-else-if="!device.confirmed_by_user" small text color="warning" @click="workspace.openSettings(device)">Review hardware</v-btn>
-                  <v-btn v-else-if="workspace.core.aldisCanDowngrade(device)" small outlined color="warning" :disabled="workspace.blocked || workspace.busy" @click="workspace.core.downgradeWithAldis(device)">Review downgrade</v-btn>
                   <span v-else class="muted">{{ device.firmware_version ? 'View details' : 'Not connected' }}</span>
                 </div>
               </div>
@@ -21,7 +21,7 @@
             <footer class="inventory-actions" role="group" aria-label="Device actions">
               <v-btn outlined color="primary" :aria-busy="workspace.core.scanning ? 'true' : 'false'" :disabled="workspace.busy || workspace.blocked || workspace.core.scanning" @click="workspace.scan"><v-icon left small :class="{ 'scan-spin': workspace.core.scanning }">{{ workspace.icons.scan }}</v-icon>Scan</v-btn>
               <v-btn outlined color="primary" :aria-expanded="workspace.view === 'add-device' ? 'true' : 'false'" aria-controls="device-setup" :disabled="workspace.busy || (workspace.blocked && !workspace.connection.demo)" @click="workspace.toggleSetup"><v-icon left small>{{ workspace.view === 'add-device' ? workspace.icons.close : workspace.icons.add }}</v-icon>{{ workspace.view === 'add-device' ? 'Close setup' : 'Add device' }}</v-btn>
-              <v-btn outlined color="primary" :disabled="workspace.blocked || workspace.busy || !workspace.core.bulkUpdateCandidates.length" @click="workspace.core.openBulkReview()"><v-icon left small>{{ workspace.icons.update }}</v-icon>Update all eligible MCU</v-btn>
+              <v-btn outlined :color="workspace.core.bulkHasDowngrade ? 'warning' : 'primary'" :disabled="workspace.blocked || workspace.busy || !workspace.core.bulkUpdateCandidates.length" @click="workspace.core.openBulkReview()"><v-icon left small>{{ workspace.core.bulkHasDowngrade ? workspace.icons.rollback : workspace.icons.update }}</v-icon>{{ workspace.core.bulkActionLabel }}</v-btn>
             </footer>
             <discovery-progress v-if="workspace.view !== 'add-device' || workspace.core.wizardStage !== 2" :active="workspace.core.scanning || (workspace.core.loading && !workspace.core.loaded)" />
             <p v-if="workspace.bulkBlockedReason" role="status">{{ workspace.bulkBlockedReason }}</p>

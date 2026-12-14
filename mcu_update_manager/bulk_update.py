@@ -29,6 +29,10 @@ def aldis_row(status, device_id):
     return next((row for row in status.get('mcus', []) if isinstance(row, dict) and normalize(row.get('name')) == normalize(device_id)), {})
 
 
+def aldis_downgrade(row):
+    return row.get('state') == 'current' and 'newer than' in str(row.get('message', ''))
+
+
 async def bulk_snapshot(component, command):
     ids = json.loads(command[1])
     saved = devices_by_id(load_devices(component.repo_path / component.devices_path))
@@ -58,9 +62,10 @@ async def bulk_snapshot(component, command):
         if checked['version'] == target_version:
             raise ValueError(f'{device_id}: firmware is already current; review a fresh device list')
         row = aldis_row(status, device_id)
-        engine = 'aldis' if row.get('state') == 'update_available' and 'update' in row.get('actions', []) else 'profile'
+        downgrade = aldis_downgrade(row)
+        engine = 'aldis' if downgrade or (row.get('state') == 'update_available' and 'update' in row.get('actions', [])) else 'profile'
         targets.append({**checked, 'engine': engine, 'aldis_name': row.get('name', '') if engine == 'aldis' else '',
-                        'target_version': target_version})
+                        'target_version': target_version, 'allow_downgrade': downgrade})
     snapshot['targets'] = sorted(targets, key=lambda row: (row['bridge'], row['id']))
     return snapshot
 
@@ -69,10 +74,15 @@ async def update_with_aldis(component, target, operation):
     before = await asyncio.to_thread(aldis_request, component, 'status')
     row = aldis_row(before, target['id'])
     run = before.get('run') or {}
-    if before.get('blocker') or run.get('state') == 'running' or row.get('state') != 'update_available' or 'update' not in row.get('actions', []):
+    downgrade = target.get('allow_downgrade') is True
+    eligible = aldis_downgrade(row) if downgrade else row.get('state') == 'update_available' and 'update' in row.get('actions', [])
+    if before.get('blocker') or run.get('state') == 'running' or not eligible:
         raise ValueError('Aldis eligibility changed after confirmation; no fallback retry was started')
     previous_id = run.get('run_id')
-    await asyncio.to_thread(aldis_request, component, 'update', {'mcus': [target['aldis_name']]})
+    arguments = {'mcus': [target['aldis_name']]}
+    if downgrade:
+        arguments['allow_downgrade'] = True
+    await asyncio.to_thread(aldis_request, component, 'update', arguments)
     deadline = time.monotonic() + 1800
     while time.monotonic() < deadline:
         status = await asyncio.to_thread(aldis_request, component, 'status')
@@ -86,7 +96,7 @@ async def update_with_aldis(component, target, operation):
                 result = run.get('result') or {}
                 rows = result.get('mcus', [])
                 row = next((item for item in rows if normalize(item.get('name')) == normalize(target['id'])), {})
-                if result.get('outcome') == 'failed' or row.get('outcome', row.get('status')) not in {'updated', 'current', 'ok', 'success'}:
+                if result.get('outcome') == 'failed' or row.get('outcome', row.get('status')) not in {'updated', 'downgraded', 'current', 'ok', 'success'}:
                     raise ValueError('Aldis did not report a successful update for this MCU; inspect its log')
                 return {'status': 'ok', 'messages': run.get('messages', [])}
         await asyncio.sleep(2)

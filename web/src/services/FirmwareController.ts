@@ -7,7 +7,7 @@ import ReviewState from '../stores/ReviewState'
 import DeviceState from '../stores/DeviceState'
 import { verifiedKatapultResult } from './setup-resume'
 import { connection } from '../connection'
-interface BulkUpdateTarget { id: string; engine: string; version: string; target_version: string }
+interface BulkUpdateTarget { id: string; engine: string; version: string; target_version: string; allow_downgrade?: boolean }
 
 import { isRecord } from '../utils/firmware'
 import {
@@ -1671,7 +1671,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     canUpdateLegacy(device: McuUpdateManagerDevice): boolean {
         const target = this.currentHostVersion
         return !device.actions?.manual_flash_only && !this.hasSeparateFirmware(device) && this.hardwareConfirmed(device) && !!device.firmware_version && !!target && device.firmware_version !== target &&
-            this.aldisDevice(device)?.state !== 'current' &&
+            (this.aldisDevice(device)?.state !== 'current' || this.aldisFirmwareNewer(device)) &&
             !!device.actions?.can_build && !!device.actions?.can_flash && !device.actions?.vendor_managed && !this.isCartographer(device) && !this.isDfuDevice(device)
     }
 
@@ -1685,7 +1685,22 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     }
     aldisSupported(device: McuUpdateManagerDevice): boolean { return this.aldisConnected && !device.actions?.manual_flash_only && !this.isCartographer(device) && ['current', 'update_available'].includes(this.aldisDevice(device)?.state || '') }
     hardwareConfirmed(device: McuUpdateManagerDevice): boolean { return device.confirmed_by_user === true && !!device.confirmed_profile && this.selectedHardwareProfile(device) === device.confirmed_profile && (!this.isCartographer(device) || (!!device.vendor_firmware?.hardware?.confirmed_revision && this.cartographerRevision(device) === device.vendor_firmware.hardware.confirmed_revision)) }
-    get bulkUpdateCandidates(): McuUpdateManagerDevice[] { return this.devices.filter(device => this.hardwareConfirmed(device) && (this.aldisCanUpdate(device) || this.canUpdateLegacy(device))) }
+    firmwareDirection(current: string, target: string): number {
+        const parse = (value: string) => /^v?(\d+)\.(\d+)\.(\d+)(?:-(\d+))?(?:-g[a-f0-9]+)?(?:-dirty)?$/i.exec(value)
+        const a = parse(current), b = parse(target)
+        if (!a || !b) return 0
+        for (let i = 1; i <= 4; i++) { const delta = Number(b[i] || 0) - Number(a[i] || 0); if (delta) return Math.sign(delta) }
+        return 0
+    }
+    deviceNeedsDowngrade(device: McuUpdateManagerDevice): boolean { return this.aldisFirmwareNewer(device) || this.firmwareDirection(device.firmware_version || '', this.currentHostVersion) < 0 }
+    get bulkUpdateCandidates(): McuUpdateManagerDevice[] { return this.devices.filter(device => this.hardwareConfirmed(device) && (this.aldisCanUpdate(device) || this.aldisCanDowngrade(device) || this.canUpdateLegacy(device))) }
+    get bulkActionLabel(): string {
+        const rows = this.bulkUpdateCandidates
+        const downgrades = rows.filter(device => this.deviceNeedsDowngrade(device)).length
+        return rows.length && downgrades === rows.length ? 'Downgrade all eligible MCU' : downgrades ? 'Update / downgrade eligible MCU' : 'Update all eligible MCU'
+    }
+    get bulkHasDowngrade(): boolean { return this.bulkUpdateCandidates.some(device => this.deviceNeedsDowngrade(device)) }
+    get bulkReviewDowngrade(): boolean { return this.bulkPlanRows.some(row => row.allow_downgrade || this.firmwareDirection(row.version, row.target_version) < 0) }
 
     async updateLegacy(device: McuUpdateManagerDevice) {
         if (this.busy || this.aldisRunning || this.printerIsPrinting || !this.canUpdateLegacy(device)) return
@@ -1889,6 +1904,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         let expectedCurrent: string
         let expectedSelected: string
         let confirmationToken: string
+        let hostDowngrade = false
         try {
             const preview = await this.fetchApi<{ status?: string; message?: string; confirmation_token?: string; comparison?: { current: string; selected: string; removed: { count: number; commits: string[] }; added: { count: number; commits: string[] } } }>(
                 '/machine/mcu-update-manager/compare_firmware_ref',
@@ -1898,6 +1914,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             expectedCurrent = preview.comparison.current
             expectedSelected = preview.comparison.selected
             confirmationToken = preview.confirmation_token
+            hostDowngrade = preview.comparison.removed.count > 0 && preview.comparison.added.count === 0
             const describeChanges = (title: string, changes: { count: number; commits: string[] }) =>
                 `${title} (${changes.count}):\n${changes.commits.join('\n') || 'None'}${changes.count > changes.commits.length ? '\n… additional commits not shown' : ''}`
             comparisonText = `${describeChanges('Changes removed', preview.comparison.removed)}\n\n${describeChanges('Changes added', preview.comparison.added)}`
@@ -1906,8 +1923,8 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             return
         }
         const confirmed = await this.confirmAction(
-            `Switch the Klipper/Kalico host to ${label}?\n\n${comparisonText}\n\nKlipper will stop and restart. The previous Git revision is backed up. This changes the host source only: MCU firmware is not flashed. Configuration changes or matching MCU firmware may be required. Local untracked add-ons are preserved, but compatibility is not guaranteed. Conflicting source changes block this operation.\n\n${targetRef.startsWith('channel:') || targetRef.startsWith('host-commit:') ? 'Official project/branch selection also changes origin and installs host Python requirements. Printer configuration is backed up but is not automatically converted. Check Moonraker updater status after changing project. Bleeding-edge-v2 is experimental.' : targetRef === 'latest' ? 'The tracking branch is updated by fast-forward only; divergent local changes are never overwritten.' : 'This revision is intentionally pinned. Update returns to the latest tracking branch; History can review a return to the recorded previous revision.'}`,
-            { title: 'Review host version change', fields: [{ label: 'Current commit', value: expectedCurrent }, { label: 'Target', value: label }, { label: 'Target commit', value: expectedSelected }] }
+            `${hostDowngrade ? 'Downgrade' : 'Switch'} the Klipper/Kalico host to ${label}?\n\n${comparisonText}\n\nKlipper will stop and restart. The previous Git revision is backed up. This changes the host source only: MCU firmware is not flashed. After the host restarts, review Downgrade all in Devices to align newer MCU firmware. Configuration changes or matching MCU firmware may be required. Local untracked add-ons are preserved, but compatibility is not guaranteed. Conflicting source changes block this operation.\n\n${targetRef.startsWith('channel:') || targetRef.startsWith('host-commit:') ? 'Official project/branch selection also changes origin and installs host Python requirements. Printer configuration is backed up but is not automatically converted. Check Moonraker updater status after changing project. Bleeding-edge-v2 is experimental.' : targetRef === 'latest' ? 'The tracking branch is updated by fast-forward only; divergent local changes are never overwritten.' : 'This revision is intentionally pinned. Update returns to the latest tracking branch; History can review a return to the recorded previous revision.'}`,
+            { title: hostDowngrade ? 'Confirm host downgrade' : 'Review host version change', fields: [{ label: 'Current commit', value: expectedCurrent }, { label: 'Target', value: label }, { label: 'Target commit', value: expectedSelected }] }
         )
         if (!confirmed || connection.hostBlocked || this.busy || this.aldisRunning) return
 

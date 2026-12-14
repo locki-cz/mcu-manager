@@ -10,7 +10,7 @@ import { filterProfiles, profileCategory, profileStatus } from '../profile-catal
 import { mdiChip, mdiHistory, mdiLayersOutline, mdiCogOutline, mdiArrowLeft, mdiMenu, mdiRadar, mdiPlus,
   mdiRefresh, mdiDownload, mdiMagnify, mdiCheckCircleOutline, mdiAlertOutline, mdiArrowUpBoldCircleOutline,
   mdiShieldCheckOutline, mdiLinkVariant, mdiFileDocumentOutline, mdiChevronRight, mdiChevronDown,
-  mdiUndoVariant, mdiClose, mdiOpenInNew, mdiFlagOutline, mdiLogout, mdiSourceBranch, mdiWeatherNight, mdiWhiteBalanceSunny } from '@mdi/js'
+  mdiUndoVariant, mdiClose, mdiOpenInNew, mdiFlagOutline, mdiLogout, mdiSourceBranch, mdiWeatherNight, mdiWhiteBalanceSunny, mdiContentCopy } from '@mdi/js'
 
 type Engine = InstanceType<typeof McuEngine>
 type Device = Engine['devices'][number]
@@ -28,7 +28,7 @@ export default class WorkspaceStore extends Vue {
     menu: mdiMenu, scan: mdiRadar, add: mdiPlus, refresh: mdiRefresh, download: mdiDownload, search: mdiMagnify,
     check: mdiCheckCircleOutline, warning: mdiAlertOutline, update: mdiArrowUpBoldCircleOutline, shield: mdiShieldCheckOutline,
     link: mdiLinkVariant, log: mdiFileDocumentOutline, chevron: mdiChevronRight, down: mdiChevronDown, rollback: mdiUndoVariant,
-    close: mdiClose, external: mdiOpenInNew, flag: mdiFlagOutline, logout: mdiLogout, branch: mdiSourceBranch, moon: mdiWeatherNight, sun: mdiWhiteBalanceSunny }
+    close: mdiClose, external: mdiOpenInNew, flag: mdiFlagOutline, logout: mdiLogout, branch: mdiSourceBranch, moon: mdiWeatherNight, sun: mdiWhiteBalanceSunny, copy: mdiContentCopy }
   navigation = [{ id: 'devices', label: 'Devices', icon: mdiChip }, { id: 'klipper', label: 'Klipper', icon: mdiSourceBranch },
     { id: 'history', label: 'History', icon: mdiHistory }, { id: 'profiles', label: 'Hardware profiles', icon: mdiLayersOutline },
     { id: 'logs', label: 'Log', icon: mdiFileDocumentOutline }]
@@ -211,8 +211,23 @@ export default class WorkspaceStore extends Vue {
     await this.core.confirmDevice(this.selectedDevice)
     if (!this.core.errorMessage) this.deviceTab('overview')
   }
-  connectionSnippet(device: Device): string { return device.transport === 'can' ? `[mcu ${device.id === 'mcu' ? '' : device.id}]\ncanbus_uuid: ${device.canbus_uuid || ''}\ncanbus_interface: ${device.can_interface || 'can0'}`.replace('[mcu ]', '[mcu]') : `[mcu ${device.id}]\nserial: ${device.serial || ''}` }
-  async copyConnection() { if (!this.selectedDevice) return; try { await navigator.clipboard.writeText(this.selectedDevice.printer_cfg_snippet || this.connectionSnippet(this.selectedDevice)); this.state.notice = 'Connection block copied.' } catch { this.state.notice = 'Clipboard unavailable; select and copy the connection block.' } }
+  connectionSnippet(device: Device): string { const section = device.mcu_section || (device.id === 'mcu' ? 'mcu' : `mcu ${device.id}`); return device.transport === 'can' ? `[${section}]\ncanbus_uuid: ${device.canbus_uuid || ''}\ncanbus_interface: ${device.can_interface || 'can0'}` : `[${section}]\nserial: ${device.serial || ''}` }
+  async copyConnection() {
+    if (!this.selectedDevice) return
+    const text = this.selectedDevice.printer_cfg_snippet || this.connectionSnippet(this.selectedDevice)
+    try {
+      try { await navigator.clipboard.writeText(text) }
+      catch {
+        const previous = document.activeElement as HTMLElement | null
+        const input = document.createElement('textarea')
+        input.value = text; input.style.position = 'fixed'; input.style.opacity = '0'
+        document.body.appendChild(input)
+        try { input.select(); if (!document.execCommand('copy')) throw new Error('Clipboard unavailable') }
+        finally { input.remove(); previous?.focus() }
+      }
+      this.state.notice = 'Connection block copied.'
+    } catch { this.state.notice = 'Clipboard unavailable; select and copy the connection block.' }
+  }
   async openLog(device: Device) { this.navigate(devicePath(device.id, 'logs')); await this.loadDeviceLog(device) }
   async loadDeviceLog(device: Device) {
     const request = ++this.logRequest
