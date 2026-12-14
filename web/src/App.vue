@@ -11,7 +11,7 @@
         <header class="topbar">
           <strong title="Printer hostname">{{ workspace.state.hostname || 'Printer' }}</strong>
           <span class="printer-status" :class="{ good: workspace.state.connected && !['unknown', 'error'].includes(workspace.state.printState) }"><span class="status-dot" />{{ workspace.state.connected ? workspace.state.printState.charAt(0).toUpperCase() + workspace.state.printState.slice(1) : 'Disconnected' }}</span>
-          <a v-if="workspace.busy" :href="'#/' + workspace.operationPath" @click="workspace.core && (workspace.core.operationOpen = true)">Operation in progress</a>
+          <a v-if="workspace.firmwareActive" :href="workspace.liveBulk ? '#/devices' : '#/' + workspace.operationPath" @click="workspace.core && (workspace.core.operationOpen = true)">Operation in progress</a>
           <span v-if="workspace.connection.demo">Read-only demo</span>
           <div class="topbar-tools"><span v-if="workspace.state.app" class="firmware-label" title="Host firmware project"><v-icon small>{{ workspace.icons.chip }}</v-icon>{{ workspace.state.app }}</span><span class="connection-label" title="Panel connection to Moonraker, not individual MCU connections" :class="{ good: workspace.state.connected }"><v-icon small :color="workspace.state.connected ? 'success' : 'warning'">{{ workspace.icons.link }}</v-icon>{{ workspace.state.connected ? 'Connected' : 'Disconnected' }}</span><v-btn icon aria-label="Toggle dark theme" :title="$vuetify.theme.dark ? 'Use light theme' : 'Use dark theme'" @click="workspace.setTheme(!$vuetify.theme.dark)"><v-icon>{{ $vuetify.theme.dark ? workspace.icons.sun : workspace.icons.moon }}</v-icon></v-btn></div>
         </header>

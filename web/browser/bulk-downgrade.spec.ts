@@ -15,7 +15,16 @@ test('host rollback offers a reviewed bulk downgrade without including Cartograp
         vm.aldisMcus = vm.devices.filter((device: any) => device.id !== 'cartographer').map((device: any) => ({ name: device.id, state: 'current', message: 'firmware is newer than host' }))
         Object.defineProperty(vm, 'printerIsPrinting', { get: () => false })
         Object.defineProperty(vm.$parent, 'blocked', { get: () => false })
-        vm.fetchApi = async () => ({ status: 'confirmation_required', confirmation_token: 'demo-plan', devices: vm.bulkUpdateCandidates.map((device: any) => ({ id: device.id, engine: 'aldis', version: device.firmware_version, target_version: vm.aldisHostVersion, allow_downgrade: true })) })
+        vm.fetchApi = async (path: string, init?: RequestInit) => {
+          if (path.endsWith('/operation')) return { job: { job_id: 'demo', action: 'bulk_update', phase: 'ebb: flashing', status: 'running', bulk_log: 'Programming ebb' } }
+          if (JSON.parse(String(init?.body)).confirmation_token) return { job_id: 'demo' }
+          return { status: 'confirmation_required', confirmation_token: 'demo-plan', devices: vm.bulkUpdateCandidates.map((device: any) => ({ id: device.id, engine: 'aldis', version: device.firmware_version, target_version: vm.aldisHostVersion, allow_downgrade: true })) }
+        }
+        vm.refresh = async () => {}
+        ;(window as any).finishBatch = async () => {
+          vm.fetchApi = async () => ({ job: { job_id: 'demo', action: 'bulk_update', status: 'ok' } })
+          await vm.refreshOperation()
+        }
       }
       queue.push(...vm.$children)
     }
@@ -29,4 +38,17 @@ test('host rollback offers a reviewed bulk downgrade without including Cartograp
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true)
   await page.getByRole('button', { name: 'Abort', exact: true }).click()
   await expect(page).toHaveURL(/#\/devices$/)
+  const action = page.getByRole('button', { name: 'Downgrade all eligible MCU' })
+  await expect(action).toBeEnabled()
+  await expect(page.getByText('Another firmware operation is in progress.')).toHaveCount(0)
+  await action.click()
+  await page.getByRole('checkbox').check({ force: true })
+  await page.getByRole('button', { name: 'Confirm downgrade' }).click()
+  await expect(page).toHaveURL(/#\/devices$/)
+  await expect(action).toBeDisabled()
+  await expect(page.locator('.inventory .device-operation pre')).toHaveText(/Programming ebb/)
+  await expect(page.locator('main pre')).toHaveCount(1)
+  await page.evaluate(() => (window as any).finishBatch())
+  await expect(page.locator('.device-operation')).toHaveCount(0)
+  await expect(action).toBeEnabled()
 })

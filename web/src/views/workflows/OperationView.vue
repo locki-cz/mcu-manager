@@ -1,7 +1,7 @@
 <template>
 <section><div data-workflow-body>
-                <dl v-if="core.latestJob?.job_id && core.latestJob.job_id === core.operationJobId" class="details"><dt>Operation ID</dt><dd>{{ core.latestJob.job_id }}</dd><dt>Action</dt><dd>{{ core.latestJob.action || 'Unknown' }}</dd><dt>Started</dt><dd>{{ core.latestJob.started_at || 'Not recorded' }}</dd><dt>Status</dt><dd>{{ core.latestJob.status || 'Unknown' }}</dd></dl>
-                <div v-if="core.operationDevice || core.operationPhase" class="mb-2">{{ [core.operationDevice, core.operationPhase].filter(Boolean).join(' · ') }}</div>
+                <dl v-if="!inline && core.latestJob?.job_id && core.latestJob.job_id === core.operationJobId" class="details"><dt>Operation ID</dt><dd>{{ core.latestJob.job_id }}</dd><dt>Action</dt><dd>{{ core.latestJob.action || 'Unknown' }}</dd><dt>Started</dt><dd>{{ core.latestJob.started_at || 'Not recorded' }}</dd><dt>Status</dt><dd>{{ core.latestJob.status || 'Unknown' }}</dd></dl>
+                <div v-if="!inline && (core.operationDevice || core.operationPhase)" class="mb-2">{{ [core.operationDevice, core.operationPhase].filter(Boolean).join(' · ') }}</div>
                 <p v-if="core.operationKind === 'aldis' && core.aldisRunId">Aldis run: {{ core.aldisRunId }}</p>
                 <v-progress-linear v-if="core.operationRunning" indeterminate color="primary" class="mb-3" />
                 <v-alert v-if="core.operationError" dense text type="error">{{ core.operationError }}</v-alert>
@@ -11,14 +11,15 @@
                 <section v-if="core.operationResults.length"><h3>Device results</h3><dl class="details"><template v-for="(result, index) in core.operationResults"><dt :key="index + '-name'">{{ result.name }}</dt><dd :key="index + '-result'">{{ result.status }}<p v-if="result.message">{{ result.message }}</p></dd></template></dl></section>
                 <pre ref="operationLog" class="mcu-update-manager-log-tail" style="white-space: pre-wrap; overflow: auto; max-height: 48vh" @scroll="core.onOperationLogScroll">{{ core.operationText || 'Waiting for output...' }}</pre>
             </div>
-<v-divider />
-<footer data-workflow-actions><v-spacer /><v-btn v-if="core.operationRecoveryRequired" color="warning" text @click="core.acknowledgeRecovery">Acknowledge recovery</v-btn><v-btn v-if="core.wizardKatapultFlashed && core.operationJobId === core.wizardKatapultJobId && !core.operationRunning" color="primary" text @click="core.continueWizardAfterKatapult">Continue setup</v-btn><v-btn text @click="core.operationOpen = false">{{ core.operationRunning ? 'Hide' : 'Close' }}</v-btn></footer></section>
+<v-divider v-if="!inline" />
+<footer v-if="!inline" data-workflow-actions><v-spacer /><v-btn v-if="core.operationRecoveryRequired" color="warning" text @click="core.acknowledgeRecovery">Acknowledge recovery</v-btn><v-btn v-if="core.wizardKatapultFlashed && core.operationJobId === core.wizardKatapultJobId && !core.operationRunning" color="primary" text @click="core.continueWizardAfterKatapult">Continue setup</v-btn><v-btn text @click="core.operationOpen = false">{{ core.operationRunning ? 'Hide' : 'Close' }}</v-btn></footer></section>
 </template>
 <script lang="ts">
 import { Component, Prop, Vue, Watch } from 'vue-property-decorator'
 import FirmwareController from '../../services/FirmwareController'
 @Component
 export default class OperationView extends Vue {
+  @Prop({ default: false }) readonly inline!: boolean
   @Prop({ required: true }) readonly core!: InstanceType<typeof FirmwareController>
   mounted() { this.follow() }
   @Watch('core.operationText') follow() {

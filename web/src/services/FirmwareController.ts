@@ -84,7 +84,10 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     mdiSwapHorizontal = mdiSwapHorizontal
     mdiUsb = mdiUsb
 
-    busy = false
+    requestBusy = false
+    serverJobActive = false
+    get busy(): boolean { return this.requestBusy || this.serverJobActive }
+    set busy(value: boolean) { this.requestBusy = value }
     legacyUpdatePhase = ''
     bulkReviewOpen = false
     updateReviewOpen = false
@@ -415,7 +418,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         this.operationJobId = ''
         this.operationLogFollow = true
         this.operationRunning = true
-        this.operationOpen = true
+        this.operationOpen = kind !== 'bulk'
     }
 
     get customProfileTemplates(): Array<{ label: string; value: string }> {
@@ -1791,14 +1794,16 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         this.bulkPlanToken = ''
         this.bulkReviewOpen = false
         this.busy = true
-        this.openOperation(ids.join(', '), 'bulk')
         try {
             const result = await this.fetchApi<{ job_id?: string }>('/machine/mcu-update-manager/update_all', {
                 method: 'POST', body: JSON.stringify({ devices_json: JSON.stringify(ids), confirmation_token: token }),
             })
             this.bulkPlanToken = ''
             if (!result.job_id) throw new Error('The bulk update was not queued')
+            this.openOperation(ids.join(', '), 'bulk')
             this.operationJobId = result.job_id
+            this.serverJobActive = true
+            this.busy = false
             this.startProgressRefresh()
             await this.refreshOperation()
         } catch (error) {
@@ -1953,6 +1958,8 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             if (result.job_id) {
                 backgroundJobStarted = true
                 this.operationJobId = result.job_id
+                this.serverJobActive = true
+                this.busy = false
                 this.startProgressRefresh()
                 await this.refreshOperation()
                 return
@@ -1994,7 +2001,6 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     ) {
         let backgroundJobStarted = false
         const tracksOperation = ['build', 'flash', 'update_legacy', 'dfu_flash', 'cartographer_flash', 'cartographer_dfu_flash', 'cartographer_usb_to_can'].includes(action)
-        if (tracksOperation) this.openOperation(device.name || device.id, 'manager')
         this.busy = true
         this.busyAction = `${device.id}:${action}`
         this.errorMessage = ''
@@ -2013,18 +2019,17 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
                 headers: { 'Content-Type': 'application/json' },
                 method: 'POST',
             })
-            if (result.status === 'cancelled') {
-                this.operationRunning = false
-                this.operationOpen = false
-                return
-            }
+            if (result.status === 'cancelled') return
             if (result.job_id) {
+                if (tracksOperation) this.openOperation(device.name || device.id, 'manager')
                 backgroundJobStarted = true
                 if (action === 'dfu_flash' && extra.firmware_kind === 'katapult' && this.wizardProfileId === extra.profile_id) {
                     this.wizardKatapultJobId = result.job_id
                     this.wizardResumeJobId = result.job_id
                 }
-                if (tracksOperation) this.operationJobId = result.job_id
+                this.operationJobId = result.job_id
+                this.serverJobActive = true
+                this.busy = false
                 this.startProgressRefresh()
                 this.mcuToast('info',
                     this.$t('Machine.McuUpdateManagerPanel.ActionStarted', {
@@ -2064,10 +2069,11 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             if (tracksOperation) this.operationError = message
         } finally {
             if (!backgroundJobStarted) {
-                if (tracksOperation) this.operationRunning = false
                 this.busy = false
-                this.busyAction = ''
-                this.stopProgressRefresh()
+                if (!this.serverJobActive) {
+                    this.busyAction = ''
+                    this.stopProgressRefresh()
+                }
             }
         }
     }
@@ -2082,7 +2088,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     async restoreCachedOperation() {
         this.restoringOperation = true
         try { await this.refreshOperation() } finally { this.restoringOperation = false }
-        if (this.busy) this.startProgressRefresh()
+        if (this.serverJobActive) this.startProgressRefresh()
     }
 
     refreshOperation(): Promise<void> {
@@ -2092,10 +2098,12 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     }
 
     async performOperationRefresh() {
+        const requestedJob = this.operationJobId
         try {
             const snapshot = await this.fetchApi<McuUpdateManagerOperationStatus>(
                 '/machine/mcu-update-manager/operation'
             )
+            if (requestedJob !== this.operationJobId && this.serverJobActive) return
             const job = snapshot.job
             this.latestJob = job || null
             this.latestOperation = snapshot.operation || null
@@ -2144,15 +2152,23 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             }
 
             if (active && job) {
-                this.busy = true
+                this.serverJobActive = true
                 this.busyAction = this.cachedBusyAction(job)
                 const phases: Record<string, string> = { checking: 'Checking device', building: 'Compiling firmware', flashing: 'Flashing and verifying' }
                 this.legacyUpdatePhase = job.action === 'legacy_update' ? (phases[job.phase || ''] || 'Preparing update') : ''
                 return
             }
 
-            if (this.busy && job?.completed_at) {
-                this.busy = false
+            if (this.serverJobActive && !job && snapshot.status === 'idle') {
+                this.serverJobActive = false
+                this.operationRunning = false
+                this.busyAction = ''
+                this.stopProgressRefresh()
+            }
+            if (job && this.serverJobActive &&
+                (job.completed_at || ['ok', 'failed', 'blocked', 'interrupted', 'cancelled'].includes(job.status || ''))) {
+                this.serverJobActive = false
+                this.operationRunning = false
                 this.busyAction = ''
                 this.stopProgressRefresh()
                 if (job.action === 'switch_firmware_ref') {

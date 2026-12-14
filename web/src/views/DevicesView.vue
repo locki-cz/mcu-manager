@@ -25,6 +25,10 @@
             </footer>
             <discovery-progress v-if="workspace.view !== 'add-device' || workspace.core.wizardStage !== 2" :active="workspace.core.scanning || (workspace.core.loading && !workspace.core.loaded)" />
             <p v-if="workspace.bulkBlockedReason" role="status">{{ workspace.bulkBlockedReason }}</p>
+            <section v-if="workspace.liveBulk" class="device-operation" aria-label="Bulk firmware progress">
+              <header class="device-operation-heading"><h2>Firmware progress</h2><span role="status">{{ workspace.core.operationPhase }}</span></header>
+              <operation-view :core="workspace.core" inline />
+            </section>
             <section v-if="workspace.view === 'add-device'" id="device-setup" ref="setup" class="inline-setup" aria-label="Add device setup" tabindex="-1"><h2>Add device</h2><setup-view :core="workspace.core" /></section>
           </div>
 </template>
@@ -33,7 +37,8 @@ import { Component, Prop, Vue, Watch } from 'vue-property-decorator'
 import WorkspaceStore from '../stores/WorkspaceStore'
 import SetupView from './workflows/SetupView.vue'
 import DiscoveryProgress from '../DiscoveryProgress.vue'
-@Component({ components: { SetupView, DiscoveryProgress } })
+import OperationView from './workflows/OperationView.vue'
+@Component({ components: { SetupView, DiscoveryProgress, OperationView } })
 export default class DevicesView extends Vue {
   @Prop({ required: true }) readonly workspace!: InstanceType<typeof WorkspaceStore>
   mounted() { this.revealSetup() }

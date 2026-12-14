@@ -109,6 +109,8 @@ export default class WorkspaceStore extends Vue {
     return ''
   }
   get busy(): boolean { return !!(this.core?.busy || this.core?.aldisRunning) }
+  get liveBulk(): boolean { return this.core?.operationKind === 'bulk' && this.core.operationRunning }
+  get firmwareActive(): boolean { return !!(this.core?.serverJobActive || this.core?.aldisRunning || this.core?.operationRunning) }
   get pageTitle(): string { return this.navigation.find(item => item.id === this.view)?.label || ({ device: this.route.id || 'Device', 'add-device': 'Devices', 'profile-editor': 'Hardware profile', review: 'Review operation', login: 'Sign in' } as Record<string, string>)[this.view] || 'Page not found' }
   get operationPath(): string { return operationPath(this.core?.activeOperationId || 'current') }
   get hasOperation(): boolean { const core = this.core; return !!core && !!(core.operationJobId || core.aldisRunId || core.operationRunning || core.operationText || core.operationRecoveryRequired) }
@@ -254,7 +256,9 @@ export default class WorkspaceStore extends Vue {
   setTheme(dark: boolean) { this.$vuetify.theme.dark = dark; try { localStorage.setItem('mcu-manager-theme', dark ? 'dark' : 'light') } catch { /* Theme remains in memory. */ } }
   async signIn() { this.loggingIn = true; this.loginError = ''; try { await connection.login(this.username, this.password) } catch (error) { this.loginError = error instanceof Error ? error.message : 'Sign-in failed' } finally { this.password = ''; this.loggingIn = false } }
   get bulkBlockedReason(): string {
-    if (this.busy) return 'Another firmware operation is in progress.'
+    if (this.liveBulk) return ''
+    if (this.firmwareActive) return 'Another firmware operation is in progress.'
+    if (this.busy) return 'Preparing request…'
     if (this.blocked) return this.writeBlockReason
     if (this.core?.bulkUpdateCandidates.length) return ''
     return 'No MCU currently needs an eligible update. Confirm hardware profiles and check individual device details. Cartographer is updated separately.'
@@ -270,7 +274,7 @@ export default class WorkspaceStore extends Vue {
   @Watch('core.bulkReviewOpen') onBulkReview(value: boolean, previous: boolean) { if (value) this.openReview('bulk'); else if (previous && this.route.review === 'bulk') this.navigate(this.reviewReturnPath) }
   @Watch('core.operationOpen') onOperation(value: boolean) {
     if (this.core?.restoringOperation || this.core?.refreshPromise) return
-    if (value) this.navigate(this.operationPath)
+    if (value) this.navigate(this.liveBulk ? 'devices' : this.operationPath)
     else if (this.route.operationId) this.navigate('devices')
   }
   @Watch('core.operationJobId') onJob(id: string) { if (id && this.route.operationId === 'current') this.router.go(this.operationPath, true) }

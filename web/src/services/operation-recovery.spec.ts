@@ -13,6 +13,19 @@ function engine(snapshot: McuUpdateManagerOperationStatus) {
 }
 const job = { job_id: 'job-1', action: 'flash', device_id: 'ebb', started_at: '2026-12-11T00:00:00Z' }
 describe('operation restoration and recovery boundary', () => {
+  it('clears a restored busy state only after the server reports idle', async () => {
+    const { core, api } = engine({ job: { ...job, status: 'running' } })
+    await core.refreshOperation()
+    core.resolveConfirmation(false)
+    expect(core.busy).toBe(true)
+    api.mockRejectedValueOnce(new Error('offline'))
+    await core.refreshOperation()
+    expect(core.busy).toBe(true)
+    api.mockResolvedValueOnce({ status: 'idle', job: null })
+    await core.refreshOperation()
+    expect(core.busy).toBe(false)
+    expect(core.operationRunning).toBe(false)
+  })
   for (const status of ['queued', 'running', 'ok', 'failed', 'blocked', 'interrupted']) it(`restores ${status} without replaying a firmware command`, async () => {
     const { core, api } = engine({ job: { ...job, status, error: status === 'failed' ? 'Verification failed' : '' }, operation: { started_at: '2026-12-11T00:00:01Z', log_tail: 'Recorded firmware output', steps: [{ id: 'verify', label: 'Verify image', status }] } })
     await core.restoreCachedOperation()

@@ -2,6 +2,8 @@
 
 ## Unreleased - UX Redesign - 2026-12-12
 
+- Separate pending requests from active firmware jobs. Show live bulk progress below Devices only while running; retain completed output in Log.
+
 - Offer confirmed bulk MCU downgrades after a host rollback, preferring Aldis with explicit allow_downgrade and retaining profile fallback. Show downgrade/mixed batch labels and exclude Cartographer as before.
 - Replace Connection Copy/Close footer with a tooltip-labelled copy icon, HTTP clipboard fallback and printer.cfg membership status.
 - Keep live operation output on its dedicated progress route, not below the Devices inventory. Hide/Close returns to the clean inventory; the header reopens a running operation and retained output stays in Log.
