@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="#000" stroke-width="2">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      svg { stroke: #fff; }
+    }
+  </style>
+  <rect x="5" y="5" width="22" height="22" rx="2"/>
+  <path d="M7 0v5m6-5v5m6-5v5m6-5v5 M7 27v5m6-5v5m6-5v5m6-5v5
+           M0 7h5m-5 6h5m-5 6h5m-5 6h5 M27 7h5m-5 6h5m-5 6h5m-5 6h5"/>
+</svg>
