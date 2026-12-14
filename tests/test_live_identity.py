@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from mcu_update_manager.devices import apply_confirmed_device, confirm_device, require_live_identity
+from mcu_manager.devices import apply_confirmed_device, confirm_device, require_live_identity
 
 
 class LiveIdentityTests(unittest.TestCase):

@@ -38,7 +38,7 @@
     "physical_steps": [
       "Power off the printer and disconnect USB and CAN. Configure the 5V USB power jumper as shown in the board guide.",
       "Connect USB to the host. Hold BOOT, press and release RESET, then release BOOT.",
-      "Scan for the BOOTSEL device in MCU Update Manager."
+      "Scan for the BOOTSEL device in MCU Manager."
     ],
     "method": "rp2040_bootsel_make_flash",
     "after_katapult_steps": [

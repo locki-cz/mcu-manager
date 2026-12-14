@@ -20,7 +20,7 @@ initial_flash:
   physical_steps:
     - Power off the printer and verify the breakout board connections and USB/CAN selection jumper in the board guide.
     - Connect USB to the breakout board and power the board. Hold BOOT, press and release RST, then release BOOT after a few seconds.
-    - Scan for the DFU device in MCU Update Manager.
+    - Scan for the DFU device in MCU Manager.
   after_katapult_steps:
     - For CAN operation power off before restoring the USB/CAN jumper and connecting CAN.
 flash:

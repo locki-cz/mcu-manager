@@ -28,9 +28,9 @@ describe('same-origin connection safety', () => {
     const network = vi.spyOn(globalThis, 'fetch')
     const connection = new MoonrakerConnection()
     connection.demo = true
-    const result = await connection.fetch('/machine/mcu-update-manager/flash', { method: 'POST' })
+    const result = await connection.fetch('/machine/mcu-manager/flash', { method: 'POST' })
     expect(result.status).toBe(403)
-    expect((await connection.fetch('/machine/mcu-update-manager/flash', { method: 'DELETE' })).status).toBe(403)
+    expect((await connection.fetch('/machine/mcu-manager/flash', { method: 'DELETE' })).status).toBe(403)
     expect(network).not.toHaveBeenCalled()
     expect(connection.blocked).toBe(true)
     network.mockRestore()

@@ -7,14 +7,14 @@ a sidebar entry through `.theme/navi.json` and one project Git updater.
 
 The prebuilt beta frontend is based on Mainsail v2.19.0 (`5fb9e77f`). It is distributed as a release asset because the current Mainsail frontend does not load external panels at runtime.
 
-`McuUpdateManagerPanel.vue` is shared by both frontends. `McuFrontendMixin.ts`
+`McuManagerPanel.vue` is shared by both frontends. `McuFrontendMixin.ts`
 and `McuPanel.vue` adapt printer state, requests, notifications and panel layout.
 The protocol gate and server-bound flash confirmation stay in the shared panel.
 
 ## Mainsail
 
 `legacy/mainsail-v2.19.0.patch` registers the archived Machine panel and English/Czech messages.
-Apply it to Mainsail v2.19.0, then copy `McuUpdateManagerPanel.vue`,
+Apply it to Mainsail v2.19.0, then copy `McuManagerPanel.vue`,
 `McuFrontendMixin.ts`, `McuPanel.vue` and `mcu-helpers.ts` into
 `src/components/panels/Machine/`. Install dependencies and build normally.
 Review upstream changes before using a different version.
@@ -33,7 +33,7 @@ pnpm install --frozen-lockfile
 pnpm exec vitest run tests/unit/mcu-frontend.spec.ts
 pnpm exec vue-tsc --project tsconfig.app.json --noEmit
 pnpm build
-cd ../mcu-update-manager
+cd ../mcu-manager
 python3 scripts/frontend_bundle.py package ../fluidd-mcu-integration/dist --frontend fluidd --output /tmp/fluidd-mcu-beta.tar.gz
 ```
 
@@ -41,10 +41,10 @@ For a **fresh idle printer**, transfer the matching backend checkout and archive
 then run as the normal printer user (replace `HASH` with the printed SHA256):
 
 ```bash
-MCU_FRONTEND=fluidd MCU_UI_ARCHIVE=/tmp/fluidd-mcu-beta.tar.gz MCU_UI_SHA256=HASH bash ~/mcu-update-manager/install.sh
+MCU_FRONTEND=fluidd MCU_UI_ARCHIVE=/tmp/fluidd-mcu-beta.tar.gz MCU_UI_SHA256=HASH bash ~/mcu-manager/install.sh
 ```
 
-Open **Settings > MCU Update Manager**. Fluidd's native Firmware panel retains
+Open **Settings > MCU Manager**. Fluidd's native Firmware panel retains
 normal Aldis updates. Our basic view shows additional/legacy devices; Advanced
 shows all devices, profiles and the DFU/BOOTSEL/Katapult wizard. Requests use the
 authenticated connection to the currently selected printer, not a hardcoded host.
@@ -53,8 +53,8 @@ Only one selected frontend is modified. If both are installed, select explicitly
 idle checks, backups, rollback and a receipt for restoring owned UI files.
 
 ```bash
-bash ~/mcu-update-manager/uninstall.sh --frontend-dir ~/fluidd          # preview
-bash ~/mcu-update-manager/uninstall.sh --frontend-dir ~/fluidd --execute
+bash ~/mcu-manager/uninstall.sh --frontend-dir ~/fluidd          # preview
+bash ~/mcu-manager/uninstall.sh --frontend-dir ~/fluidd --execute
 ```
 
 The normal fresh installer downloads the matching v0.1.3 beta release bundle;

@@ -8,7 +8,7 @@ import { isRecord } from './mcu-helpers'
 const endpoints = ['protocol', 'status', 'operation', 'log', 'confirm', 'profile', 'profile.options', 'profile.save',
   'compare_firmware_ref', 'switch_firmware_ref', 'build', 'update_legacy', 'flash', 'verify',
   'cartographer_flash', 'cartographer_usb_to_can', 'cartographer_dfu_flash', 'dfu_flash', 'acknowledge_recovery'] as const
-type McuMethod = `machine.mcu-update-manager.${typeof endpoints[number]}`
+type McuMethod = `machine.mcu-manager.${typeof endpoints[number]}`
 type McuMethods = { [K in McuMethod]: { params: Record<string, unknown>; result: unknown } }
 declare global { namespace Moonraker { interface Methods extends McuMethods {} } }
 
@@ -33,7 +33,7 @@ export default class McuFrontendMixin extends Mixins(StateMixin) {
 
   async mcuFetch(path: string, init?: RequestInit): Promise<Response> {
     const url = new URL(path, 'http://mcu.invalid')
-    const prefix = '/machine/mcu-update-manager/'
+    const prefix = '/machine/mcu-manager/'
     const endpoint = url.pathname.slice(prefix.length).replace(/\//g, '.')
     if (!url.pathname.startsWith(prefix) || !endpoints.some(value => value === endpoint)) throw new Error('Unsupported MCU endpoint')
     const params: Record<string, unknown> = Object.fromEntries(url.searchParams)
@@ -44,7 +44,7 @@ export default class McuFrontendMixin extends Mixins(StateMixin) {
     }
     try {
       // Use Fluidd's already authenticated, currently selected printer connection.
-      const result = await Vue.$socket.emit(`machine.mcu-update-manager.${endpoint}` as McuMethod, { params, suppressError: true })
+      const result = await Vue.$socket.emit(`machine.mcu-manager.${endpoint}` as McuMethod, { params, suppressError: true })
       return new Response(JSON.stringify({ result }), { status: 200 })
     } catch (error) {
       const code = isRecord(error) ? Number(error.code) : 0

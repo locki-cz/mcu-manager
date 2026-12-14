@@ -59,7 +59,7 @@ export default class HostVersions extends Vue {
     this.comparing = true
     this.error = ''
     try {
-      const result = await connection.json<{ comparison?: unknown; message?: string }>('/machine/mcu-update-manager/compare_firmware_ref', {
+      const result = await connection.json<{ comparison?: unknown; message?: string }>('/machine/mcu-manager/compare_firmware_ref', {
         method: 'POST', body: JSON.stringify({ firmware_ref: ref, protocol_version: 2 }),
       })
       if (id !== this.requestId || this.selected?.value !== ref) return

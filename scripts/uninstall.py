@@ -20,9 +20,9 @@ def remove_integration(text, includes):
         if not section:
             return
         header = section[0].strip().lower()
-        if header == "[update_manager mcu-update-manager]":
+        if header == "[update_manager mcu-manager]":
             body = "".join(section)
-            if not re.search(r"^origin:\s*https://github\.com/locki-cz/mcu-update-manager\.git\s*$", body, re.M):
+            if not re.search(r"^origin:\s*https://github\.com/locki-cz/mcu-manager\.git\s*$", body, re.M):
                 raise ValueError("Update Manager registration is not owned by this project.")
         else:
             result.extend(section)
@@ -47,25 +47,25 @@ def main():
     repo = Path(__file__).resolve().parents[1]
     home = Path.home()
     sys.path.insert(0, str(repo))
-    from mcu_update_manager.ui_installation import prepare_ui_restore, restore_ui, write_files
-    receipt = home / 'printer_data/config/mcu-update-manager/ui-installation.json'
-    ui_plan = prepare_ui_restore(receipt, args.mainsail_dir, home / 'mcu-update-manager-backups') if receipt.exists() else None
+    from mcu_manager.ui_installation import prepare_ui_restore, restore_ui, write_files
+    receipt = home / 'printer_data/config/mcu-manager/ui-installation.json'
+    ui_plan = prepare_ui_restore(receipt, args.mainsail_dir, home / 'mcu-manager-backups') if receipt.exists() else None
     conf = home / "printer_data/config/moonraker.conf"
-    component = home / "moonraker/moonraker/components/mcu_update_manager.py"
-    worker_unit = Path('/etc/systemd/system/mcu-update-manager-worker.service')
+    component = home / "moonraker/moonraker/components/mcu_manager.py"
+    worker_unit = Path('/etc/systemd/system/mcu-manager-worker.service')
     worker_owned = False
     if worker_unit.exists():
         unit = worker_unit.read_text()
-        worker_owned = ('# Managed by mcu-update-manager' in unit
+        worker_owned = ('# Managed by mcu-manager' in unit
                         and f'WorkingDirectory={repo}\n' in unit
-                        and f'ExecStart={home}/moonraker-env/bin/python -m mcu_update_manager.worker --journal {repo}/cache/operation.json\n' in unit)
+                        and f'ExecStart={home}/moonraker-env/bin/python -m mcu_manager.worker --journal {repo}/cache/operation.json\n' in unit)
         if not worker_owned:
             raise ValueError('Worker service ownership does not match this checkout; manual review required.')
     includes = {
-        f"[include {home}/printer_data/config/mcu-update-manager/mcu-update-manager.cfg]",
-        "[include ~/printer_data/config/mcu-update-manager/mcu-update-manager.cfg]",
-        f"[include {repo}/mcu-update-manager.cfg]",
-        "[include ~/mcu-update-manager/mcu-update-manager.cfg]",
+        f"[include {home}/printer_data/config/mcu-manager/mcu-manager.cfg]",
+        "[include ~/printer_data/config/mcu-manager/mcu-manager.cfg]",
+        f"[include {repo}/mcu-manager.cfg]",
+        "[include ~/mcu-manager/mcu-manager.cfg]",
     }
     original = conf.read_text()
     updated = remove_integration(original, includes)
@@ -87,7 +87,7 @@ def main():
         raise ValueError("Moonraker configuration changed during checks; retry after reviewing it.")
     if component.is_symlink() and component.resolve() != repo / "moonraker_component_entry.py":
         raise ValueError("Component ownership changed during checks.")
-    backup = home / "mcu-update-manager-backups" / ("uninstall-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
+    backup = home / "mcu-manager-backups" / ("uninstall-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
     backup.mkdir(parents=True, exist_ok=False)
     shutil.copy2(conf, backup / "moonraker.conf")
     if ui_plan is not None:
@@ -98,13 +98,13 @@ def main():
     ui_changed = False
     restore_standalone = None
     if worker_owned:
-        shutil.copy2(worker_unit, backup / 'mcu-update-manager-worker.service')
+        shutil.copy2(worker_unit, backup / 'mcu-manager-worker.service')
         if services.exists():
             shutil.copy2(services, backup / 'moonraker.asvc')
-        was_enabled = subprocess.run(['systemctl', 'is-enabled', 'mcu-update-manager-worker.service'], capture_output=True, text=True, check=False).stdout.strip() == 'enabled'
-        was_active = subprocess.run(['systemctl', 'is-active', 'mcu-update-manager-worker.service'], capture_output=True, text=True, check=False).stdout.strip() == 'active'
+        was_enabled = subprocess.run(['systemctl', 'is-enabled', 'mcu-manager-worker.service'], capture_output=True, text=True, check=False).stdout.strip() == 'enabled'
+        was_active = subprocess.run(['systemctl', 'is-active', 'mcu-manager-worker.service'], capture_output=True, text=True, check=False).stdout.strip() == 'active'
     try:
-        standalone_receipt = home / 'printer_data/config/mcu-update-manager/standalone-installation.json'
+        standalone_receipt = home / 'printer_data/config/mcu-manager/standalone-installation.json'
         if standalone_receipt.exists():
             restore_standalone = runpy.run_path(str(repo / 'scripts/install-panel.py'))['remove_panel'](backup / 'standalone')
         if ui_plan is not None:
@@ -114,11 +114,11 @@ def main():
             if worker_unit.read_text() != unit:
                 raise ValueError('Worker service changed during uninstall checks.')
             worker_changed = True
-            subprocess.run(['sudo', 'systemctl', 'disable', '--now', 'mcu-update-manager-worker.service'], check=True)
+            subprocess.run(['sudo', 'systemctl', 'disable', '--now', 'mcu-manager-worker.service'], check=True)
             subprocess.run(['sudo', 'rm', '-f', str(worker_unit)], check=True)
             subprocess.run(['sudo', 'systemctl', 'daemon-reload'], check=True)
             if services.exists():
-                services.write_text('\n'.join(line for line in services.read_text().splitlines() if line.strip() not in {'mcu-update-manager-worker', 'mcu-update-manager'}) + '\n')
+                services.write_text('\n'.join(line for line in services.read_text().splitlines() if line.strip() not in {'mcu-manager-worker', 'mcu-manager'}) + '\n')
         conf.write_text(updated)
         if owned:
             component.unlink()
@@ -147,8 +147,8 @@ def main():
         if worker_changed:
             recover(lambda: subprocess.run(['sudo', 'install', '-m', '644', '/dev/stdin', str(worker_unit)], input=unit.encode(), check=True))
             recover(lambda: subprocess.run(['sudo', 'systemctl', 'daemon-reload'], check=True))
-            recover(lambda: subprocess.run(['sudo', 'systemctl', 'enable' if was_enabled else 'disable', 'mcu-update-manager-worker.service'], check=True))
-            recover(lambda: subprocess.run(['sudo', 'systemctl', 'start' if was_active else 'stop', 'mcu-update-manager-worker.service'], check=True))
+            recover(lambda: subprocess.run(['sudo', 'systemctl', 'enable' if was_enabled else 'disable', 'mcu-manager-worker.service'], check=True))
+            recover(lambda: subprocess.run(['sudo', 'systemctl', 'start' if was_active else 'stop', 'mcu-manager-worker.service'], check=True))
         recover(lambda: subprocess.run(['sudo', 'systemctl', 'restart', 'moonraker'], check=True))
         raise RuntimeError(f'Uninstall failed; rollback attempted. Backup: {backup}. Recovery errors: {recovery_errors}') from exc
     print("MCU Manager backend integration removed. No firmware or dependencies were changed.")

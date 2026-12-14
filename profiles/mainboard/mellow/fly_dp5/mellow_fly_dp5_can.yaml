@@ -40,7 +40,7 @@ initial_flash:
   physical_steps:
     - Confirm the board revision and processor, then connect the board to the host via USB.
     - Hold BOOT, press and release RESET, then release BOOT.
-    - Scan for the bootloader device in MCU Update Manager.
+    - Scan for the bootloader device in MCU Manager.
   command: "make flash FLASH_DEVICE=0483:df11"
 update:
   method: can_katapult

@@ -56,7 +56,7 @@ The default Machine panel shows each configured MCU, its hardware profile and
 update status. Update All is enabled only when eligible updates are available.
 Opening Machine loads configured devices; use Scan to discover new hardware.
 
-![Basic mcu-update-manager panel](mcu-update-manager.png)
+![Basic mcu-manager panel](mcu-manager.png)
 
 ## Advanced view
 
@@ -64,7 +64,7 @@ Advanced mode exposes board confirmations, connection identities, firmware
 selection, Add device and custom hardware profiles. A confirmed profile is a
 user-reviewed hardware choice, not automatic identification by DFU.
 
-![Advanced mcu-update-manager panel](advanced-panel.png)
+![Advanced mcu-manager panel](advanced-panel.png)
 
 ## Add device and initial flashing
 

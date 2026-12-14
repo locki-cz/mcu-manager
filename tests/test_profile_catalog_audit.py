@@ -4,12 +4,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from mcu_update_manager.custom_profiles import profile_fields, save_custom_profile
-from mcu_update_manager.dfu_flash import generate_katapult_dot_config, profile_catalog, profile_settings
-from mcu_update_manager.hardware_options import processor_options
-from mcu_update_manager.prepare_build import generate_klipper_dot_config
-from mcu_update_manager.profiles import automatic_build_ready, load_profiles, load_simple_yaml
-from mcu_update_manager.status import device_actions
+from mcu_manager.custom_profiles import profile_fields, save_custom_profile
+from mcu_manager.dfu_flash import generate_katapult_dot_config, profile_catalog, profile_settings
+from mcu_manager.hardware_options import processor_options
+from mcu_manager.prepare_build import generate_klipper_dot_config
+from mcu_manager.profiles import automatic_build_ready, load_profiles, load_simple_yaml
+from mcu_manager.status import device_actions
 from tools.apply_reviewed_profiles import records, ALIASES
 
 

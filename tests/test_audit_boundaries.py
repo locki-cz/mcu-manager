@@ -4,28 +4,28 @@ from unittest.mock import patch
 
 import pytest
 
-from mcu_update_manager.devices import load_devices, dump_devices_yaml, validate_devices
-from mcu_update_manager.path_safety import device_directory, vendor_firmware_path
-from mcu_update_manager.status import latest_operation_for_device, reconcile_last_operation
-from mcu_update_manager.verify_device import runtime_checks
-from mcu_update_manager.moonraker_component import operation_result_status
-from mcu_update_manager.prepare_build import generate_klipper_dot_config
-from mcu_update_manager.firmware_source import redact_remote_url
-from mcu_update_manager.flash_firmware import service_was_active
-from mcu_update_manager.flash_firmware import split_command
-from mcu_update_manager.flash_firmware import flash_firmware
-from mcu_update_manager.flash_plan import flash_commands
-from mcu_update_manager.manifest_safety import validate_manifest
-from mcu_update_manager.installer import install_katapult
+from mcu_manager.devices import load_devices, dump_devices_yaml, validate_devices
+from mcu_manager.path_safety import device_directory, vendor_firmware_path
+from mcu_manager.status import latest_operation_for_device, reconcile_last_operation
+from mcu_manager.verify_device import runtime_checks
+from mcu_manager.moonraker_component import operation_result_status
+from mcu_manager.prepare_build import generate_klipper_dot_config
+from mcu_manager.firmware_source import redact_remote_url
+from mcu_manager.flash_firmware import service_was_active
+from mcu_manager.flash_firmware import split_command
+from mcu_manager.flash_firmware import flash_firmware
+from mcu_manager.flash_plan import flash_commands
+from mcu_manager.manifest_safety import validate_manifest
+from mcu_manager.installer import install_katapult
 import hashlib
 import ast
-from mcu_update_manager.moonraker_component import MCUUpdateManagerComponent
+from mcu_manager.moonraker_component import MCUManagerComponent
 from types import SimpleNamespace
 import asyncio
-from mcu_update_manager.confirmed_plans import ConfirmedPlans
-from mcu_update_manager.instance_safety import verify_instance
+from mcu_manager.confirmed_plans import ConfirmedPlans
+from mcu_manager.instance_safety import verify_instance
 from concurrent.futures import ThreadPoolExecutor
-from mcu_update_manager.devices import confirm_device
+from mcu_manager.devices import confirm_device
 
 
 @pytest.mark.parametrize("value", ["../escape", "..", ".", "/etc", "C:\\escape", "*", "a/b", ""])
@@ -46,7 +46,7 @@ def test_log_outside_device_workspace_is_never_read(tmp_path):
     secret = tmp_path / "secret"
     secret.write_text("PRIVATE")
     (directory / "flash-result.json").write_text(json.dumps({"status": "ok", "log": str(secret)}))
-    with patch("mcu_update_manager.status.read_log_tail") as read:
+    with patch("mcu_manager.status.read_log_tail") as read:
         result = latest_operation_for_device(device_id="mcu", build_root=str(tmp_path))
     read.assert_not_called()
     assert result["log"] is None
@@ -98,18 +98,18 @@ def test_credentials_and_query_parameters_are_redacted():
 
 @pytest.mark.parametrize('code,text,expected', [(0, 'active', True), (3, 'inactive', False)])
 def test_service_state_is_recorded(code, text, expected):
-    with patch('mcu_update_manager.flash_firmware.subprocess.run', return_value=SimpleNamespace(returncode=code, stdout=text)):
+    with patch('mcu_manager.flash_firmware.subprocess.run', return_value=SimpleNamespace(returncode=code, stdout=text)):
         assert service_was_active() is expected
 
 
 def test_unknown_service_state_blocks_before_flash():
-    with patch('mcu_update_manager.flash_firmware.subprocess.run', return_value=SimpleNamespace(returncode=3, stdout='activating')):
+    with patch('mcu_manager.flash_firmware.subprocess.run', return_value=SimpleNamespace(returncode=3, stdout='activating')):
         with pytest.raises(RuntimeError):
             service_was_active()
 
 
 def test_protocol_mismatch_never_calls_mutation():
-    component = MCUUpdateManagerComponent.__new__(MCUUpdateManagerComponent)
+    component = MCUManagerComponent.__new__(MCUManagerComponent)
     component.server = SimpleNamespace(error=RuntimeError)
     called = []
     async def mutate(request):
@@ -156,9 +156,9 @@ def test_flash_approval_is_single_use_and_bound_to_target_and_artifact():
 
 def test_expired_flash_approval_requires_review_again():
     plans = ConfirmedPlans()
-    with patch('mcu_update_manager.confirmed_plans.time.monotonic', return_value=0):
+    with patch('mcu_manager.confirmed_plans.time.monotonic', return_value=0):
         token = plans.issue({'device': 'mcu'})
-    with patch('mcu_update_manager.confirmed_plans.time.monotonic', return_value=121):
+    with patch('mcu_manager.confirmed_plans.time.monotonic', return_value=121):
         with pytest.raises(ValueError):
             plans.consume(token, {'device': 'mcu'})
 
@@ -169,19 +169,19 @@ def test_service_and_running_source_must_belong_to_same_printer(tmp_path):
     info = {'klipper_path': str(source), 'config_file': str(config), 'process_id': 123, 'software_version': 'v1.0.0'}
     def run(command, **kwargs):
         return SimpleNamespace(returncode=0, stdout='123\n' if command[0] == 'systemctl' else 'a' * 40 + '\n')
-    with patch('mcu_update_manager.instance_safety.moonraker_info', return_value=info), \
-         patch('mcu_update_manager.instance_safety.subprocess.run', side_effect=run):
+    with patch('mcu_manager.instance_safety.moonraker_info', return_value=info), \
+         patch('mcu_manager.instance_safety.subprocess.run', side_effect=run):
         assert verify_instance('http://127.0.0.1:7125', config, [source])['commit'] == 'a' * 40
         with pytest.raises(ValueError, match='configuration'):
             verify_instance('http://127.0.0.1:7125', tmp_path / 'another.cfg', [source])
-    with patch('mcu_update_manager.instance_safety.moonraker_info', return_value=info), \
-         patch('mcu_update_manager.instance_safety.subprocess.run', return_value=SimpleNamespace(returncode=0, stdout='456')):
+    with patch('mcu_manager.instance_safety.moonraker_info', return_value=info), \
+         patch('mcu_manager.instance_safety.subprocess.run', return_value=SimpleNamespace(returncode=0, stdout='456')):
         with pytest.raises(ValueError, match='process'):
             verify_instance('http://127.0.0.1:7125', config, [source])
 
 
 def test_flash_plan_fingerprint_covers_image_and_rejects_external_files(tmp_path):
-    component = MCUUpdateManagerComponent.__new__(MCUUpdateManagerComponent)
+    component = MCUManagerComponent.__new__(MCUManagerComponent)
     component.repo_path = tmp_path
     component.devices_path = 'devices.yaml'
     component.build_root = 'builds'
@@ -204,8 +204,8 @@ def test_flash_plan_fingerprint_covers_image_and_rejects_external_files(tmp_path
     data = {'artifact': {'path': str(binary), 'elf_path': str(elf)}, 'firmware_source': {'path': component.klipper_path}}
     manifest.write_text(json.dumps(data))
     command = ['python', '-m', 'cli', 'flash-firmware', '--artifact-manifest', str(manifest)]
-    with patch('mcu_update_manager.instance_safety.verify_instance', return_value={'commit': 'a' * 40}), \
-         patch('mcu_update_manager.moonraker_component.subprocess.run', return_value=SimpleNamespace(returncode=0, stdout='a' * 40)):
+    with patch('mcu_manager.instance_safety.verify_instance', return_value={'commit': 'a' * 40}), \
+         patch('mcu_manager.moonraker_component.subprocess.run', return_value=SimpleNamespace(returncode=0, stdout='a' * 40)):
         first = component._flash_plan_snapshot('flash', 'mcu', command)
         binary.write_bytes(b'changed')
         second = component._flash_plan_snapshot('flash', 'mcu', command)
@@ -228,7 +228,7 @@ def test_flasher_arguments_keep_paths_with_spaces_and_metacharacters_literal():
 def test_executing_cli_rejects_external_manifest_before_plan_or_output_writes(tmp_path):
     outside = tmp_path / 'outside.json'
     outside.write_text('{}')
-    with patch('mcu_update_manager.flash_firmware.create_flash_plan') as plan:
+    with patch('mcu_manager.flash_firmware.create_flash_plan') as plan:
         with pytest.raises(ValueError):
             flash_firmware('mcu', 'devices.yaml', 'discovery.json', [], None, artifact_manifest=outside,
                            execute=True, build_root=tmp_path / 'builds', artifact_root=tmp_path / 'artifacts')
@@ -259,14 +259,14 @@ def test_cli_manifest_requires_contained_matching_binary_and_elf(tmp_path):
 def test_existing_empty_katapult_path_is_not_considered_installed(tmp_path):
     target = tmp_path / 'katapult'
     target.mkdir()
-    with patch('mcu_update_manager.installer.subprocess.run') as run:
+    with patch('mcu_manager.installer.subprocess.run') as run:
         assert install_katapult(str(target))['status'] == 'blocked'
     run.assert_not_called()
     assert target.is_dir()
 
 
 def test_python39_syntax_and_deferred_union_annotations():
-    root = Path(__file__).parents[1] / 'mcu_update_manager'
+    root = Path(__file__).parents[1] / 'mcu_manager'
     for path in root.glob('*.py'):
         tree = ast.parse(path.read_text(encoding='utf-8'), filename=str(path), feature_version=(3, 9))
         deferred = any(isinstance(node, ast.ImportFrom) and node.module == '__future__'

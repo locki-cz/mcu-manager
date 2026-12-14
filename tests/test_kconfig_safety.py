@@ -1,7 +1,7 @@
 import unittest
-from mcu_update_manager.kconfig_validation import parse_config, require_assignments
-from mcu_update_manager.prepare_build import generate_klipper_dot_config
-from mcu_update_manager.dfu_flash import generate_katapult_dot_config
+from mcu_manager.kconfig_validation import parse_config, require_assignments
+from mcu_manager.prepare_build import generate_klipper_dot_config
+from mcu_manager.dfu_flash import generate_katapult_dot_config
 
 
 class KconfigSafetyTests(unittest.TestCase):

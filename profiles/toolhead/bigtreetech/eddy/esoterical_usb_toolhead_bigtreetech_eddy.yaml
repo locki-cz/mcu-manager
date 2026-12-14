@@ -32,7 +32,7 @@
     "boot_vid_pid": "2e8a:0003",
     "physical_steps": [
       "Hold BOOT while connecting the USB cable to the host, then release BOOT.",
-      "Scan for the BOOTSEL device in MCU Update Manager."
+      "Scan for the BOOTSEL device in MCU Manager."
     ],
     "method": "rp2040_bootsel_make_flash",
     "after_katapult_steps": [

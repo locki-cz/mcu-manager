@@ -6,14 +6,14 @@ from types import SimpleNamespace
 import threading
 from unittest.mock import AsyncMock, Mock, patch
 
-from mcu_update_manager.moonraker_component import MCUUpdateManagerComponent
+from mcu_manager.moonraker_component import MCUManagerComponent
 
 
 class LegacyUpdateTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.directory = TemporaryDirectory()
         self.root = Path(self.directory.name)
-        self.component = MCUUpdateManagerComponent.__new__(MCUUpdateManagerComponent)
+        self.component = MCUManagerComponent.__new__(MCUManagerComponent)
         self.component.repo_path = self.root
         self.component.cache_path = self.root / "operation.json"
         self.component.devices_path = "devices.yaml"
@@ -38,7 +38,7 @@ class LegacyUpdateTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_failed_build_never_flashes(self):
         self.component._run_json = AsyncMock(return_value={"build": {"status": "failed"}})
-        with patch("mcu_update_manager.moonraker_component.write_operation"):
+        with patch("mcu_manager.moonraker_component.write_operation"):
             result = await self.component._run_legacy_update(self.operation, ["build"])
         self.assertEqual(result["build"]["status"], "failed")
         self.assertEqual(self.component._run_json.await_count, 1)
@@ -48,8 +48,8 @@ class LegacyUpdateTest(unittest.IsolatedAsyncioTestCase):
                  "firmware_source": {"current_version": "v1", "path": str(self.root)}}
         self.component._run_json = AsyncMock(return_value=build)
         self.component._validate_legacy_device = AsyncMock(side_effect=[self.target, {**self.target, "identity": "changed"}])
-        with patch("mcu_update_manager.moonraker_component.write_operation"), patch(
-            "mcu_update_manager.moonraker_component.urlopen", return_value=BytesIO(b'{"result":{"software_version":"v1"}}')
+        with patch("mcu_manager.moonraker_component.write_operation"), patch(
+            "mcu_manager.moonraker_component.urlopen", return_value=BytesIO(b'{"result":{"software_version":"v1"}}')
         ):
             with self.assertRaisesRegex(RuntimeError, "changed during the build"):
                 await self.component._run_legacy_update(self.operation, ["build"])
@@ -59,8 +59,8 @@ class LegacyUpdateTest(unittest.IsolatedAsyncioTestCase):
         build = {"build": {"status": "ok", "artifact_manifest": str(self.manifest)},
                  "firmware_source": {"current_version": "v1", "path": str(self.root)}}
         self.component._run_json = AsyncMock(side_effect=[build, {"flash": {"status": "ok"}}])
-        with patch("mcu_update_manager.moonraker_component.write_operation"), patch(
-            "mcu_update_manager.moonraker_component.urlopen", return_value=BytesIO(b'{"result":{"software_version":"v1"}}')
+        with patch("mcu_manager.moonraker_component.write_operation"), patch(
+            "mcu_manager.moonraker_component.urlopen", return_value=BytesIO(b'{"result":{"software_version":"v1"}}')
         ):
             result = await self.component._run_legacy_update(self.operation, ["build"])
         self.assertEqual(result["flash"]["status"], "ok")
@@ -72,8 +72,8 @@ class LegacyUpdateTest(unittest.IsolatedAsyncioTestCase):
         build = {"build": {"status": "ok", "artifact_manifest": str(self.manifest)},
                  "firmware_source": {"current_version": "v2"}}
         self.component._run_json = AsyncMock(return_value=build)
-        with patch("mcu_update_manager.moonraker_component.write_operation"), patch(
-            "mcu_update_manager.moonraker_component.urlopen", return_value=BytesIO(b'{"result":{"software_version":"v1"}}')
+        with patch("mcu_manager.moonraker_component.write_operation"), patch(
+            "mcu_manager.moonraker_component.urlopen", return_value=BytesIO(b'{"result":{"software_version":"v1"}}')
         ):
             with self.assertRaisesRegex(RuntimeError, "does not match the running host"):
                 await self.component._run_legacy_update(self.operation, ["build"])
@@ -90,8 +90,8 @@ class LegacyUpdateTest(unittest.IsolatedAsyncioTestCase):
             request_threads.append(threading.get_ident())
             return BytesIO(b'{"result":{"software_version":"v1"}}')
 
-        with patch("mcu_update_manager.moonraker_component.write_operation"), patch(
-            "mcu_update_manager.moonraker_component.urlopen", side_effect=response
+        with patch("mcu_manager.moonraker_component.write_operation"), patch(
+            "mcu_manager.moonraker_component.urlopen", side_effect=response
         ):
             with self.assertRaisesRegex(RuntimeError, "does not match the running host"):
                 await self.component._run_legacy_update(self.operation, ["build"])
@@ -104,8 +104,8 @@ class LegacyUpdateTest(unittest.IsolatedAsyncioTestCase):
         build = {"build": {"status": "ok", "artifact_manifest": str(self.manifest)},
                  "firmware_source": {"current_version": "v1", "path": str(self.root)}}
         self.component._run_json = AsyncMock(return_value=build)
-        with patch("mcu_update_manager.moonraker_component.write_operation"), patch(
-            "mcu_update_manager.moonraker_component.urlopen", return_value=BytesIO(b'{"result":{"software_version":"v1"}}')
+        with patch("mcu_manager.moonraker_component.write_operation"), patch(
+            "mcu_manager.moonraker_component.urlopen", return_value=BytesIO(b'{"result":{"software_version":"v1"}}')
         ):
             with self.assertRaisesRegex(RuntimeError, "does not provide embedded MCU configuration"):
                 await self.component._run_legacy_update(self.operation, ["build"])
@@ -123,12 +123,12 @@ class LegacyUpdateTest(unittest.IsolatedAsyncioTestCase):
                                                        "communication": "canbus", "bootloader_offset": "8KiB"},
                                   match={"transports": ["can"], "chips": ["stm32g0b1xx"]},
                                   flash={"method": "can_katapult"})
-        with patch("mcu_update_manager.moonraker_component.load_devices", return_value=saved), patch(
-            "mcu_update_manager.moonraker_component.load_profiles", return_value=[]
-        ), patch("mcu_update_manager.moonraker_component.get_profile", return_value=profile), patch(
-            "mcu_update_manager.moonraker_component.first_available_source", return_value={"path": str(self.root)}
-        ), patch("mcu_update_manager.moonraker_component.subprocess.run", return_value=SimpleNamespace(
+        with patch("mcu_manager.moonraker_component.load_devices", return_value=saved), patch(
+            "mcu_manager.moonraker_component.load_profiles", return_value=[]
+        ), patch("mcu_manager.moonraker_component.get_profile", return_value=profile), patch(
+            "mcu_manager.moonraker_component.first_available_source", return_value={"path": str(self.root)}
+        ), patch("mcu_manager.moonraker_component.subprocess.run", return_value=SimpleNamespace(
             returncode=0, stdout="can state ERROR-ACTIVE bitrate 500000"
         )):
             with self.assertRaisesRegex(RuntimeError, "CAN bitrate"):
-                await MCUUpdateManagerComponent._validate_legacy_device(self.component, "ebb")
+                await MCUManagerComponent._validate_legacy_device(self.component, "ebb")

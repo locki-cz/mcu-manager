@@ -11,10 +11,10 @@ unreleased development branch as a new release.
 Run on an **idle printer** as its normal user, not root:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/locki-cz/mcu-update-manager/main/install.sh | bash -s -- --replace-embedded
+curl -fsSL https://raw.githubusercontent.com/locki-cz/mcu-manager/main/install.sh | bash -s -- --replace-embedded
 ```
 
-The installer uses a clean official Git checkout at `~/mcu-update-manager`.
+The installer uses a clean official Git checkout at `~/mcu-manager`.
 It refuses local tracked changes, detached branches, non-Git manual directories,
 printing/paused printers and active firmware operations. It never resets an
 existing branch, deletes user profiles, flashes firmware or restarts Klipper.
@@ -28,7 +28,7 @@ migrated. Install the missing official dependencies before retrying.
 For a tagged version on a fresh checkout:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/locki-cz/mcu-update-manager/main/install.sh | bash -s -- --version v0.2.0-beta --replace-embedded
+curl -fsSL https://raw.githubusercontent.com/locki-cz/mcu-manager/main/install.sh | bash -s -- --version v0.2.0-beta --replace-embedded
 ```
 
 For an existing checkout, `--version` requires that the checked-out commit already
@@ -36,17 +36,17 @@ matches that tag. It does not reset local branches to force a downgrade.
 
 ## Navigation
 
-After Ctrl+F5, open **MCU Update Manager** in the Mainsail sidebar. It opens a new tab.
+After Ctrl+F5, open **MCU Manager** in the Mainsail sidebar. It opens a new tab.
 The installer merges its entry into `printer_data/config/.theme/navi.json`
 without removing Wobblescope, Phase Correction or other entries.
 
-The address is `/server/mcu-update-manager/` on the frontend's existing host and
+The address is `/server/mcu-manager/` on the frontend's existing host and
 port. This avoids Mainsail's PWA page-navigation fallback. The installer configures
 enabled standard nginx sites named `mainsail` and `fluidd`. For a custom, reviewed
 single-server site:
 
 ```bash
-bash ~/mcu-update-manager/install.sh --nginx-site /etc/nginx/sites-available/mainsail --replace-embedded
+bash ~/mcu-manager/install.sh --nginx-site /etc/nginx/sites-available/mainsail --replace-embedded
 ```
 
 Stock Fluidd does not expose Mainsail's custom navigation hook. Open the same
@@ -66,7 +66,7 @@ explicitly supported legacy-build manifest, including every recorded file hash,
 before touching it. It then backs up the whole old frontend
 and restores the same checksum-pinned official Mainsail 2.19.0 / Fluidd 1.38.1
 files. This removes our compiled Machine/Settings panel while preserving
-`config.json`. Backups go to `~/mcu-update-manager-backups/standalone-*/`.
+`config.json`. Backups go to `~/mcu-manager-backups/standalone-*/`.
 
 If no receipt or exact supported legacy build matches, another extension changed compiled UI files, the
 frontend version differs or the nginx layout is ambiguous, migration stops for
@@ -86,15 +86,15 @@ overwritten. Backend activation has its own backup/rollback before GUI migration
 The installer automatically adds **one** project registration:
 
 ```ini
-[update_manager mcu-update-manager]
+[update_manager mcu-manager]
 type: git_repo
 channel: dev
-path: ~/mcu-update-manager
-origin: https://github.com/locki-cz/mcu-update-manager.git
+path: ~/mcu-manager
+origin: https://github.com/locki-cz/mcu-manager.git
 primary_branch: main
 managed_services:
   moonraker
-  mcu-update-manager
+  mcu-manager
 ```
 
 The project service name is a systemd alias for the owned worker. The worker
@@ -104,7 +104,7 @@ manages only its own service and the allowed project name, not unsupported
 arbitrary service names. Re-run the installer once when upgrading from Beta.0
 to create the alias and replace its invalid comma-separated list.
 
-After the one-time setup, update **mcu-update-manager** in the standard Update
+After the one-time setup, update **mcu-manager** in the standard Update
 Manager. The same Git revision contains backend code, profiles and prebuilt
 public GUI files in `ui/`. There is no separate GUI updater, no printer-side
 compilation and no replacement of Mainsail/Fluidd on subsequent updates.
@@ -119,7 +119,7 @@ For frontend development see [the build instructions](../web/README.md).
 ## Uninstall
 
 ```bash
-cd ~/mcu-update-manager
+cd ~/mcu-manager
 bash uninstall.sh
 # Review the preview first:
 bash uninstall.sh --execute
@@ -133,10 +133,10 @@ artifacts, backups and the checkout. It does not reinstall the old Machine panel
 ## Checks
 
 ```bash
-systemctl is-active moonraker aldis mcu-update-manager-worker mcu-update-manager-web
+systemctl is-active moonraker aldis mcu-manager-worker mcu-manager-web
 curl -fsS http://127.0.0.1:7143/ >/dev/null
-curl -fsS 'http://127.0.0.1:7125/machine/mcu-update-manager/protocol'
-curl -fsS 'http://127.0.0.1:7125/machine/mcu-update-manager/status?configured_only=true'
+curl -fsS 'http://127.0.0.1:7125/machine/mcu-manager/protocol'
+curl -fsS 'http://127.0.0.1:7125/machine/mcu-manager/status?configured_only=true'
 ```
 
 A missing component/worker, unsupported configuration or dependency is a reason

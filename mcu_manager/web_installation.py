@@ -10,11 +10,11 @@ import zipfile
 
 from .path_safety import contained_path
 
-URL = '/server/mcu-update-manager/'
-ORIGIN = 'https://github.com/locki-cz/mcu-update-manager.git'
-SNIPPET = '/etc/nginx/snippets/mcu-update-manager.conf'
-BEGIN = '# mcu-update-manager standalone begin'
-END = '# mcu-update-manager standalone end'
+URL = '/server/mcu-manager/'
+ORIGIN = 'https://github.com/locki-cz/mcu-manager.git'
+SNIPPET = '/etc/nginx/snippets/mcu-manager.conf'
+BEGIN = '# mcu-manager standalone begin'
+END = '# mcu-manager standalone end'
 # Material Design Icons mdiChip, matching the outline MCU symbol.
 ICON = 'M6,4H8V2H10V4H14V2H16V4H18A2,2 0 0,1 20,6V8H22V10H20V14H22V16H20V18A2,2 0 0,1 18,20H16V22H14V20H10V22H8V20H6A2,2 0 0,1 4,18V16H2V14H4V10H2V8H4V6A2,2 0 0,1 6,4M6,6V18H18V6H6M8,8H16V16H8V8Z'
 
@@ -25,7 +25,7 @@ def navigation(text, remove=False):
         raise ValueError('navi.json must contain a list of navigation objects.')
     result = [item for item in entries if item.get('href') != URL]
     if not remove:
-        result.append({'title': 'MCU Update Manager', 'href': URL, 'target': '_blank',
+        result.append({'title': 'MCU Manager', 'href': URL, 'target': '_blank',
                        'position': 94, 'icon': ICON})
     return json.dumps(result, indent=2, ensure_ascii=False) + '\n'
 
@@ -39,17 +39,17 @@ def updater(text, repo):
     kept = []
     for section in sections:
         header = section.splitlines()[0].strip().lower() if section.splitlines() else ''
-        if header in {'[update_manager mcu-update-manager]', '[update_manager mcu_update_manager]'}:
+        if header in {'[update_manager mcu-manager]', '[update_manager mcu_manager]'}:
             if not re.search(r'^origin:\s*' + re.escape(ORIGIN) + r'\s*$', section, re.M):
                 raise ValueError('Existing project updater has an unknown origin.')
-        elif header == '[update_manager mcu-update-manager-web]':
-            if not re.search(r'^repo:\s*locki-cz/mcu-update-manager\s*$', section, re.M):
+        elif header == '[update_manager mcu-manager-web]':
+            if not re.search(r'^repo:\s*locki-cz/mcu-manager\s*$', section, re.M):
                 raise ValueError('Existing web updater is not owned by this project.')
         else:
             kept.append(section)
-    return ''.join(kept).rstrip() + ('\n\n[update_manager mcu-update-manager]\n'
+    return ''.join(kept).rstrip() + ('\n\n[update_manager mcu-manager]\n'
         'type: git_repo\nchannel: dev\npath: ' + repo + '\norigin: ' + ORIGIN + '\n'
-        'primary_branch: main\nmanaged_services:\n  moonraker\n  mcu-update-manager\n')
+        'primary_branch: main\nmanaged_services:\n  moonraker\n  mcu-manager\n')
 
 
 def unit_dependency(text, section, key, value):
@@ -80,7 +80,7 @@ def project_alias(path, worker):
     if not path.exists() and not path.is_symlink():
         return False
     if not path.is_symlink() or path.resolve() != Path(worker).resolve():
-        raise ValueError('mcu-update-manager.service is already owned by another installation.')
+        raise ValueError('mcu-manager.service is already owned by another installation.')
     return True
 
 
@@ -172,7 +172,7 @@ def nginx_site(text, remove=False, *, fluidd=False):
 def snippet(root):
     if not re.fullmatch(r'/[A-Za-z0-9_./-]+', str(root)):
         raise ValueError('Unsupported static root path.')
-    return (f'# Managed by mcu-update-manager standalone\n# Static root: {root}\n'
+    return (f'# Managed by mcu-manager standalone\n# Static root: {root}\n'
             f'location = {URL[:-1]} {{\n    absolute_redirect off;\n    return 301 {URL};\n}}\n'
             f'location ^~ {URL} {{\n    proxy_pass http://127.0.0.1:7143/;\n'
             '    proxy_set_header Host $host;\n    proxy_hide_header Cache-Control;\n'

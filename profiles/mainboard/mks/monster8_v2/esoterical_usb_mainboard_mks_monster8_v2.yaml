@@ -35,7 +35,7 @@
     "physical_steps": [
       "Disconnect heaters before flashing; some outputs may become active.",
       "Hold BOOT, press and release RESET, then release BOOT.",
-      "Scan for the bootloader device in MCU Update Manager."
+      "Scan for the bootloader device in MCU Manager."
     ],
     "method": "dfu_util",
     "dfu_vid_pid": "0483:df11",

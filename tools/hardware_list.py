@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from mcu_update_manager.dfu_flash import profile_catalog
+from mcu_manager.dfu_flash import profile_catalog
 
 catalog = profile_catalog([ROOT / "profiles"])
 choices = [item for item in catalog if not item.get("alias_of")]

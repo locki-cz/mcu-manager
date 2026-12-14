@@ -48,7 +48,7 @@ initial_flash:
   physical_steps:
     - Power off the printer and verify the USB power jumper and power connections using the linked board guide.
     - Connect the board to the host via USB. Hold BOOT, press and release RESET, then release BOOT.
-    - Scan for the bootloader device in MCU Update Manager.
+    - Scan for the bootloader device in MCU Manager.
   artifact: "~/katapult/out/katapult.bin"
   command: "dfu-util -a 0 -D ~/katapult/out/katapult.bin -s 0x08000000:leave"
 update:

@@ -32,8 +32,8 @@ def test_pinned_fluidd_preparation_is_idempotent_and_keeps_native_panel(tmp_path
         prepare.prepare_fluidd(tmp_path, REPO)
     assert before == (settings.read_text(), nav.read_text())
     assert settings.read_text().count('<firmware-settings v-if="supportsFirmware" />') == 1
-    assert settings.read_text().count('<mcu-update-manager-settings ') == 1
-    assert (target / 'McuUpdateManagerPanel.vue').read_bytes() == (REPO / 'frontend/McuUpdateManagerPanel.vue').read_bytes()
+    assert settings.read_text().count('<mcu-manager-settings ') == 1
+    assert (target / 'McuManagerPanel.vue').read_bytes() == (REPO / 'frontend/McuManagerPanel.vue').read_bytes()
     assert 'Vue.$socket.emit(' in (target / 'McuFrontendMixin.ts').read_text()
     assert not list(target.glob('*.spec.ts'))
 

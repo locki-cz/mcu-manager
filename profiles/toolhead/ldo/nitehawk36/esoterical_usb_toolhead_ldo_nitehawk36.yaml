@@ -35,7 +35,7 @@
     "physical_steps": [
       "Connect the toolhead through its breakout board to the host via USB.",
       "Hold BOOT, press and release RESET, then release BOOT.",
-      "Scan for the BOOTSEL device in MCU Update Manager."
+      "Scan for the BOOTSEL device in MCU Manager."
     ],
     "method": "rp2040_bootsel_make_flash",
     "after_katapult_steps": [

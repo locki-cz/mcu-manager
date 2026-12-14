@@ -40,7 +40,7 @@
     "physical_steps": [
       "Power the board with 24V as specified by FYSETC and connect USB-C to the host.",
       "Hold BOOTSEL, press RST for 0.5 seconds, release RST, wait 3 seconds, then release BOOTSEL.",
-      "Use Scan for devices in MCU Update Manager and select the RP2040 BOOTSEL device."
+      "Use Scan for devices in MCU Manager and select the RP2040 BOOTSEL device."
     ],
     "after_katapult_steps": [
       "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",

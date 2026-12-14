@@ -67,7 +67,7 @@ def build_firmware(
             },
         }
         build_log.write_text(
-            "# mcu-update-manager build log\n"
+            "# mcu-manager build log\n"
             + json.dumps({"device": device_id, "firmware_ref": firmware_ref}, indent=2, sort_keys=True)
             + f"\n\nPrepare build failed: {exc}\n",
             encoding="utf-8",
@@ -320,7 +320,7 @@ def reset_log(log_path: Path, result: dict[str, Any]) -> None:
         "profile": result.get("profile", {}).get("id"),
         "started_at": result.get("build", {}).get("started_at"),
     }
-    log_path.write_text("# mcu-update-manager build log\n" + json.dumps(header, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    log_path.write_text("# mcu-manager build log\n" + json.dumps(header, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def remove_stale_outputs(*paths: Path) -> None:
@@ -357,7 +357,7 @@ def create_artifact_manifest(result: dict[str, Any]) -> dict[str, Any]:
     firmware_source = result.get("firmware_source", {})
     return {
         "schema_version": 1,
-        "project": "mcu-update-manager",
+        "project": "mcu-manager",
         "device": {
             "id": device.get("id"),
             "mcu_section": device.get("mcu_section"),

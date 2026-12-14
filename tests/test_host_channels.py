@@ -5,8 +5,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from mcu_update_manager.firmware_source import FirmwareRepoOptions, inspect_firmware_repo, switch_firmware_ref
-from mcu_update_manager.host_channels import prepare_channel, switch_channel
+from mcu_manager.firmware_source import FirmwareRepoOptions, inspect_firmware_repo, switch_firmware_ref
+from mcu_manager.host_channels import prepare_channel, switch_channel
 
 
 def git(root, *args):
@@ -42,14 +42,14 @@ class HostChannelsTest(unittest.TestCase):
         self.directory.cleanup()
 
     def channels(self):
-        return patch('mcu_update_manager.host_channels.CHANNELS', {'kalico': (str(self.remote), 'main', 'Kalico')})
+        return patch('mcu_manager.host_channels.CHANNELS', {'kalico': (str(self.remote), 'main', 'Kalico')})
 
     def runtime(self, stack):
-        service = stack.enter_context(patch('mcu_update_manager.firmware_source.service_command'))
-        stack.enter_context(patch('mcu_update_manager.firmware_source.verify_host_preflight'))
-        stack.enter_context(patch('mcu_update_manager.firmware_source.verify_running_host', return_value={'state': 'ready'}))
-        stack.enter_context(patch('mcu_update_manager.firmware_source.moonraker_info', return_value={'config_file': str(self.config)}))
-        stack.enter_context(patch('mcu_update_manager.host_channels.install_requirements'))
+        service = stack.enter_context(patch('mcu_manager.firmware_source.service_command'))
+        stack.enter_context(patch('mcu_manager.firmware_source.verify_host_preflight'))
+        stack.enter_context(patch('mcu_manager.firmware_source.verify_running_host', return_value={'state': 'ready'}))
+        stack.enter_context(patch('mcu_manager.firmware_source.moonraker_info', return_value={'config_file': str(self.config)}))
+        stack.enter_context(patch('mcu_manager.host_channels.install_requirements'))
         return service
 
     def test_channel_preview_does_not_change_checkout_or_origin(self):
@@ -93,7 +93,7 @@ class HostChannelsTest(unittest.TestCase):
         self.assertEqual(result['status'], 'ok', result)
         self.assertEqual(git(self.repo, 'branch', '--show-current'), 'main')
         self.assertEqual(git(self.repo, 'rev-parse', '--abbrev-ref', '@{upstream}'), 'origin/main')
-        with patch('mcu_update_manager.host_channels.install_requirements'):
+        with patch('mcu_manager.host_channels.install_requirements'):
             updated = switch_firmware_ref(firmware_ref='latest', klipper_path=str(self.repo), kalico_path=None, execute=True)
         self.assertEqual(updated['status'], 'ok', updated)
         self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), self.new)
@@ -140,7 +140,7 @@ class HostChannelsTest(unittest.TestCase):
         with ExitStack() as stack:
             stack.enter_context(self.channels())
             service = self.runtime(stack)
-            stack.enter_context(patch('mcu_update_manager.host_channels.install_requirements', side_effect=ValueError('dependency failure')))
+            stack.enter_context(patch('mcu_manager.host_channels.install_requirements', side_effect=ValueError('dependency failure')))
             result = switch_channel(root=self.repo, active=self.active, firmware_ref='channel:kalico', execute=True,
                 restart_host=True, moonraker_url='http://localhost')
         self.assertEqual(result['status'], 'failed')
@@ -150,7 +150,7 @@ class HostChannelsTest(unittest.TestCase):
     def test_latest_dependency_failure_never_restarts_the_host(self):
         with ExitStack() as stack:
             service = self.runtime(stack)
-            stack.enter_context(patch('mcu_update_manager.host_channels.install_requirements', side_effect=ValueError('dependency failure')))
+            stack.enter_context(patch('mcu_manager.host_channels.install_requirements', side_effect=ValueError('dependency failure')))
             result = switch_firmware_ref(firmware_ref='latest', klipper_path=str(self.repo), kalico_path=None,
                 execute=True, restart_host=True, moonraker_url='http://localhost')
         self.assertEqual(result['status'], 'failed', result)

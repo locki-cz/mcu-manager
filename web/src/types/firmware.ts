@@ -9,7 +9,7 @@ export interface FirmwareVersionOption {
     value: string
 }
 
-export interface McuUpdateManagerArtifact {
+export interface McuManagerArtifact {
     exists?: boolean
     path?: string
     profile?: {
@@ -21,14 +21,14 @@ export interface McuUpdateManagerArtifact {
     status?: string
 }
 
-export interface McuUpdateManagerProfileMatch {
+export interface McuManagerProfileMatch {
     id: string
     name?: string
     reasons?: string[]
     score?: number
 }
 
-export interface McuUpdateManagerArtifactHistory {
+export interface McuManagerArtifactHistory {
     sha256?: string
     profile?: { id?: string; digest?: string }
     created_at?: string
@@ -39,7 +39,7 @@ export interface McuUpdateManagerArtifactHistory {
     ref?: string
 }
 
-export interface McuUpdateManagerOperation {
+export interface McuManagerOperation {
     action?: string
     completed_at?: string
     current_step?: string
@@ -59,7 +59,7 @@ export interface McuUpdateManagerOperation {
     }>
 }
 
-export interface McuUpdateManagerDevice {
+export interface McuManagerDevice {
     actions?: {
         can_build?: boolean
         can_flash?: boolean
@@ -77,8 +77,8 @@ export interface McuUpdateManagerDevice {
         cartographer_usb_to_can_flash_ready?: boolean
         requires_exact_profile?: boolean
     }
-    artifact?: McuUpdateManagerArtifact | null
-    artifact_history?: McuUpdateManagerArtifactHistory[]
+    artifact?: McuManagerArtifact | null
+    artifact_history?: McuManagerArtifactHistory[]
     canbus_uuid?: string
     can_interface?: string
     confirmation_status?: string
@@ -102,8 +102,8 @@ export interface McuUpdateManagerDevice {
     firmware_version?: string
     runtime_app?: string | null
     id: string
-    last_operation?: McuUpdateManagerOperation | null
-    likely_profiles?: McuUpdateManagerProfileMatch[]
+    last_operation?: McuManagerOperation | null
+    likely_profiles?: McuManagerProfileMatch[]
     mcu_section?: string
     name?: string
     serial?: string
@@ -174,8 +174,8 @@ export interface McuUpdateManagerDevice {
     }
 }
 
-export interface McuUpdateManagerStatus {
-    devices?: McuUpdateManagerDevice[]
+export interface McuManagerStatus {
+    devices?: McuManagerDevice[]
     firmware_source?: {
         ref?: string
         repositories?: {
@@ -280,7 +280,7 @@ export interface CustomProcessorOptions {
     bridge_can: string[]
 }
 
-export interface McuUpdateManagerCachedJob {
+export interface McuManagerCachedJob {
     bulk_log?: string
     phase?: string
     action?: string
@@ -293,8 +293,8 @@ export interface McuUpdateManagerCachedJob {
     status?: string
 }
 
-export interface McuUpdateManagerOperationStatus {
-    job?: McuUpdateManagerCachedJob | null
-    operation?: McuUpdateManagerOperation | null
+export interface McuManagerOperationStatus {
+    job?: McuManagerCachedJob | null
+    operation?: McuManagerOperation | null
     status?: string
 }

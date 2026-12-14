@@ -216,7 +216,7 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .source-link { display: block; overflow-wrap: anywhere; margin-bottom: 14px; font-size: 12px; line-height: 1.5; }
 .source-link .v-icon { margin-left: 4px; }
 .connection-snippet, .log-output { padding: 14px; background: rgba(127, 127, 127, .08); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.7; max-height: 65vh; overflow: auto; }
-.mcu-update-manager-profile-setting { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 12px; padding: 6px 0; overflow-wrap: anywhere; }
+.mcu-manager-profile-setting { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 12px; padding: 6px 0; overflow-wrap: anywhere; }
 :focus-visible { outline: 2px solid #2196f3; outline-offset: 3px; }
 @media (max-width: 1250px) {
   .workspace { grid-template-columns: 200px minmax(0, 1fr); }
@@ -279,7 +279,7 @@ dd { margin: 0; overflow-wrap: anywhere; }
   .profile-toolbar .v-select { max-width: none; }
   .profile-list > button { padding: 16px 5px; gap: 9px; }
   .profile-mode { display: none; }
-  .mcu-update-manager-profile-setting { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .mcu-manager-profile-setting { grid-template-columns: minmax(0, 1fr); gap: 3px; }
 }
 
 .flash-log-layout { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 24px; align-items: start; }

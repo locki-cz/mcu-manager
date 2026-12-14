@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
-from mcu_update_manager.bulk_update import bulk_snapshot, run_bulk, update_with_aldis
+from mcu_manager.bulk_update import bulk_snapshot, run_bulk, update_with_aldis
 
 
 def target(name, bridge=False):
@@ -27,18 +27,18 @@ class BulkUpdateTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_without_aldis_uses_confirmed_profiles_and_bridge_last(self):
         saved = {'devices': [{'id': name, 'confirmed_by_user': True} for name in ['mcu', 'ebb']]}
-        with patch('mcu_update_manager.bulk_update.load_devices', return_value=saved), patch(
-            'mcu_update_manager.bulk_update.aldis_request', side_effect=OSError('not installed')), patch(
-            'mcu_update_manager.moonraker_component.query_running_host_version', return_value='new'):
+        with patch('mcu_manager.bulk_update.load_devices', return_value=saved), patch(
+            'mcu_manager.bulk_update.aldis_request', side_effect=OSError('not installed')), patch(
+            'mcu_manager.moonraker_component.query_running_host_version', return_value='new'):
             snapshot = await bulk_snapshot(self.component, ['bulk-update', json.dumps(['mcu', 'ebb'])])
         self.assertEqual([row['id'] for row in snapshot['targets']], ['ebb', 'mcu'])
         self.assertTrue(all(row['engine'] == 'profile' for row in snapshot['targets']))
 
     async def test_prefers_aldis_and_never_ignores_its_safety_blocker(self):
         status = {'api_version': 1, 'mcus': [{'name': 'mcu ebb', 'state': 'update_available', 'actions': ['update']}]}
-        with patch('mcu_update_manager.bulk_update.load_devices', return_value={'devices': [{'id': 'ebb', 'confirmed_by_user': True}]}), patch(
-            'mcu_update_manager.bulk_update.aldis_request', return_value=status), patch(
-            'mcu_update_manager.moonraker_component.query_running_host_version', return_value='new'):
+        with patch('mcu_manager.bulk_update.load_devices', return_value={'devices': [{'id': 'ebb', 'confirmed_by_user': True}]}), patch(
+            'mcu_manager.bulk_update.aldis_request', return_value=status), patch(
+            'mcu_manager.moonraker_component.query_running_host_version', return_value='new'):
             result = await bulk_snapshot(self.component, ['bulk-update', '["ebb"]'])
             self.assertEqual(result['targets'][0]['engine'], 'aldis')
             status['blocker'] = {'message': 'busy'}
@@ -52,8 +52,8 @@ class BulkUpdateTest(unittest.IsolatedAsyncioTestCase):
             _profile_update_command=Mock(return_value=['build']),
             _run_legacy_update=AsyncMock(return_value={'flash': {'status': 'failed', 'error': 'write failed'}}))
         operation = {'job_id': 'a' * 32, 'action': 'bulk_update'}
-        with patch('mcu_update_manager.bulk_update.aldis_operation_lock', return_value=nullcontext()), patch(
-            'mcu_update_manager.bulk_update.snapshot_operation_output', return_value=[]):
+        with patch('mcu_manager.bulk_update.aldis_operation_lock', return_value=nullcontext()), patch(
+            'mcu_manager.bulk_update.snapshot_operation_output', return_value=[]):
             result = await run_bulk(component, operation, {'targets': rows})
         self.assertEqual(result['status'], 'failed')
         self.assertEqual([row['status'] for row in result['mcus']], ['failed', 'skipped'])
@@ -65,14 +65,14 @@ class BulkUpdateTest(unittest.IsolatedAsyncioTestCase):
         before = {'mcus': [{'name': 'mcu ebb', 'state': 'update_available', 'actions': ['update']}], 'run': {'run_id': 'old', 'state': 'finished'}}
         after = {'run': {'run_id': 'new', 'state': 'finished', 'messages': [], 'result': {'outcome': 'success', 'mcus': [{'name': 'mcu ebb', 'outcome': 'updated'}]}}}
         component = SimpleNamespace(cache_path=self.root/'job.json')
-        with patch('mcu_update_manager.bulk_update.aldis_request', side_effect=[before, {}, after]):
+        with patch('mcu_manager.bulk_update.aldis_request', side_effect=[before, {}, after]):
             result = await update_with_aldis(component, row, {'job_id': 'a' * 32})
         self.assertEqual(result['status'], 'ok')
 
     async def test_unconfirmed_or_vendor_device_cannot_enter_bulk(self):
-        with patch('mcu_update_manager.bulk_update.load_devices', return_value={'devices': [{'id': 'cartographer', 'confirmed_by_user': True}]}), patch(
-            'mcu_update_manager.bulk_update.aldis_request', side_effect=OSError()), patch(
-            'mcu_update_manager.moonraker_component.query_running_host_version', return_value='new'):
+        with patch('mcu_manager.bulk_update.load_devices', return_value={'devices': [{'id': 'cartographer', 'confirmed_by_user': True}]}), patch(
+            'mcu_manager.bulk_update.aldis_request', side_effect=OSError()), patch(
+            'mcu_manager.moonraker_component.query_running_host_version', return_value='new'):
             self.component._validate_legacy_device.side_effect = ValueError('vendor firmware')
             with self.assertRaisesRegex(ValueError, 'vendor firmware'):
                 await bulk_snapshot(self.component, ['bulk-update', '["cartographer"]'])
@@ -81,16 +81,16 @@ class BulkUpdateTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_downgrade_uses_aldis_with_explicit_permission(self):
         status = {'api_version': 1, 'mcus': [{'name': 'mcu ebb', 'state': 'current', 'message': 'firmware is newer than host'}]}
-        with patch('mcu_update_manager.bulk_update.load_devices', return_value={'devices': [{'id': 'ebb', 'confirmed_by_user': True}]}), patch(
-            'mcu_update_manager.bulk_update.aldis_request', return_value=status), patch(
-            'mcu_update_manager.moonraker_component.query_running_host_version', return_value='older'):
+        with patch('mcu_manager.bulk_update.load_devices', return_value={'devices': [{'id': 'ebb', 'confirmed_by_user': True}]}), patch(
+            'mcu_manager.bulk_update.aldis_request', return_value=status), patch(
+            'mcu_manager.moonraker_component.query_running_host_version', return_value='older'):
             snapshot = await bulk_snapshot(self.component, ['bulk-update', '["ebb"]'])
         row = snapshot['targets'][0]
         self.assertEqual(row['engine'], 'aldis')
         self.assertTrue(row['allow_downgrade'])
         after = {'run': {'run_id': 'new', 'state': 'finished', 'result': {'outcome': 'success', 'mcus': [{'name': 'mcu ebb', 'outcome': 'downgraded'}]}}}
         self.component.cache_path = self.root / 'job.json'
-        with patch('mcu_update_manager.bulk_update.aldis_request', side_effect=[status, {}, after]) as request:
+        with patch('mcu_manager.bulk_update.aldis_request', side_effect=[status, {}, after]) as request:
             result = await update_with_aldis(self.component, row, {'job_id': 'a' * 32})
         self.assertEqual(result['status'], 'ok')
         self.assertEqual(request.call_args_list[1].args[2], {'mcus': ['mcu ebb'], 'allow_downgrade': True})
@@ -98,7 +98,7 @@ class BulkUpdateTest(unittest.IsolatedAsyncioTestCase):
     async def test_downgrade_plan_cannot_silently_become_an_upgrade(self):
         row = {**target('ebb'), 'aldis_name': 'mcu ebb', 'allow_downgrade': True}
         status = {'mcus': [{'name': 'mcu ebb', 'state': 'update_available', 'actions': ['update']}]}
-        with patch('mcu_update_manager.bulk_update.aldis_request', return_value=status) as request:
+        with patch('mcu_manager.bulk_update.aldis_request', return_value=status) as request:
             with self.assertRaisesRegex(ValueError, 'eligibility changed'):
                 await update_with_aldis(self.component, row, {})
         request.assert_called_once()

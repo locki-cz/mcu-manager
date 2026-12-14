@@ -5,24 +5,24 @@ import json
 import unittest
 from unittest import mock
 
-from mcu_update_manager.build_plan import create_build_plan
-from mcu_update_manager.build_firmware import build_firmware, create_artifact_manifest, file_sha256, validate_resolved_config
-from mcu_update_manager.devices import confirm_device
-from mcu_update_manager.discovery import DiscoverOptions, discover, discover_dfu_candidates, discover_unconfigured_cartographer_can_candidates, scan_usb_dfu_devices
-from mcu_update_manager.dfu_flash import generate_katapult_dot_config
-from mcu_update_manager.flash_firmware import flash_firmware, require_query_application, run_verify_application_step, validate_preflight
-from mcu_update_manager.flash_plan import create_flash_plan, usb_make_flash_steps
-from mcu_update_manager.firmware_source import dedupe_version_options, detect_project
-from mcu_update_manager.prepare_build import generate_klipper_dot_config, prepare_build_workspace
-from mcu_update_manager.profiles import HardwareProfile, load_profiles
-from mcu_update_manager.status import (
+from mcu_manager.build_plan import create_build_plan
+from mcu_manager.build_firmware import build_firmware, create_artifact_manifest, file_sha256, validate_resolved_config
+from mcu_manager.devices import confirm_device
+from mcu_manager.discovery import DiscoverOptions, discover, discover_dfu_candidates, discover_unconfigured_cartographer_can_candidates, scan_usb_dfu_devices
+from mcu_manager.dfu_flash import generate_katapult_dot_config
+from mcu_manager.flash_firmware import flash_firmware, require_query_application, run_verify_application_step, validate_preflight
+from mcu_manager.flash_plan import create_flash_plan, usb_make_flash_steps
+from mcu_manager.firmware_source import dedupe_version_options, detect_project
+from mcu_manager.prepare_build import generate_klipper_dot_config, prepare_build_workspace
+from mcu_manager.profiles import HardwareProfile, load_profiles
+from mcu_manager.status import (
     artifact_history_for_device,
     device_actions,
     firmware_state,
     printer_cfg_snippet,
     status_summary,
 )
-from mcu_update_manager.verify_device import runtime_checks, verify_device
+from mcu_manager.verify_device import runtime_checks, verify_device
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,15 +43,15 @@ class DiscoveryTest(unittest.TestCase):
     def test_usb_bridge_verification_uses_katapult_query(self):
         steps = usb_make_flash_steps({'artifact': {'path': '/tmp/firmware.bin'}}, '/home/pi/katapult/scripts/flashtool.py', 'can0', 'abc123')
         command = next(step['command'] for step in steps if step['id'] == 'verify_klipper')
-        from mcu_update_manager.flash_firmware import split_command
-        from mcu_update_manager.tool_runtime import firmware_python
+        from mcu_manager.flash_firmware import split_command
+        from mcu_manager.tool_runtime import firmware_python
         self.assertEqual(split_command(command), [firmware_python(), '/home/pi/katapult/scripts/flashtool.py', '-i', 'can0', '-q'])
 
     def test_query_missing_python_dependency_fails_without_retry(self):
         result = {'flash': {'steps': [{'id': 'verify_klipper', 'status': 'pending'}]}}
-        with mock.patch('mcu_update_manager.flash_firmware.run_logged', return_value="ModuleNotFoundError: No module named 'can'") as run, \
-             mock.patch('mcu_update_manager.flash_firmware.write_result'), \
-             mock.patch('mcu_update_manager.flash_firmware.time.sleep') as sleep:
+        with mock.patch('mcu_manager.flash_firmware.run_logged', return_value="ModuleNotFoundError: No module named 'can'") as run, \
+             mock.patch('mcu_manager.flash_firmware.write_result'), \
+             mock.patch('mcu_manager.flash_firmware.time.sleep') as sleep:
             with self.assertRaisesRegex(ValueError, 'dependency error'):
                 run_verify_application_step(result, Path('result'), 'verify_klipper', ['python3'], Path('log'), 'abc123', 'klipper')
             run.assert_called_once()
@@ -62,9 +62,9 @@ class DiscoveryTest(unittest.TestCase):
         with TemporaryDirectory() as tmpdir:
             cfg = Path(tmpdir) / 'printer.cfg'
             cfg.write_text('[mcu]\ncanbus_uuid: abc123\n', encoding='utf-8')
-            with mock.patch('mcu_update_manager.discovery.scan_serial_by_id') as usb, \
-                 mock.patch('mcu_update_manager.discovery.scan_usb_dfu_devices') as dfu, \
-                 mock.patch('mcu_update_manager.discovery.load_can_nodes') as can:
+            with mock.patch('mcu_manager.discovery.scan_serial_by_id') as usb, \
+                 mock.patch('mcu_manager.discovery.scan_usb_dfu_devices') as dfu, \
+                 mock.patch('mcu_manager.discovery.load_can_nodes') as can:
                 result = discover(DiscoverOptions(printer_cfg=str(cfg), moonraker_url=None,
                                                   configured_only=True), profiles=[])
             usb.assert_not_called()
@@ -73,7 +73,7 @@ class DiscoveryTest(unittest.TestCase):
             self.assertEqual(result['devices'][0]['canbus_uuid'], 'abc123')
             self.assertIsNone(result['discovery']['scanned_at'])
 
-    @mock.patch("mcu_update_manager.discovery.scan_usb_dfu_devices", return_value=[])
+    @mock.patch("mcu_manager.discovery.scan_usb_dfu_devices", return_value=[])
     def test_discovery_preserves_embedded_mcu_kconfig_and_handles_legacy(self, _scan):
         with TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)
@@ -142,7 +142,7 @@ class DiscoveryTest(unittest.TestCase):
         self.assertEqual(result["preflight"]["katapult"]["status"], "not_configured")
         self.assertEqual(result["preflight"]["katapult"]["install_hint"]["action"], "install_katapult")
 
-    @mock.patch("mcu_update_manager.discovery.subprocess.run")
+    @mock.patch("mcu_manager.discovery.subprocess.run")
     def test_scan_usb_dfu_devices_keeps_bus_device_and_vid_pid(self, run_mock):
         run_mock.return_value = subprocess.CompletedProcess(
             ["lsusb"],
@@ -157,7 +157,7 @@ class DiscoveryTest(unittest.TestCase):
         self.assertEqual(devices[0]["device"], "006")
         self.assertEqual(devices[0]["vid_pid"], "0483:df11")
 
-    @mock.patch("mcu_update_manager.discovery.subprocess.run")
+    @mock.patch("mcu_manager.discovery.subprocess.run")
     def test_scan_discovers_rp2040_bootsel_without_other_usb_devices(self, run_mock):
         run_mock.return_value = subprocess.CompletedProcess(
             ["lsusb"], 0,
@@ -167,7 +167,7 @@ class DiscoveryTest(unittest.TestCase):
         devices = scan_usb_dfu_devices()
         self.assertEqual([device["vid_pid"] for device in devices], ["2e8a:0003"])
 
-    @mock.patch("mcu_update_manager.discovery.scan_usb_dfu_devices")
+    @mock.patch("mcu_manager.discovery.scan_usb_dfu_devices")
     def test_bootsel_candidate_only_matches_bootsel_profile(self, scan_mock):
         scan_mock.return_value = [{"bus": "001", "device": "007", "vid_pid": "2e8a:0003"}]
         profiles = [HardwareProfile(id="rp", name="RP", family="toolhead", initial_flash={"boot_vid_pid": "2e8a:0003"}),
@@ -176,7 +176,7 @@ class DiscoveryTest(unittest.TestCase):
         self.assertEqual(devices[0]["name"], "RP2040 BOOTSEL")
         self.assertEqual([profile["id"] for profile in devices[0]["likely_profiles"]], ["rp"])
 
-    @mock.patch("mcu_update_manager.discovery.scan_usb_dfu_devices")
+    @mock.patch("mcu_manager.discovery.scan_usb_dfu_devices")
     def test_dfu_candidate_is_neutral_and_requires_manual_profile_selection(self, scan_mock):
         scan_mock.return_value = [
             {

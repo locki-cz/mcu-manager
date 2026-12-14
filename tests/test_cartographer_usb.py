@@ -1,7 +1,7 @@
 from pathlib import Path
 import unittest
 from unittest.mock import patch
-from mcu_update_manager.cartographer_usb import select_on_port, verify_status, update
+from mcu_manager.cartographer_usb import select_on_port, verify_status, update
 
 
 class CartographerUsbTests(unittest.TestCase):
@@ -27,9 +27,9 @@ class CartographerUsbTests(unittest.TestCase):
                 return f'Katapult Connected\nMCU type: stm32g431xx\nApplication Start: {address}\nStatus Request Complete'
             return 'Verification Complete\nProgramming Complete'
         with patch.object(Path, 'glob', return_value=iter([unrelated, selected])), \
-             patch('mcu_update_manager.cartographer_usb.usb_port', side_effect=locate), \
-             patch('mcu_update_manager.cartographer_usb.select_on_port', side_effect=lambda paths, target: select_on_port(paths, target, locate)), \
-             patch('mcu_update_manager.cartographer_usb.run', side_effect=run):
+             patch('mcu_manager.cartographer_usb.usb_port', side_effect=locate), \
+             patch('mcu_manager.cartographer_usb.select_on_port', side_effect=lambda paths, target: select_on_port(paths, target, locate)), \
+             patch('mcu_manager.cartographer_usb.run', side_effect=run):
             try:
                 update(original, 'CartographerV4_6.2.0_USB_full_8kib_offset.bin', 'stm32g431xx', 'python', 'flashtool', '/klipper')
             except ValueError:

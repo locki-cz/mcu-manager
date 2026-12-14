@@ -37,7 +37,7 @@
     "physical_steps": [
       "Connect the board to the host via USB.",
       "Hold BOOT, press and release RESET, then release BOOT.",
-      "Scan for the DFU device in MCU Update Manager."
+      "Scan for the DFU device in MCU Manager."
     ],
     "method": "dfu_util",
     "after_katapult_steps": [

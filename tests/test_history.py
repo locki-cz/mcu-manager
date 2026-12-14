@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from mcu_update_manager.history import collect_history, operation_event, record_aldis, record_operation, snapshot_operation_output
+from mcu_manager.history import collect_history, operation_event, record_aldis, record_operation, snapshot_operation_output
 
 
 class HistoryTests(unittest.TestCase):

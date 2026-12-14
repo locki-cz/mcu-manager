@@ -1,4 +1,4 @@
-mcu-update-manager hardware profiles
+mcu-manager hardware profiles
 ====================================
 
 Profiles are grouped by device role:

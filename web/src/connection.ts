@@ -29,7 +29,7 @@ export class MoonrakerConnection {
   onEvent(listener: (method: string) => void): () => void { this.listeners.add(listener); return () => this.listeners.delete(listener) }
   async fetch(path: string, init?: RequestInit): Promise<Response> {
     if (this.demo) return demoFetch(path, init)
-    if (!/^\/(machine\/mcu-update-manager\/|server\/extensions\/|machine\/update\/status|printer\/|access\/|server\/info)/.test(path)
+    if (!/^\/(machine\/mcu-manager\/|server\/extensions\/|machine\/update\/status|printer\/|access\/|server\/info)/.test(path)
       || path.includes('..') || path.includes('\\')) throw new Error('Unsupported Moonraker endpoint')
     const headers = new Headers(init?.headers)
     if (init?.body) headers.set('Content-Type', 'application/json')
@@ -98,7 +98,7 @@ export class MoonrakerConnection {
         this.applyStatus(data.status)
       } catch { this.state.printState = 'unknown' }
       try {
-        const protocol = await this.json<{ api_version: number; worker_ready: boolean }>('/machine/mcu-update-manager/protocol')
+        const protocol = await this.json<{ api_version: number; worker_ready: boolean }>('/machine/mcu-manager/protocol')
         this.state.protocol = protocol.api_version
         this.state.worker = protocol.worker_ready === true
       } catch { this.state.protocol = 0; this.state.worker = false }
@@ -137,8 +137,8 @@ export class MoonrakerConnection {
     this.socket = socket
     socket.onopen = async () => {
       try {
-        await this.rpc('server.connection.identify', { client_name: 'mcu-update-manager', version, type: 'web',
-          url: 'https://github.com/locki-cz/mcu-update-manager', ...(this.token ? { access_token: this.token } : {}) })
+        await this.rpc('server.connection.identify', { client_name: 'mcu-manager', version, type: 'web',
+          url: 'https://github.com/locki-cz/mcu-manager', ...(this.token ? { access_token: this.token } : {}) })
         const result = await this.rpc('printer.objects.subscribe', { objects: { print_stats: null, idle_timeout: null } })
         if (isObject(result)) this.applyStatus(result.status)
       } catch { /* HTTP polling remains available when Klipper is disconnected. */ }

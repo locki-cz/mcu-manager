@@ -2,8 +2,8 @@ import struct
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from mcu_update_manager.dfu_flash import command_plan, stm32_image_address, verify_stm32_image
-from mcu_update_manager.profiles import HardwareProfile
+from mcu_manager.dfu_flash import command_plan, stm32_image_address, verify_stm32_image
+from mcu_manager.profiles import HardwareProfile
 
 
 class DfuAddressTests(unittest.TestCase):

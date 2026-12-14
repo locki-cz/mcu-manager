@@ -10,7 +10,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from mcu_update_manager.profiles import load_profiles  # noqa: E402
+from mcu_manager.profiles import load_profiles  # noqa: E402
 
 
 def key(value: str) -> str:

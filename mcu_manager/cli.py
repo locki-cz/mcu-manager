@@ -20,7 +20,7 @@ from .verify_device import verify_device
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="mcu-update-manager")
+    parser = argparse.ArgumentParser(prog="mcu-manager")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     discover_parser = subparsers.add_parser("discover", help="Run read-only MCU discovery")
@@ -196,7 +196,7 @@ def main() -> None:
     verify_parser.add_argument("--printer-objects-json")
     verify_parser.add_argument("--can-query-output")
 
-    status_parser = subparsers.add_parser("status", help="Collect GUI-friendly mcu-update-manager status")
+    status_parser = subparsers.add_parser("status", help="Collect GUI-friendly mcu-manager status")
     status_parser.add_argument("--printer-cfg", required=True)
     status_parser.add_argument("--serial-dir", default="/dev/serial/by-id")
     status_parser.add_argument("--profiles", nargs="+", default=["profiles"])

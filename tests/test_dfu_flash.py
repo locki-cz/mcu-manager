@@ -3,21 +3,21 @@ from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
-from mcu_update_manager.dfu_flash import benign_stm32_leave_error as benign_dfu_leave_error, direct_dfu_leave_error, firmware_targets, profile_catalog, profile_settings, target_build_config
-from mcu_update_manager.flash_firmware import benign_stm32_leave_error as benign_update_leave_error, validate_preflight, verify_usb_runtime
-from mcu_update_manager.flash_plan import direct_usb_flash_steps
-from mcu_update_manager.profiles import HardwareProfile
+from mcu_manager.dfu_flash import benign_stm32_leave_error as benign_dfu_leave_error, direct_dfu_leave_error, firmware_targets, profile_catalog, profile_settings, target_build_config
+from mcu_manager.flash_firmware import benign_stm32_leave_error as benign_update_leave_error, validate_preflight, verify_usb_runtime
+from mcu_manager.flash_plan import direct_usb_flash_steps
+from mcu_manager.profiles import HardwareProfile
 
 
 class DfuFlashTest(unittest.TestCase):
     def test_existing_manta_katapult_continuation_never_uses_dfu(self):
-        from mcu_update_manager.dfu_flash import dfu_flash, verify_katapult_status
+        from mcu_manager.dfu_flash import dfu_flash, verify_katapult_status
         args = dict(profile_id="esoterical_bigtreetech_manta_m8p_v20_usb_can_bridge",
                     profile_paths=[Path(__file__).resolve().parents[1] / "profiles"],
                     firmware_kind="klipper", communication="usb_to_canbus_bridge",
                     klipper_path="/klipper", kalico_path=None, katapult_path="/katapult",
                     usb_bootloader="usb-katapult_stm32h723xx_340039000D51313339373836-if00")
-        with patch("mcu_update_manager.dfu_flash.source_for_target", return_value={"path": "/klipper"}):
+        with patch("mcu_manager.dfu_flash.source_for_target", return_value={"path": "/klipper"}):
             commands = dfu_flash(**args)["commands_preview"]
         self.assertIn(args["usb_bootloader"], commands[-1])
         self.assertIn("flashtool.py", commands[-1])
@@ -65,7 +65,7 @@ class DfuFlashTest(unittest.TestCase):
         self.assertIn("Reconnect USB", steps)
 
     def test_all_catalog_targets_show_the_actual_build_configuration(self):
-        from mcu_update_manager.profiles import load_profiles
+        from mcu_manager.profiles import load_profiles
         path = Path(__file__).resolve().parents[1] / "profiles"
         profiles = {profile.id: profile for profile in load_profiles([path])}
         catalog = profile_catalog([path], can_bitrate="500000")
@@ -113,9 +113,9 @@ class DfuFlashTest(unittest.TestCase):
                   "flash": {"steps": [{"id": "verify_runtime", "status": "pending"}]}}
         manifest = {"firmware_source": {"current_version": "v1"}}
         payload = b'{"result":{"status":{"mcu ouroboros":{"mcu_version":"v1","mcu_constants":{"MCU":"stm32h723xx"}}}}}'
-        with patch("mcu_update_manager.flash_firmware.urlopen", return_value=BytesIO(payload)), patch(
-            "mcu_update_manager.flash_firmware.write_result"
-        ), patch("mcu_update_manager.flash_firmware.append_log"):
+        with patch("mcu_manager.flash_firmware.urlopen", return_value=BytesIO(payload)), patch(
+            "mcu_manager.flash_firmware.write_result"
+        ), patch("mcu_manager.flash_firmware.append_log"):
             verify_usb_runtime(result, Path("result.json"), Path("flash.log"), "http://localhost:7125", manifest)
         self.assertEqual(result["flash"]["steps"][0]["status"], "done")
 
@@ -123,10 +123,10 @@ class DfuFlashTest(unittest.TestCase):
         result = {"device": {"mcu_section": "mcu ouroboros", "detected_chip": "stm32h723xx"},
                   "flash": {"steps": [{"id": "verify_runtime", "status": "pending"}]}}
         payload = b'{"result":{"status":{"mcu ouroboros":{"mcu_version":"old","mcu_constants":{"MCU":"stm32h723xx"}}}}}'
-        with patch("mcu_update_manager.flash_firmware.urlopen", return_value=BytesIO(payload)), patch(
-            "mcu_update_manager.flash_firmware.write_result"
-        ), patch("mcu_update_manager.flash_firmware.time.sleep"), patch(
-            "mcu_update_manager.flash_firmware.time.monotonic", side_effect=[0, 0, 50]
+        with patch("mcu_manager.flash_firmware.urlopen", return_value=BytesIO(payload)), patch(
+            "mcu_manager.flash_firmware.write_result"
+        ), patch("mcu_manager.flash_firmware.time.sleep"), patch(
+            "mcu_manager.flash_firmware.time.monotonic", side_effect=[0, 0, 50]
         ):
             with self.assertRaisesRegex(RuntimeError, "could not be verified"):
                 verify_usb_runtime(result, Path("result.json"), Path("flash.log"), "http://localhost:7125", {"firmware_source": {"current_version": "v1"}})

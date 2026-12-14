@@ -2,8 +2,8 @@ from pathlib import Path
 
 import json
 
-from mcu_update_manager.cartographer import create_cartographer_flash_plan, inspect_cartographer_device
-from mcu_update_manager.devices import confirm_device
+from mcu_manager.cartographer import create_cartographer_flash_plan, inspect_cartographer_device
+from mcu_manager.devices import confirm_device
 
 
 def test_cartographer_v4_can_1m_selects_prebuilt_firmware(tmp_path: Path) -> None:

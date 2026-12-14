@@ -1,7 +1,7 @@
 # Standalone Panel
 
 The root installer registers this independent application in Mainsail navigation
-and nginx. A single `mcu-update-manager` Git updater covers backend, profiles and
+and nginx. A single `mcu-manager` Git updater covers backend, profiles and
 the committed public files in `ui/`. The printer does not need Node.js or rebuild
 Mainsail/Fluidd. Real-printer testing is still required for this beta.
 
@@ -55,7 +55,7 @@ and firmware orchestration live in `src/stores/` and `src/services/`; routed pag
 live in `src/views/`. The embedded `frontend/` SFC is archived for explicit legacy
 migration and is no longer copied into the standalone build.
 
-Hash routes work below `/server/mcu-update-manager/`, for example
+Hash routes work below `/server/mcu-manager/`, for example
 `#/devices/ebb/hardware` and `#/activity/<job-id>`. Opening a route never queues
 a firmware action. Review links without an in-memory plan cannot execute.
 Devices is the default page. The removed top-level Overview and Settings links

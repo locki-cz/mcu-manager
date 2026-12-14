@@ -12,11 +12,11 @@ from threading import Thread
 
 import pytest
 
-from mcu_update_manager.web_installation import (
+from mcu_manager.web_installation import (
     BEGIN, END, ORIGIN, SNIPPET, URL, distribution_files, extract_official_ui,
     navigation, nginx_site, snippet, updater, verify_embedded_ownership, unit_dependency, project_alias,
 )
-from mcu_update_manager.web_server import PublicUIHandler, public_file
+from mcu_manager.web_server import PublicUIHandler, public_file
 
 
 def test_navigation_is_idempotent_and_preserves_other_projects():
@@ -40,37 +40,37 @@ def test_invalid_navigation_is_not_overwritten(bad):
 
 def test_single_updater_covers_backend_catalogue_ui_and_services():
     text = '[server]\nhost: 0.0.0.0\n\n[update_manager aldis]\ntype: executable\nrepo: mjonuschat/aldis\n'
-    result = updater(text, '/home/pi/mcu-update-manager')
-    assert updater(result, '/home/pi/mcu-update-manager') == result
-    assert result.count('[update_manager mcu-update-manager]') == 1
-    assert '[update_manager mcu-update-manager-web]' not in result
+    result = updater(text, '/home/pi/mcu-manager')
+    assert updater(result, '/home/pi/mcu-manager') == result
+    assert result.count('[update_manager mcu-manager]') == 1
+    assert '[update_manager mcu-manager-web]' not in result
     parsed = configparser.RawConfigParser()
     parsed.read_string(result)
-    managed = parsed['update_manager mcu-update-manager']['managed_services'].split()
-    assert managed == ['moonraker', 'mcu-update-manager']
-    assert all(value in {'moonraker', 'klipper', 'mcu-update-manager'} for value in managed)
+    managed = parsed['update_manager mcu-manager']['managed_services'].split()
+    assert managed == ['moonraker', 'mcu-manager']
+    assert all(value in {'moonraker', 'klipper', 'mcu-manager'} for value in managed)
     assert '[update_manager aldis]' in result
     assert 'type: git_repo' in result
 
 
 def test_systemd_relationships_are_idempotent_and_preserve_stop_safety():
     unit = '[Unit]\nDescription=Worker\n\n[Service]\nTimeoutStopSec=infinity\n\n[Install]\nWantedBy=multi-user.target\n'
-    aliased = unit_dependency(unit, 'Install', 'Alias', 'mcu-update-manager.service')
-    linked = unit_dependency(aliased, 'Unit', 'Wants', 'mcu-update-manager-web.service')
-    assert unit_dependency(linked, 'Install', 'Alias', 'mcu-update-manager.service') == linked
-    assert unit_dependency(linked, 'Unit', 'Wants', 'mcu-update-manager-web.service') == linked
+    aliased = unit_dependency(unit, 'Install', 'Alias', 'mcu-manager.service')
+    linked = unit_dependency(aliased, 'Unit', 'Wants', 'mcu-manager-web.service')
+    assert unit_dependency(linked, 'Install', 'Alias', 'mcu-manager.service') == linked
+    assert unit_dependency(linked, 'Unit', 'Wants', 'mcu-manager-web.service') == linked
     assert 'TimeoutStopSec=infinity' in linked
     assert 'WantedBy=multi-user.target' in linked
 
 
 def test_systemd_reset_does_not_remove_required_dependency():
-    unit = '[Unit]\nPartOf=mcu-update-manager-worker.service\nPartOf=\n[Service]\nType=simple\n'
-    result = unit_dependency(unit, 'Unit', 'PartOf', 'mcu-update-manager-worker.service')
-    assert result.index('PartOf=\n') < result.rindex('PartOf=mcu-update-manager-worker.service')
+    unit = '[Unit]\nPartOf=mcu-manager-worker.service\nPartOf=\n[Service]\nType=simple\n'
+    result = unit_dependency(unit, 'Unit', 'PartOf', 'mcu-manager-worker.service')
+    assert result.index('PartOf=\n') < result.rindex('PartOf=mcu-manager-worker.service')
 
 
 def test_alias_never_overwrites_an_unowned_service(tmp_path):
-    alias = tmp_path / 'mcu-update-manager.service'
+    alias = tmp_path / 'mcu-manager.service'
     assert not project_alias(alias, tmp_path / 'worker.service')
     alias.write_text('a different service')
     with pytest.raises(ValueError, match='another installation'):
@@ -78,17 +78,17 @@ def test_alias_never_overwrites_an_unowned_service(tmp_path):
 
 
 def test_owned_old_registrations_are_consolidated():
-    text = f'[update_manager mcu_update_manager]\norigin: {ORIGIN}\npath: ~/mcu-update-manager\n\n'
-    text += '[update_manager mcu-update-manager-web]\nrepo: locki-cz/mcu-update-manager\ntype: web\n'
-    result = updater(text, '/home/pi/mcu-update-manager')
-    assert '[update_manager mcu_update_manager]' not in result
-    assert '[update_manager mcu-update-manager-web]' not in result
-    assert result.count('[update_manager mcu-update-manager]') == 1
+    text = f'[update_manager mcu_manager]\norigin: {ORIGIN}\npath: ~/mcu-manager\n\n'
+    text += '[update_manager mcu-manager-web]\nrepo: locki-cz/mcu-manager\ntype: web\n'
+    result = updater(text, '/home/pi/mcu-manager')
+    assert '[update_manager mcu_manager]' not in result
+    assert '[update_manager mcu-manager-web]' not in result
+    assert result.count('[update_manager mcu-manager]') == 1
 
 
 def test_foreign_updater_is_not_replaced():
     with pytest.raises(ValueError, match='origin'):
-        updater('[update_manager mcu-update-manager]\norigin: https://example.org/other.git\n', '/home/pi/mcu-update-manager')
+        updater('[update_manager mcu-manager]\norigin: https://example.org/other.git\n', '/home/pi/mcu-manager')
 
 
 @pytest.mark.parametrize('closing', ['}', '  }'])
@@ -126,8 +126,8 @@ def test_edited_owned_nginx_block_is_not_silently_removed():
 
 
 def test_static_route_uses_loopback_without_exposing_other_printer_files():
-    result = snippet('/home/pi/mcu-update-manager/ui')
-    assert 'location ^~ /server/mcu-update-manager/' in result
+    result = snippet('/home/pi/mcu-manager/ui')
+    assert 'location ^~ /server/mcu-manager/' in result
     assert 'proxy_pass http://127.0.0.1:7143/' in result
     assert 'alias /home/pi/' not in result
 
@@ -213,7 +213,7 @@ def test_known_legacy_build_requires_all_file_hashes_not_just_the_index(tmp_path
 
 
 def test_http_ui_is_read_only_without_listing_or_private_files(tmp_path):
-    (tmp_path / 'index.html').write_bytes(b'<title>MCU Update Manager</title>')
+    (tmp_path / 'index.html').write_bytes(b'<title>MCU Manager</title>')
     (tmp_path / 'assets').mkdir()
     (tmp_path / '.secret').write_text('private')
     server = ThreadingHTTPServer(('127.0.0.1', 0), partial(PublicUIHandler, directory=str(tmp_path)))
@@ -225,7 +225,7 @@ def test_http_ui_is_read_only_without_listing_or_private_files(tmp_path):
         response = connection.getresponse()
         assert response.status == 200
         assert response.getheader('Cache-Control') == 'no-store'
-        assert b'MCU Update Manager' in response.read()
+        assert b'MCU Manager' in response.read()
         for path in ['/assets/', '/.secret', '/%2e%2e/private']:
             connection.request('GET', path)
             response = connection.getresponse()
@@ -269,7 +269,7 @@ def test_embedded_detection_follows_lazy_routes_not_stale_assets(tmp_path, monke
     (tmp_path / 'index.html').write_text('<script type="module" src="/assets/index.js"></script>')
     main = tmp_path / 'assets/index.js'
     main.write_text('const Machine = () => import("./Machine.js")')
-    (tmp_path / 'assets/Machine.js').write_text('const css = "mcu-update-manager-list"')
+    (tmp_path / 'assets/Machine.js').write_text('const css = "mcu-manager-list"')
     assert installer['old_panel'](tmp_path)
     main.write_text('const app = "official upstream"')
     assert not installer['old_panel'](tmp_path)

@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from mcu_update_manager.moonraker_component import MCUUpdateManagerComponent
+from mcu_manager.moonraker_component import MCUManagerComponent
 
 
 CATALOG = Path(__file__).resolve().parents[1] / "profiles"
@@ -12,14 +12,14 @@ CATALOG = Path(__file__).resolve().parents[1] / "profiles"
 
 class ProfilePathsTest(unittest.IsolatedAsyncioTestCase):
     async def test_profile_options_are_available_without_scanning(self) -> None:
-        component = MCUUpdateManagerComponent.__new__(MCUUpdateManagerComponent)
+        component = MCUManagerComponent.__new__(MCUManagerComponent)
         options = await component._handle_profile_options(None)
         self.assertEqual(options["processors"]["STM32G0B1"]["chip"], "stm32g0b1xx")
         self.assertNotIn("usb_to_canbus_bridge", options["processors"]["STM32F103"]["communications"])
 
     async def test_profile_detail_resolves_catalog_relative_to_checkout(self) -> None:
         with TemporaryDirectory() as temp:
-            component = MCUUpdateManagerComponent.__new__(MCUUpdateManagerComponent)
+            component = MCUManagerComponent.__new__(MCUManagerComponent)
             component.repo_path = CATALOG.parent
             component.profile_dirs = "profiles"
             component.custom_profile_dir = Path(temp) / "custom"

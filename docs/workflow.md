@@ -15,7 +15,7 @@ flowchart TD
     Config --> Runtime[Klipper reconnects: runtime version and chip available]
 ```
 
-The browser never directly accesses USB, CAN or system services. MCU Update
+The browser never directly accesses USB, CAN or system services. MCU
 Manager does not modify Aldis or maintain a private firmware fork.
 
 ## Existing firmware
@@ -132,7 +132,7 @@ Known local host backups can also be selected when the upstream is unavailable.
 This changes host source, not MCU firmware. Configurations, add-on compatibility,
 system packages and Moonraker fork/updater policy are not automatically converted.
 Review Moonraker updater status after changing project. Backups are retained in
-the checkout's Git directory under `mcu-update-manager-backups`; there is no
+the checkout's Git directory under `mcu-manager-backups`; there is no
 automatic deletion. Source recovery is allowed with a fresh reported host error
 or shutdown, but not during printing/paused states. An unidentifiable host/service
 is blocked rather than restarted blindly. MCU flash idle checks are unchanged.

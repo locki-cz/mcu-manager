@@ -10,7 +10,7 @@ service restarts are authorized by publication alone.
 - Baseline: `50b6569`, v0.2.0 Beta.4; clean `main` before work.
 - Vue 2.7 / Vuetify 2 standalone application, committed prebuilt `ui/`, one
   Moonraker Git updater. Official Mainsail/Fluidd are not patched by default.
-- `web/scripts/prepare.mjs` copies the legacy `frontend/McuUpdateManagerPanel.vue`
+- `web/scripts/prepare.mjs` copies the legacy `frontend/McuManagerPanel.vue`
   into the active web build. It owns discovery, profiles, wizard, host switches,
   Aldis calls, confirmation promises and operation polling, alongside old UI.
 - Active standalone dialogs: hardware settings, connection, logs, login;
@@ -44,7 +44,7 @@ service restarts are authorized by publication alone.
 ## Acceptance Criteria
 
 - No active `v-dialog`, fullscreen-dialog substitute or mobile device overlay.
-- Deep links, Back/Forward and refresh work under `/server/mcu-update-manager/`.
+- Deep links, Back/Forward and refresh work under `/server/mcu-manager/`.
 - Entering a route never queues a firmware/source write or replays an old plan.
 - Back/cancel/parameter changes clear acknowledgements and pending confirmations.
   Tokens and executable actions are never persisted or restored from storage.

@@ -1,5 +1,5 @@
-from mcu_update_manager.cartographer import cartographer_hardware_info
-from mcu_update_manager.cfg_parser import KlipperConfigParser
+from mcu_manager.cartographer import cartographer_hardware_info
+from mcu_manager.cfg_parser import KlipperConfigParser
 import json
 
 
@@ -52,7 +52,7 @@ def test_conflicting_config_is_not_guessed(tmp_path):
 
 
 def test_discovery_exposes_configured_sensor_without_hardware_probing(tmp_path):
-    from mcu_update_manager.discovery import DiscoverOptions, discover
+    from mcu_manager.discovery import DiscoverOptions, discover
     config = tmp_path / "printer.cfg"
     config.write_text("[mcu probe]\ncanbus_uuid: abcdef123456\n[lis2dw probe]\ni2c_mcu: probe\n")
     runtime = tmp_path / "objects.json"
@@ -68,7 +68,7 @@ def test_discovery_exposes_configured_sensor_without_hardware_probing(tmp_path):
 
 
 def test_upstream_stale_filename_does_not_change_selected_image_path():
-    from mcu_update_manager.cartographer import CartographerFirmware, version_options
+    from mcu_manager.cartographer import CartographerFirmware, version_options
     path = "v4/firmware/6.3.0/CartographerV4_6.3.0_CAN_1M_full_8kib_offset.bin"
     entry = CartographerFirmware.from_row({"filepath": path, "filename": "CartographerV4_6.2.0_CAN_1M_full_8kib_offset.bin",
         "firmware_type": "Cartographer", "protocol": "CAN", "process": "Update", "probe_version": "v4",

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest import mock
 from pathlib import Path
 
-from mcu_update_manager.shared_lock import aldis_operation_lock
+from mcu_manager.shared_lock import aldis_operation_lock
 
 
 class SharedLockContractTests(unittest.TestCase):

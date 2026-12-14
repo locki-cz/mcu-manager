@@ -34,7 +34,7 @@
     "physical_steps": [
       "Power off the printer, disconnect the CAN cable, and connect the board to the host via USB.",
       "Hold BT0, press and release RST, then release BT0 after a few seconds.",
-      "Scan for the BOOTSEL device in MCU Update Manager."
+      "Scan for the BOOTSEL device in MCU Manager."
     ],
     "method": "rp2040_bootsel_make_flash",
     "after_katapult_steps": [

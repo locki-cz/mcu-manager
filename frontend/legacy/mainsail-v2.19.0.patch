@@ -6,9 +6,9 @@ index 7e194189..3dcf261b 100644
              "RolloverToastFailed": "Chyba při převodu logu pro \"{name}\": {message}",
              "RolloverToastSuccessful": "Log pro \"{name}\" byl úspěšně resetován."
          },
-+        "McuUpdateManagerPanel": {
++        "McuManagerPanel": {
 +            "ActionStarted": "{action} spusteno pro {name}",
-+            "AgentMissing": "Backend mcu-update-manager neni dostupny. Pro spravu MCU firmwaru z tohoto panelu nainstalujte a povolte Moonraker extension.",
++            "AgentMissing": "Backend mcu-manager neni dostupny. Pro spravu MCU firmwaru z tohoto panelu nainstalujte a povolte Moonraker extension.",
 +            "ArtifactReady": "Sestaveny firmware je pripraven pro {profile} ({size}).",
 +            "Build": "Sestavit",
 +            "CartographerAwaitingCanReconnect": "Katapult deployer je nahrany. Prepojte Cartographer na CAN a potom obnovte scan.",
@@ -95,7 +95,7 @@ index 7e194189..3dcf261b 100644
 +            "RecoveryTitle": "Je dostupna obnova",
 +            "RecoveryUsb": "USB operace nebyla dokoncena. Nechte kabel pripojeny, znovu prohledejte /dev/serial/by-id a opakujte po navratu zarizeni.",
 +            "Refresh": "Vyhledat zařízení",
-+            "RequestFailed": "Pozadavek mcu-update-manager selhal.",
++            "RequestFailed": "Pozadavek mcu-manager selhal.",
 +            "RestoreSelected": "Obnovit vybranou",
 +            "RetrySafely": "Bezpecne opakovat",
 +            "SaveProfile": "Ulozit profil",
@@ -128,7 +128,7 @@ index 7e194189..3dcf261b 100644
 +            "SummaryReady": "Pripraveno",
 +            "SwitchFirmwareVersion": "Prepnout verzi repozitare Klipper/Kalico",
 +            "SwitchFirmwareVersionQuestion": "Prepnout repozitar Klipper/Kalico na {version}? Dalsi buildy firmwaru pouziji tuto verzi.",
-+            "Title": "mcu-update-manager",
++            "Title": "mcu-manager",
 +            "UnknownChip": "neznamy chip",
 +            "UnknownProfile": "neznamy profil",
 +            "UnknownSize": "neznama velikost",
@@ -151,9 +151,9 @@ index 538ceb46..025b2ca3 100644
              "RolloverToastFailed": "Rollover log for \"{name}\": {message}",
              "RolloverToastSuccessful": "Log for \"{name}\" was successfully reset."
          },
-+        "McuUpdateManagerPanel": {
++        "McuManagerPanel": {
 +            "ActionStarted": "{action} started for {name}",
-+            "AgentMissing": "mcu-update-manager backend is not available. Install and enable the Moonraker extension to manage MCU firmware from this panel.",
++            "AgentMissing": "mcu-manager backend is not available. Install and enable the Moonraker extension to manage MCU firmware from this panel.",
 +            "ArtifactReady": "Built firmware is ready for {profile} ({size}).",
 +            "Build": "Build",
 +            "CartographerAwaitingCanReconnect": "Katapult deployer is flashed. Reconnect Cartographer to CAN, then refresh scan.",
@@ -240,7 +240,7 @@ index 538ceb46..025b2ca3 100644
 +            "RecoveryTitle": "Recovery available",
 +            "RecoveryUsb": "The USB operation did not finish. Keep the cable connected, rescan /dev/serial/by-id and retry after the device reappears.",
 +            "Refresh": "Scan devices",
-+            "RequestFailed": "mcu-update-manager request failed.",
++            "RequestFailed": "mcu-manager request failed.",
 +            "RestoreSelected": "Restore selected",
 +            "RetrySafely": "Retry safely",
 +            "SaveProfile": "Save profile",
@@ -273,7 +273,7 @@ index 538ceb46..025b2ca3 100644
 +            "SummaryReady": "Ready",
 +            "SwitchFirmwareVersion": "Switch Klipper/Kalico repository version",
 +            "SwitchFirmwareVersionQuestion": "Switch the Klipper/Kalico repository to {version}? Firmware builds after this will use that version.",
-+            "Title": "mcu-update-manager",
++            "Title": "mcu-manager",
 +            "UnknownChip": "unknown chip",
 +            "UnknownProfile": "unknown profile",
 +            "UnknownSize": "unknown size",
@@ -296,7 +296,7 @@ index fc4d2df3..e5610a2a 100644
                  <klippy-state-panel></klippy-state-panel>
                  <system-panel></system-panel>
                  <update-panel></update-panel>
-+                <mcu-update-manager-panel></mcu-update-manager-panel>
++                <mcu-manager-panel></mcu-manager-panel>
                  <v-row>
                      <v-col v-if="klipperState === 'ready'" class="col-12 col-sm-6 pb-0 pb-md-3">
                          <endstop-panel></endstop-panel>
@@ -304,7 +304,7 @@ index fc4d2df3..e5610a2a 100644
  import BaseMixin from '@/components/mixins/base'
  import KlippyStatePanel from '@/components/panels/KlippyStatePanel.vue'
  import UpdatePanel from '@/components/panels/Machine/UpdatePanel.vue'
-+import McuUpdateManagerPanel from '@/components/panels/Machine/McuUpdateManagerPanel.vue'
++import McuManagerPanel from '@/components/panels/Machine/McuManagerPanel.vue'
  import LogfilesPanel from '@/components/panels/Machine/LogfilesPanel.vue'
  import EndstopPanel from '@/components/panels/Machine/EndstopPanel.vue'
  import ConfigFilesPanel from '@/components/panels/Machine/ConfigFilesPanel.vue'
@@ -312,7 +312,7 @@ index fc4d2df3..e5610a2a 100644
          ConfigFilesPanel,
          EndstopPanel,
          LogfilesPanel,
-+        McuUpdateManagerPanel,
++        McuManagerPanel,
          UpdatePanel,
          KlippyStatePanel,
      },

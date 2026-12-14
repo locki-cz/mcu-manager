@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import FirmwareController from './FirmwareController'
-import type { McuUpdateManagerOperationStatus } from '../types/firmware'
+import type { McuManagerOperationStatus } from '../types/firmware'
 
 const engines: FirmwareController[] = []
 afterEach(() => { engines.splice(0).forEach(engine => engine.$destroy()); vi.restoreAllMocks(); vi.unstubAllGlobals() })
-function engine(snapshot: McuUpdateManagerOperationStatus) {
+function engine(snapshot: McuManagerOperationStatus) {
   const core = new FirmwareController(); engines.push(core)
   vi.stubGlobal('window', globalThis)
   vi.spyOn(core, 'refresh').mockResolvedValue()
@@ -44,7 +44,7 @@ describe('operation restoration and recovery boundary', () => {
     const confirmation = vi.spyOn(core, 'confirmAction').mockResolvedValue(false)
     await core.acknowledgeRecovery(); expect(api).not.toHaveBeenCalled()
     confirmation.mockResolvedValue(true); await core.acknowledgeRecovery()
-    expect(api.mock.calls.filter(([, init]) => init?.method === 'POST').map(([path]) => path)).toEqual(['/machine/mcu-update-manager/acknowledge_recovery'])
+    expect(api.mock.calls.filter(([, init]) => init?.method === 'POST').map(([path]) => path)).toEqual(['/machine/mcu-manager/acknowledge_recovery'])
     expect(JSON.parse(String(api.mock.calls[0][1]?.body))).toEqual({ job_id: 'job-1', device_checked: true })
   })
   it('retains explicit per-device Aldis outcomes without inventing success', () => {

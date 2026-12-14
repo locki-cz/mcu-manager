@@ -2,13 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import FirmwareController from './FirmwareController'
 import { verifiedKatapultResult } from './setup-resume'
 import { setupDraft } from '../stores/setup-draft'
-import type { McuUpdateManagerCachedJob } from '../types/firmware'
+import type { McuManagerCachedJob } from '../types/firmware'
 
 const engines: FirmwareController[] = []
 afterEach(() => { engines.splice(0).forEach(engine => engine.$destroy()); vi.restoreAllMocks() })
 const id = 'a'.repeat(32)
 const expected = { jobId: id, profileId: 'board', target: 'katapult:usb' }
-const proof: McuUpdateManagerCachedJob = { job_id: id, status: 'ok', action: 'dfu_flash', result: { status: 'ok', profile: { id: 'board' }, target: { firmware_kind: 'katapult', communication: 'usb' } } }
+const proof: McuManagerCachedJob = { job_id: id, status: 'ok', action: 'dfu_flash', result: { status: 'ok', profile: { id: 'board' }, target: { firmware_kind: 'katapult', communication: 'usb' } } }
 function engine() {
   const core = new FirmwareController(); engines.push(core)
   core.status = { devices: [{ id: 'dfu', transport: 'dfu', usb_device: { vid_pid: '0483:df11' } }], profile_catalog: [{ id: 'board', vendor: 'Vendor', name: 'Board', supports_dfu: true, verification: { ready: true, reasons: [] }, settings: { klipper: { processor: 'STM32H723', architecture: 'stm32' }, katapult: { communication: 'usb' } }, initial_flash: { dfu_vid_pid: '0483:df11' }, targets: [{ kind: 'katapult', communication: 'usb', label: 'Katapult (USB)' }] }] }

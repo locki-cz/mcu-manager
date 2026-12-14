@@ -6,8 +6,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from mcu_update_manager.firmware_source import compare_revisions, switch_firmware_ref
-from mcu_update_manager.build_firmware import prepare_selected_source
+from mcu_manager.firmware_source import compare_revisions, switch_firmware_ref
+from mcu_manager.build_firmware import prepare_selected_source
 
 
 class FirmwareSourceTest(unittest.TestCase):
@@ -21,9 +21,9 @@ class FirmwareSourceTest(unittest.TestCase):
             def service(action):
                 if action == "stop":
                     git(repo, "tag", "-f", "selected", "HEAD")
-            with patch("mcu_update_manager.firmware_source.verify_host_preflight"), \
-                 patch("mcu_update_manager.firmware_source.verify_running_host", return_value={"state": "ready"}), \
-                 patch("mcu_update_manager.firmware_source.service_command", side_effect=service):
+            with patch("mcu_manager.firmware_source.verify_host_preflight"), \
+                 patch("mcu_manager.firmware_source.verify_running_host", return_value={"state": "ready"}), \
+                 patch("mcu_manager.firmware_source.service_command", side_effect=service):
                 result = switch_firmware_ref(firmware_ref="selected", klipper_path=str(repo), kalico_path=None,
                                              execute=True, restart_host=True)
             self.assertEqual(result["status"], "ok")
@@ -99,9 +99,9 @@ class FirmwareSourceTest(unittest.TestCase):
             git(repo, "branch", "-M", "main")
             git(repo, "checkout", "--detach")
             (repo / "local-custom.cfg").write_text("custom\n", encoding="utf-8")
-            with patch("mcu_update_manager.firmware_source.verify_host_preflight"), \
-                 patch("mcu_update_manager.firmware_source.service_command") as service, \
-                 patch("mcu_update_manager.firmware_source.verify_running_host", return_value={"state": "ready"}):
+            with patch("mcu_manager.firmware_source.verify_host_preflight"), \
+                 patch("mcu_manager.firmware_source.service_command") as service, \
+                 patch("mcu_manager.firmware_source.verify_running_host", return_value={"state": "ready"}):
                 result = switch_firmware_ref(firmware_ref="return_to_main_branch", klipper_path=str(repo), kalico_path=None, execute=True, restart_host=True)
             self.assertEqual(result["status"], "ok")
             self.assertEqual(git(repo, "branch", "--show-current"), "main")
@@ -111,8 +111,8 @@ class FirmwareSourceTest(unittest.TestCase):
     def test_invalid_ref_is_blocked_without_stopping_host(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             repo = init_repo(Path(temp_dir))
-            with patch("mcu_update_manager.firmware_source.verify_host_preflight"), \
-                 patch("mcu_update_manager.firmware_source.service_command") as service:
+            with patch("mcu_manager.firmware_source.verify_host_preflight"), \
+                 patch("mcu_manager.firmware_source.service_command") as service:
                 result = switch_firmware_ref(firmware_ref="nonexistent-ref", klipper_path=str(repo), kalico_path=None, execute=True, restart_host=True)
             self.assertEqual(result["status"], "blocked")
             service.assert_not_called()
@@ -137,7 +137,7 @@ class FirmwareSourceTest(unittest.TestCase):
     def test_changed_preview_blocks_before_stopping_host(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             repo = init_repo(Path(temp_dir))
-            with patch("mcu_update_manager.firmware_source.service_command") as service:
+            with patch("mcu_manager.firmware_source.service_command") as service:
                 result = switch_firmware_ref(firmware_ref="HEAD", klipper_path=str(repo), kalico_path=None,
                                              execute=True, restart_host=True, expected_current="wrong", expected_selected="wrong")
             self.assertEqual(result["status"], "blocked")
@@ -147,7 +147,7 @@ class FirmwareSourceTest(unittest.TestCase):
 def init_repo(path: Path) -> Path:
     git(path, "init")
     git(path, "config", "user.email", "test@example.invalid")
-    git(path, "config", "user.name", "mcu-update-manager Test")
+    git(path, "config", "user.name", "mcu-manager Test")
     (path / "file.txt").write_text("first\n", encoding="utf-8")
     git(path, "add", "file.txt")
     git(path, "commit", "-m", "first")

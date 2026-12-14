@@ -2,7 +2,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from mcu_update_manager.dfu_target import select_dfu_port
+from mcu_manager.dfu_target import select_dfu_port
 
 
 class DfuTargetTest(unittest.TestCase):

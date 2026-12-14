@@ -26,18 +26,18 @@ def check_printer_and_agent():
         raise ValueError(f"printer is printing, paused, or its state is unavailable: {state!r}")
 
     try:
-        operation = request("/machine/mcu-update-manager/operation")
+        operation = request("/machine/mcu-manager/operation")
     except HTTPError as exc:
         if exc.code != 404:
             raise
     else:
         if not isinstance(operation, dict):
-            raise ValueError("mcu-update-manager operation status is invalid")
+            raise ValueError("mcu-manager operation status is invalid")
         job = operation.get("job")
         if job is not None and (not isinstance(job, dict) or job.get("status") not in {"queued", "running", "ok", "failed", "blocked", "interrupted", "cancelled"}):
-            raise ValueError("mcu-update-manager operation status cannot be verified")
+            raise ValueError("mcu-manager operation status cannot be verified")
         if isinstance(job, dict) and job.get("status") in {"queued", "running"}:
-            raise ValueError("mcu-update-manager is currently running an operation")
+            raise ValueError("mcu-manager is currently running an operation")
 
     agents = request("/server/extensions/list").get("agents")
     if not isinstance(agents, list):
@@ -126,18 +126,18 @@ def report_cartographer():
 
 
 def verify_manager_registration(config):
-    registration = config.get("update_manager mcu-update-manager")
+    registration = config.get("update_manager mcu-manager")
     if not isinstance(registration, dict):
-        raise ValueError("mcu-update-manager registration is missing from Moonraker's active configuration")
+        raise ValueError("mcu-manager registration is missing from Moonraker's active configuration")
     expected = {"type": "git_repo", "channel": "dev", "primary_branch": "main",
-                "origin": "https://github.com/locki-cz/mcu-update-manager.git"}
+                "origin": "https://github.com/locki-cz/mcu-manager.git"}
     for key, value in expected.items():
         if registration.get(key) != value:
-            raise ValueError(f"mcu-update-manager registration has unexpected {key}")
+            raise ValueError(f"mcu-manager registration has unexpected {key}")
     path = Path(registration.get("path", "")).expanduser().resolve()
-    if path != (Path.home() / "mcu-update-manager").resolve():
-        raise ValueError("mcu-update-manager update path does not match the installation")
-    print("mcu-update-manager: automatically registered with Moonraker Update Manager")
+    if path != (Path.home() / "mcu-manager").resolve():
+        raise ValueError("mcu-manager update path does not match the installation")
+    print("mcu-manager: automatically registered with Moonraker Update Manager")
 
 
 def main():

@@ -39,7 +39,7 @@
     "physical_steps": [
       "Power off the printer and disconnect USB and CAN cables from the SB2040.",
       "Hold BOOT while connecting the USB cable to the host, then release BOOT after a few seconds.",
-      "Scan for the RP2040 BOOTSEL device in MCU Update Manager."
+      "Scan for the RP2040 BOOTSEL device in MCU Manager."
     ],
     "artifact": "~/katapult/out/katapult.uf2",
     "command": "make flash FLASH_DEVICE=2e8a:0003",

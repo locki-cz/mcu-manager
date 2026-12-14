@@ -3,7 +3,7 @@
     <button class="skip-link" type="button" @click="focusContent">Skip to content</button>
     <div v-if="workspace" class="workspace redesign">
       <aside class="navigation" aria-label="Main navigation">
-        <div class="brand"><img class="mcu-icon brand-icon" :src="'./mcu-icon.png'" alt=""><span>MCU Update<br>Manager</span></div>
+        <div class="brand"><img class="mcu-icon brand-icon" :src="'./mcu-icon.png'" alt=""><span>MCU Manager</span></div>
         <nav><a v-for="item in navigation" :key="item.id" :href="'#/' + item.id" :class="{ active: workspace.view === item.id || (item.id === 'devices' && workspace.view === 'add-device') }"><v-icon small>{{ item.icon }}</v-icon>{{ item.label }}</a></nav>
         <a class="back-link" :href="workspace.printerUrl">Back to printer</a>
       </aside>

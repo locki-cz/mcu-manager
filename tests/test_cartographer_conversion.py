@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import time
 import unittest
 from unittest.mock import patch
-from mcu_update_manager.cartographer import (
+from mcu_manager.cartographer import (
     conversion_candidate, validate_conversion_request, read_usb_to_can_state,
     switch_cartographer_usb_to_can,
 )
@@ -47,26 +47,26 @@ class ConversionTests(unittest.TestCase):
             self.assertIsNotNone(read_usb_to_can_state(root))
 
     def test_non_1m_deployer_is_refused_before_any_subprocess(self):
-        with patch("mcu_update_manager.cartographer.subprocess.run") as run:
+        with patch("mcu_manager.cartographer.subprocess.run") as run:
             with self.assertRaisesRegex(ValueError, "fixed at 1000000"):
                 switch_cartographer_usb_to_can(cartographer_firmware_path=None,
                     device_serial="/dev/example", can_bitrate="500000", execute=True)
             run.assert_not_called()
 
     def test_phase_two_without_a_conversion_cannot_execute(self):
-        with patch("mcu_update_manager.cartographer.read_usb_to_can_state", return_value=None), patch(
-                "mcu_update_manager.cartographer.subprocess.run") as run:
+        with patch("mcu_manager.cartographer.read_usb_to_can_state", return_value=None), patch(
+                "mcu_manager.cartographer.subprocess.run") as run:
             with self.assertRaises(ValueError):
                 switch_cartographer_usb_to_can(cartographer_firmware_path=None, phase="flash_can",
                     canbus_uuid="bbbbbbbbbbbb", execute=True)
             run.assert_not_called()
 
     def test_status_never_confirms_or_infers_chip_for_a_candidate(self):
-        from mcu_update_manager.status import append_pending_usb_to_can_device
+        from mcu_manager.status import append_pending_usb_to_can_device
         discovery = {"devices": [], "can_nodes": [
             {"uuid": "bbbbbbbbbbbb", "interface": "can1", "application": "Katapult"}]}
-        with patch("mcu_update_manager.status.read_usb_to_can_state", return_value=self.state()), patch(
-                "mcu_update_manager.status.inspect_cartographer_device", return_value=None):
+        with patch("mcu_manager.status.read_usb_to_can_state", return_value=self.state()), patch(
+                "mcu_manager.status.inspect_cartographer_device", return_value=None):
             append_pending_usb_to_can_device(discovery, {}, cartographer_firmware_path=None,
                 can_bitrate="1000000", build_root="builds")
         candidate = discovery["devices"][0]

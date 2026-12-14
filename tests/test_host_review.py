@@ -1,9 +1,9 @@
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
 from io import BytesIO
-from mcu_update_manager.moonraker_component import refresh_klipper_updater
-from mcu_update_manager.confirmed_plans import ConfirmedPlans
-from mcu_update_manager.moonraker_component import MCUUpdateManagerComponent
+from mcu_manager.moonraker_component import refresh_klipper_updater
+from mcu_manager.confirmed_plans import ConfirmedPlans
+from mcu_manager.moonraker_component import MCUManagerComponent
 
 
 class Request:
@@ -15,21 +15,21 @@ class Request:
 
 class HostReviewTest(unittest.IsolatedAsyncioTestCase):
     def test_updater_refresh_is_targeted_and_nonfatal(self):
-        with patch('mcu_update_manager.moonraker_component.urlopen', return_value=BytesIO(b'{"result":{}}')) as send:
+        with patch('mcu_manager.moonraker_component.urlopen', return_value=BytesIO(b'{"result":{}}')) as send:
             self.assertTrue(refresh_klipper_updater('http://localhost/'))
             request = send.call_args.args[0]
             self.assertEqual(request.get_method(), 'POST')
             self.assertEqual(request.full_url, 'http://localhost/machine/update/refresh?name=klipper')
-        with patch('mcu_update_manager.moonraker_component.urlopen', side_effect=TimeoutError()):
+        with patch('mcu_manager.moonraker_component.urlopen', side_effect=TimeoutError()):
             self.assertFalse(refresh_klipper_updater('http://localhost'))
 
     async def asyncSetUp(self):
-        self.component = MCUUpdateManagerComponent.__new__(MCUUpdateManagerComponent)
+        self.component = MCUManagerComponent.__new__(MCUManagerComponent)
         self.component.klipper_path = '~/klipper'
         self.component.kalico_path = '~/kalico'
         self.component.moonraker_url = 'http://localhost'
         self.component.confirmed_plans = ConfirmedPlans()
-        self.component._base_command = Mock(return_value=['python', '-m', 'mcu_update_manager.cli'])
+        self.component._base_command = Mock(return_value=['python', '-m', 'mcu_manager.cli'])
         self.component._ensure_host_not_printing = AsyncMock()
         self.component._start_operation = AsyncMock(return_value={'status': 'queued'})
         self.component._run_json = AsyncMock(return_value={'status': 'planned', 'comparison': {'current': 'a' * 40, 'selected': 'b' * 40}})

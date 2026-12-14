@@ -1,10 +1,10 @@
 from pathlib import Path
 import unittest
 
-from mcu_update_manager.dfu_flash import firmware_targets, generate_katapult_dot_config
-from mcu_update_manager.prepare_build import generate_klipper_dot_config
-from mcu_update_manager.profiles import load_profiles
-from mcu_update_manager.status import device_actions
+from mcu_manager.dfu_flash import firmware_targets, generate_katapult_dot_config
+from mcu_manager.prepare_build import generate_klipper_dot_config
+from mcu_manager.profiles import load_profiles
+from mcu_manager.status import device_actions
 from tools.apply_reviewed_profiles import records, ALIASES
 
 ROOT = Path(__file__).resolve().parents[1]

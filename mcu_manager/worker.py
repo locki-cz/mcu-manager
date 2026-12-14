@@ -58,14 +58,14 @@ def worker_alive(journal):
 
 
 async def execute_job(operation, journal):
-    from .moonraker_component import MCUUpdateManagerComponent
+    from .moonraker_component import MCUManagerComponent
     settings = operation.get('worker_settings')
     command = operation.get('worker_command')
     if (not isinstance(settings, dict) or set(settings) != set(SETTINGS)
             or not isinstance(command, list) or not command or not all(isinstance(value, str) for value in command)):
         finish_operation(journal, operation, status='failed', error='Invalid worker job; no command was executed.')
         return
-    component = MCUUpdateManagerComponent.__new__(MCUUpdateManagerComponent)
+    component = MCUManagerComponent.__new__(MCUManagerComponent)
     for key in SETTINGS:
         value = settings[key]
         setattr(component, key, Path(value) if key in {'repo_path', 'cache_path', 'custom_profile_dir'} else value)

@@ -75,7 +75,7 @@
 - Reuse existing confirmed flash plans, DFU/Katapult wizard, Aldis Update/Update All and saved-artifact workflows. Keep the legacy embedded panel source available.
 - Record completed MCU Manager operations and observed finished Aldis runs without executable job payloads. Do not invent missing historical versions or timestamps.
 - Add Moonraker login, same-origin authenticated requests, read-only demo, profile-issue drafts and persistent activity output.
-- Add the curl installer, Mainsail sidebar link and nginx integration. Keep a single `mcu-update-manager` Git updater for the backend, catalogue and committed standalone GUI; no printer-side frontend compilation.
+- Add the curl installer, Mainsail sidebar link and nginx integration. Keep a single `mcu-manager` Git updater for the backend, catalogue and committed standalone GUI; no printer-side frontend compilation.
 - Serve only public UI files over a loopback-only read-only service. Restrictive Git checkout permissions do not require widening home/config permissions.
 - Back up and remove detected legacy embedded Machine/Settings panels by restoring checksum-pinned official Mainsail 2.19.0 / Fluidd 1.38.1 files, preserving `config.json`. Archive the old Mainsail patch; default installation no longer adds a Machine panel.
 - Validate nginx before reload, refuse printing/active firmware operations, preserve conflicting/manual installations, and roll back changed files on failure. Extend project-only uninstall to remove the standalone navigation/service.
@@ -110,7 +110,7 @@
 
 ## v0.1.0 Beta - 2026-12-05
 
-Fresh-install naming: mcu-update-manager in the panel, software updates, user
+Fresh-install naming: mcu-manager in the panel, software updates, user
 configuration paths and API namespace. The beta UI and backend must be installed
 together; old test builds are not compatible with this namespace.
 

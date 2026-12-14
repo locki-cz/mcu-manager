@@ -30,15 +30,15 @@ _write_request = ContextVar("mcu_write_request", default=None)
 _operation_lock_owned = ContextVar("mcu_operation_lock_owned", default=False)
 
 
-def load_component(config: Any) -> "MCUUpdateManagerComponent":
-    return MCUUpdateManagerComponent(config)
+def load_component(config: Any) -> "MCUManagerComponent":
+    return MCUManagerComponent(config)
 
 
-class MCUUpdateManagerComponent:
+class MCUManagerComponent:
     def __init__(self, config: Any) -> None:
         self.server = config.get_server()
         self.enabled = config.getboolean("enabled", True)
-        self.repo_path = Path(config.get("repo_path", "~/mcu-update-manager")).expanduser()
+        self.repo_path = Path(config.get("repo_path", "~/mcu-manager")).expanduser()
         self.printer_cfg = config.get("printer_cfg", "~/printer_data/config/printer.cfg")
         self.serial_dir = config.get("serial_dir", "/dev/serial/by-id")
         self.devices_path = config.get("devices_path", "devices.yaml")
@@ -49,7 +49,7 @@ class MCUUpdateManagerComponent:
         self.kalico_path = config.get("kalico_path", "~/kalico")
         self.cartographer_firmware_path = config.get("cartographer_firmware_path", "~/cartographer_firmware")
         self.profile_dirs = config.get("profile_dirs", "profiles")
-        self.custom_profile_dir = Path(config.get("custom_profile_dir", "~/printer_data/config/mcu-update-manager/profiles")).expanduser()
+        self.custom_profile_dir = Path(config.get("custom_profile_dir", "~/printer_data/config/mcu-manager/profiles")).expanduser()
         self.build_root = config.get("build_root", "builds")
         self.artifact_root = config.get("artifact_root", "artifacts")
         self.cache_path = self.repo_path / config.get("cache_path", "cache/operation.json")
@@ -64,94 +64,94 @@ class MCUUpdateManagerComponent:
         if not self.enabled:
             return
 
-        self.server.register_endpoint("/machine/mcu-update-manager/protocol", ["GET"], self._handle_protocol)
-        self.server.register_endpoint("/machine/mcu-update-manager/history", ["GET"], self._handle_history)
-        self.server.register_endpoint("/machine/mcu-update-manager/acknowledge_recovery", ["POST"], self._write_handler(self._handle_acknowledge_recovery))
+        self.server.register_endpoint("/machine/mcu-manager/protocol", ["GET"], self._handle_protocol)
+        self.server.register_endpoint("/machine/mcu-manager/history", ["GET"], self._handle_history)
+        self.server.register_endpoint("/machine/mcu-manager/acknowledge_recovery", ["POST"], self._write_handler(self._handle_acknowledge_recovery))
 
         self.server.register_endpoint(
-            "/machine/mcu-update-manager/status",
+            "/machine/mcu-manager/status",
             ["GET"],
             self._handle_status,
         )
         self.server.register_endpoint(
-            "/machine/mcu-update-manager/operation",
+            "/machine/mcu-manager/operation",
             ["GET"],
             self._handle_operation,
         )
         self.server.register_endpoint(
-            "/machine/mcu-update-manager/log",
+            "/machine/mcu-manager/log",
             ["GET"],
             self._handle_log,
         )
         self.server.register_endpoint(
-            "/machine/mcu-update-manager/confirm",
+            "/machine/mcu-manager/confirm",
             ["POST"],
             self._write_handler(self._handle_confirm),
         )
         self.server.register_endpoint(
-            "/machine/mcu-update-manager/profile",
+            "/machine/mcu-manager/profile",
             ["GET"],
             self._handle_get_profile,
         )
         self.server.register_endpoint(
-            "/machine/mcu-update-manager/profile/options",
+            "/machine/mcu-manager/profile/options",
             ["GET"],
             self._handle_profile_options,
         )
         self.server.register_endpoint(
-            "/machine/mcu-update-manager/profile/save",
+            "/machine/mcu-manager/profile/save",
             ["POST"],
             self._write_handler(self._handle_save_profile),
         )
         self.server.register_endpoint(
-            "/machine/mcu-update-manager/switch_firmware_ref",
+            "/machine/mcu-manager/switch_firmware_ref",
             ["POST"],
             self._write_handler(self._handle_switch_firmware_ref),
         )
         self.server.register_endpoint(
-            "/machine/mcu-update-manager/compare_firmware_ref",
+            "/machine/mcu-manager/compare_firmware_ref",
             ["POST"],
             self._handle_compare_firmware_ref,
         )
         self.server.register_endpoint(
-            "/machine/mcu-update-manager/build",
+            "/machine/mcu-manager/build",
             ["POST"],
             self._write_handler(self._handle_build),
         )
         self.server.register_endpoint(
-            "/machine/mcu-update-manager/update_legacy",
+            "/machine/mcu-manager/update_legacy",
             ["POST"],
             self._write_handler(self._handle_update_legacy),
         )
-        self.server.register_endpoint('/machine/mcu-update-manager/update_all', ['POST'],
+        self.server.register_endpoint('/machine/mcu-manager/update_all', ['POST'],
                                       self._write_handler(self._handle_update_all))
         self.server.register_endpoint(
-            "/machine/mcu-update-manager/flash",
+            "/machine/mcu-manager/flash",
             ["POST"],
             self._write_handler(self._handle_flash),
         )
         self.server.register_endpoint(
-            "/machine/mcu-update-manager/cartographer_flash",
+            "/machine/mcu-manager/cartographer_flash",
             ["POST"],
             self._write_handler(self._handle_cartographer_flash),
         )
         self.server.register_endpoint(
-            "/machine/mcu-update-manager/cartographer_usb_to_can",
+            "/machine/mcu-manager/cartographer_usb_to_can",
             ["POST"],
             self._write_handler(self._handle_cartographer_usb_to_can),
         )
         self.server.register_endpoint(
-            "/machine/mcu-update-manager/cartographer_dfu_flash",
+            "/machine/mcu-manager/cartographer_dfu_flash",
             ["POST"],
             self._write_handler(self._handle_cartographer_dfu_flash),
         )
         self.server.register_endpoint(
-            "/machine/mcu-update-manager/dfu_flash",
+            "/machine/mcu-manager/dfu_flash",
             ["POST"],
             self._write_handler(self._handle_dfu_flash),
         )
         self.server.register_endpoint(
-            "/machine/mcu-update-manager/verify",
+            "/machine/mcu-manager/verify",
             ["POST"],
             self._write_handler(self._handle_verify),
         )
@@ -191,7 +191,7 @@ class MCUUpdateManagerComponent:
     def _write_handler(self, handler):
         async def checked(web_request):
             if web_request.get_int("protocol_version", 0) != 2:
-                raise self.server.error("Frontend/backend protocol mismatch. Install matching mcu-update-manager UI and backend before making changes.")
+                raise self.server.error("Frontend/backend protocol mismatch. Install matching mcu-manager UI and backend before making changes.")
             context = _write_request.set(web_request)
             try:
                 return await handler(web_request)
@@ -835,7 +835,7 @@ class MCUUpdateManagerComponent:
 
     def _base_command(self) -> list[str]:
         python = sys.executable or "python3"
-        return [python, "-m", "mcu_update_manager.cli"]
+        return [python, "-m", "mcu_manager.cli"]
 
     def _profile_args(self) -> list[str]:
         return ["--profiles", *self._profile_paths()]
@@ -878,7 +878,7 @@ class MCUUpdateManagerComponent:
             raise self.server.error(
                 "\n".join(
                     [
-                        f"mcu-update-manager command failed with exit code {process.returncode}.",
+                        f"mcu-manager command failed with exit code {process.returncode}.",
                         f"Command: {' '.join(command)}",
                         f"Output: {detail}",
                     ]
@@ -888,12 +888,12 @@ class MCUUpdateManagerComponent:
         try:
             return json.loads(stdout.decode())
         except json.JSONDecodeError as exc:
-            raise self.server.error(f"Invalid mcu-update-manager JSON output: {exc}") from exc
+            raise self.server.error(f"Invalid mcu-manager JSON output: {exc}") from exc
 
     async def _start_operation(self, action: str, device_id: str | None, command: list[str]) -> dict[str, Any]:
         from .worker import worker_ready, SETTINGS
         if not worker_ready(self.cache_path):
-            raise self.server.error("The supervised mcu-update-manager worker is not running. Install/start the worker service before changing firmware or sources.")
+            raise self.server.error("The supervised mcu-manager worker is not running. Install/start the worker service before changing firmware or sources.")
         if device_id is not None:
             from .path_safety import device_component
             device_component(device_id)
@@ -906,7 +906,7 @@ class MCUUpdateManagerComponent:
         }:
             raise self.server.error("A firmware write was interrupted. Verify and recover the physical device before resetting the operation journal; automatic retry is blocked.")
         if (self.active_task and not self.active_task.done()) or is_active(cached):
-            raise self.server.error("Another mcu-update-manager operation is already running.")
+            raise self.server.error("Another mcu-manager operation is already running.")
 
         if action in {"flash", "legacy_update", "dfu_flash", "cartographer_flash", "cartographer_dfu_flash", "cartographer_usb_to_can", "bulk_update"}:
             request = _write_request.get()

@@ -33,7 +33,7 @@
     "dfu_vid_pid": "0483:df11",
     "physical_steps": [
       "Power off the printer and install the BOOT jumper.",
-      "Power the board and press RESET; scan for the DFU device in MCU Update Manager."
+      "Power the board and press RESET; scan for the DFU device in MCU Manager."
     ],
     "method": "dfu_util",
     "after_katapult_steps": [

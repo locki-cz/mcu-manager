@@ -3,7 +3,7 @@
                 <v-alert v-if="core.customProfileError" dense text type="error">{{ core.customProfileError }}</v-alert>
                 <v-alert v-if="core.customHardwareOptionsError" dense text type="error">
                     Hardware choices could not be loaded: {{ core.customHardwareOptionsError }}
-                    Update the mcu-update-manager backend and restart Moonraker.
+                    Update the mcu-manager backend and restart Moonraker.
                     <v-btn small text color="error" :loading="core.customHardwareOptionsLoading" @click="core.loadCustomHardwareOptions">Retry</v-btn>
                 </v-alert>
                 <v-alert dense text type="warning">

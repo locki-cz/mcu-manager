@@ -7,10 +7,10 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from mcu_update_manager.profiles import load_profiles, load_simple_yaml
-from mcu_update_manager.prepare_build import generate_klipper_dot_config
-from mcu_update_manager.dfu_flash import generate_katapult_dot_config
-from mcu_update_manager.hardware_options import processor_options
+from mcu_manager.profiles import load_profiles, load_simple_yaml
+from mcu_manager.prepare_build import generate_klipper_dot_config
+from mcu_manager.dfu_flash import generate_katapult_dot_config
+from mcu_manager.hardware_options import processor_options
 
 CAN = 'https://canbus.esoterical.online/toolhead_flashing/common_hardware/'
 USB = 'https://usb.esoterical.online/hardware_config/'
@@ -84,7 +84,7 @@ def records():
             'https://github.com/user-attachments/assets/08d8e876-2cbf-462c-98da-49e44e34b3bc'], led='gpio24')
     erb_steps = ['Power the board with 24V as specified by FYSETC and connect USB-C to the host.',
                  'Hold BOOTSEL, press RST for 0.5 seconds, release RST, wait 3 seconds, then release BOOTSEL.',
-                 'Use Scan for devices in MCU Update Manager and select the RP2040 BOOTSEL device.']
+                 'Use Scan for devices in MCU Manager and select the RP2040 BOOTSEL device.']
     add(['fysetc_erb_v10_usb'], rp('usb', offset='No bootloader'), ERB + 'V1.0',
         ['https://user-images.githubusercontent.com/46523240/250621155-6161226d-e69b-42d0-9d05-fd7bc45cc3c5.png'],
         katapult=False, steps=erb_steps, note='Manufacturer documents direct USB firmware without Katapult.')
@@ -321,7 +321,7 @@ def apply():
 
 
 def write_review_report(updates):
-    from mcu_update_manager.profiles import automatic_build_ready
+    from mcu_manager.profiles import automatic_build_ready
     current = load_profiles([ROOT / 'profiles'])
     choices = [profile for profile in current if not profile.alias_of]
     complete = [profile for profile in choices if profile.category == 'mcu' and automatic_build_ready(profile.build)]

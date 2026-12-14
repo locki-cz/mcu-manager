@@ -1,11 +1,11 @@
 import { Component, Vue } from 'vue-property-decorator'
-import type { McuUpdateManagerCachedJob, McuUpdateManagerOperation } from '../types/firmware'
+import type { McuManagerCachedJob, McuManagerOperation } from '../types/firmware'
 
 @Component
 export default class OperationState extends Vue {
   operationOpen = false
-  latestJob: McuUpdateManagerCachedJob | null = null
-  latestOperation: McuUpdateManagerOperation | null = null
+  latestJob: McuManagerCachedJob | null = null
+  latestOperation: McuManagerOperation | null = null
   restoringOperation = false
   operationRunning = false
   operationDevice = ''

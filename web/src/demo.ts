@@ -65,10 +65,10 @@ const history = { scope: 'Illustrative data. No printer is connected in demo mod
 export function demoFetch(path: string, init?: RequestInit): Response {
   const isStatus = path === '/server/extensions/request' && JSON.parse(String(init?.body || '{}')).method === 'status'
   const method = init?.method?.toUpperCase() || 'GET'
-  const isComparison = path === '/machine/mcu-update-manager/compare_firmware_ref'
+  const isComparison = path === '/machine/mcu-manager/compare_firmware_ref'
   if (!['GET', 'HEAD'].includes(method) && !(method === 'POST' && (isStatus || isComparison))) return new Response(JSON.stringify({ error: { message: 'Demo mode is read-only. No command was sent.' } }), { status: 403 })
   let result: unknown = {}
-  if (path.includes('/mcu-update-manager/status')) result = { devices, profile_catalog: profiles, firmware_source: { ref: 'current', repositories: {
+  if (path.includes('/mcu-manager/status')) result = { devices, profile_catalog: profiles, firmware_source: { ref: 'current', repositories: {
     active_source: 'klipper', default_project: 'kalico', sources: [{ name: 'klipper', project: 'kalico', channel: 'kalico', version: target, branch: 'main', upstream: 'origin/main', full_head: 'c'.repeat(40), remote: 'https://github.com/KalicoCrew/kalico.git', tracked_dirty: false }],
     version_options: revisions, update_available: false } }, discovery: { scanned_at: '2026-12-07T10:30:00Z' } }
   else if (isComparison) {
@@ -82,6 +82,6 @@ export function demoFetch(path: string, init?: RequestInit): Response {
   else if (path === '/server/extensions/list') result = { agents: [{ name: 'aldis' }] }
   else if (isStatus) result = { api_version: 1, host: { software_version: target }, blocker: null, run: null,
     mcus: devices.map(device => ({ name: device.id === 'mcu' ? 'mcu' : `mcu ${device.id}`, state: device.id === 'cartographer' ? 'current' : 'update_available', actions: device.id === 'cartographer' ? [] : ['update'] })) }
-  else if (path.startsWith('/machine/mcu-update-manager/log')) result = { content: 'Demo log: programming complete; MCU reconnected.', filename: 'demo.log' }
+  else if (path.startsWith('/machine/mcu-manager/log')) result = { content: 'Demo log: programming complete; MCU reconnected.', filename: 'demo.log' }
   return new Response(JSON.stringify({ result }), { status: 200 })
 }

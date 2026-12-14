@@ -1,6 +1,6 @@
-import type { McuUpdateManagerStatus } from './types/firmware'
+import type { McuManagerStatus } from './types/firmware'
 
-export type CatalogProfile = NonNullable<McuUpdateManagerStatus['profile_catalog']>[number]
+export type CatalogProfile = NonNullable<McuManagerStatus['profile_catalog']>[number]
 
 export function profileCategory(profile: CatalogProfile): string {
   return profile.category || (profile.family === 'adapter' ? 'adapter' : profile.vendor === 'Cartographer' ? 'vendor' : 'mcu')

@@ -6,8 +6,8 @@ import hashlib
 import json
 import unittest
 
-from mcu_update_manager.flash_firmware import flash_output_dir, mark_last_good_artifact
-from mcu_update_manager.status import artifact_history_for_device
+from mcu_manager.flash_firmware import flash_output_dir, mark_last_good_artifact
+from mcu_manager.status import artifact_history_for_device
 
 
 class ArtifactRestoreTest(unittest.TestCase):

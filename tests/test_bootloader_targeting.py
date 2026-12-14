@@ -3,10 +3,10 @@ import struct
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from mcu_update_manager.dfu_flash import bootsel_target_command, verify_rp2040_uf2, verify_bootsel_transfer
-from mcu_update_manager.flash_firmware import verify_can_image_address
-from mcu_update_manager.flash_plan import katapult_status_command
-from mcu_update_manager.cartographer import cartographer_probe_version, select_vendor_firmware, version_options, CartographerFirmware
+from mcu_manager.dfu_flash import bootsel_target_command, verify_rp2040_uf2, verify_bootsel_transfer
+from mcu_manager.flash_firmware import verify_can_image_address
+from mcu_manager.flash_plan import katapult_status_command
+from mcu_manager.cartographer import cartographer_probe_version, select_vendor_firmware, version_options, CartographerFirmware
 
 
 class BootloaderTargetingTests(unittest.TestCase):

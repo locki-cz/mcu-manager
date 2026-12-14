@@ -47,7 +47,7 @@ def main() -> None:
 
 
 def download(url: str, path: Path) -> None:
-    request = Request(url, headers={"User-Agent": "MCU-Update-Manager/0.1"})
+    request = Request(url, headers={"User-Agent": "MCU-Manager/0.1"})
     with urlopen(request, timeout=30) as response:
         path.write_bytes(response.read())
 

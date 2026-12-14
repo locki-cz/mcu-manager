@@ -1,6 +1,6 @@
 // Fluidd rebuilds its navigation after Moonraker reconnects.
 (() => {
-  const href = '/server/mcu-update-manager/'
+  const href = '/server/mcu-manager/'
   const selector = '.v-navigation-drawer .nav-items'
   function mount() {
     for (const nav of document.querySelectorAll(selector)) {
@@ -11,7 +11,7 @@
       link.href = href
       link.target = '_blank'
       link.rel = 'noopener noreferrer'
-      link.title = 'MCU Update Manager'
+      link.title = 'MCU Manager'
       link.setAttribute('aria-label', link.title)
       link.className = 'v-list-item v-list-item--link'
       const icon = document.createElement('span')

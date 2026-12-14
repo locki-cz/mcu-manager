@@ -10,8 +10,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from tools.audit_ezflash_guides import key
-from mcu_update_manager.dfu_flash import missing_build_settings
-from mcu_update_manager.profiles import automatic_build_ready, load_profiles
+from mcu_manager.dfu_flash import missing_build_settings
+from mcu_manager.profiles import automatic_build_ready, load_profiles
 
 
 def reference_settings(entry: dict) -> dict:

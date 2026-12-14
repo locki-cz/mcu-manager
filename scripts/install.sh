@@ -31,18 +31,18 @@ esac
 # MAINSAIL_DIR remains the internal UI-root variable for existing rollback receipts.
 MOONRAKER_DIR=${MOONRAKER_DIR:-$HOME/moonraker}
 MOONRAKER_CONF=${MOONRAKER_CONF:-$HOME/printer_data/config/moonraker.conf}
-COMPONENT="$MOONRAKER_DIR/moonraker/components/mcu_update_manager.py"
+COMPONENT="$MOONRAKER_DIR/moonraker/components/mcu_manager.py"
 RELEASE_TAG=v0.1.3
 if [[ "$MCU_FRONTEND" == fluidd ]]; then
-    ASSET=fluidd-mcu-update-manager-v1.38.1-v0.1.3.tar.gz
+    ASSET=fluidd-mcu-manager-v1.38.1-v0.1.3.tar.gz
     UI_SHA256=b2e9b3ea7b02bcfaef8c05891fa029b37bbba68054624c703894539b0fb4ed72
 else
-    ASSET=mainsail-mcu-update-manager-v2.19.0-v0.1.3.tar.gz
+    ASSET=mainsail-mcu-manager-v2.19.0-v0.1.3.tar.gz
     UI_SHA256=999c7907d2e6f93b4b343628e07c69261921d1653c43ffa0eae14939a1fc60ab
 fi
-DOWNLOAD_URL="https://github.com/locki-cz/mcu-update-manager/releases/download/$RELEASE_TAG/$ASSET"
-USER_CONFIG="$HOME/printer_data/config/mcu-update-manager/mcu-update-manager.cfg"
-UI_RECEIPT="$HOME/printer_data/config/mcu-update-manager/ui-installation.json"
+DOWNLOAD_URL="https://github.com/locki-cz/mcu-manager/releases/download/$RELEASE_TAG/$ASSET"
+USER_CONFIG="$HOME/printer_data/config/mcu-manager/mcu-manager.cfg"
+UI_RECEIPT="$HOME/printer_data/config/mcu-manager/ui-installation.json"
 INCLUDE="[include $USER_CONFIG]"
 
 if [[ ! -d "$MAINSAIL_DIR" || ! -f "$MAINSAIL_DIR/index.html" || ! -f "$MOONRAKER_CONF" || ! -d "$MOONRAKER_DIR/moonraker/components" ]]; then
@@ -56,12 +56,12 @@ for path in "$MAINSAIL_DIR/index.html" "$MOONRAKER_CONF" "$MOONRAKER_DIR/moonrak
         exit 1
     fi
 done
-if grep -Fqx '[include ~/mcu-update-manager/mcu-update-manager.cfg]' "$MOONRAKER_CONF"; then
+if grep -Fqx '[include ~/mcu-manager/mcu-manager.cfg]' "$MOONRAKER_CONF"; then
     echo 'Existing tilde-based MCU Manager include requires manual review; no changes were made.' >&2
     exit 1
 fi
-if [[ "$REPO_DIR" != "$HOME/mcu-update-manager" ]]; then
-    echo 'This beta requires a checkout at ~/mcu-update-manager.' >&2
+if [[ "$REPO_DIR" != "$HOME/mcu-manager" ]]; then
+    echo 'This beta requires a checkout at ~/mcu-manager.' >&2
     exit 1
 fi
 installed_version=$(tr -d '\r\n' < "$MAINSAIL_DIR/.version" 2>/dev/null || true)
@@ -75,14 +75,14 @@ done
 
 # Only a clean official checkout can be maintained safely by Moonraker.
 command -v git >/dev/null || { echo 'Git is required.' >&2; exit 1; }
-if [[ "$(git -C "$REPO_DIR" remote get-url origin)" != 'https://github.com/locki-cz/mcu-update-manager.git' ]] || \
+if [[ "$(git -C "$REPO_DIR" remote get-url origin)" != 'https://github.com/locki-cz/mcu-manager.git' ]] || \
    [[ "$(git -C "$REPO_DIR" symbolic-ref --quiet --short HEAD)" != 'main' ]] || \
    [[ -n "$(git -C "$REPO_DIR" status --porcelain --untracked-files=no)" ]]; then
     echo 'A clean official Git checkout on main is required for Moonraker updates. Existing files were not changed.' >&2
     exit 1
 fi
-if [[ -e "$USER_CONFIG" || -e "$UI_RECEIPT" ]] || grep -Eiq '^[[:space:]]*\[(mcu_update_manager|update_manager[[:space:]]+mcu_update_manager)\]' "$MOONRAKER_CONF" || \
-   grep -Eq '^[[:space:]]*\[(update_manager[[:space:]]+mcu-update-manager|include[[:space:]]+.*mcu[_-]update[_-]manager.*\.cfg)\]' "$MOONRAKER_CONF"; then
+if [[ -e "$USER_CONFIG" || -e "$UI_RECEIPT" ]] || grep -Eiq '^[[:space:]]*\[(mcu_manager|update_manager[[:space:]]+mcu_manager)\]' "$MOONRAKER_CONF" || \
+   grep -Eq '^[[:space:]]*\[(update_manager[[:space:]]+mcu-manager|include[[:space:]]+.*mcu[_-]update[_-]manager.*\.cfg)\]' "$MOONRAKER_CONF"; then
     echo 'Existing MCU Manager configuration found. Migration requires manual review; nothing was changed.' >&2
     exit 1
 fi
@@ -92,7 +92,7 @@ if [[ -e "$COMPONENT" || -L "$COMPONENT" ]]; then
         exit 1
     fi
 fi
-worker_state=$(systemctl show --property=LoadState --value mcu-update-manager-worker.service 2>/dev/null || true)
+worker_state=$(systemctl show --property=LoadState --value mcu-manager-worker.service 2>/dev/null || true)
 if [[ "$worker_state" != 'not-found' ]]; then
     echo 'Existing or unidentifiable worker service found; refusing to overwrite it.' >&2
     exit 1
@@ -269,7 +269,7 @@ echo 'Existing Aldis binaries are preserved. Aldis 0.4.0 predates the USB-CAN br
 
 python3 "$REPO_DIR/scripts/install_safety.py" >/dev/null
 stamp=$(date +%Y%m%d-%H%M%S)
-backup_dir="$HOME/mcu-update-manager-backups/$stamp"
+backup_dir="$HOME/mcu-manager-backups/$stamp"
 mkdir -p "$backup_dir"
 if [[ "$MCU_BACKEND_ONLY" != 1 ]]; then
     tar -C "$(dirname "$MAINSAIL_DIR")" -czf "$backup_dir/mainsail-$stamp.tar.gz" "$(basename "$MAINSAIL_DIR")"
@@ -279,7 +279,7 @@ if [[ -f "$HOME/printer_data/moonraker.asvc" ]]; then
     cp -p "$HOME/printer_data/moonraker.asvc" "$backup_dir/moonraker.asvc"
 fi
 if [[ -e "$COMPONENT" || -L "$COMPONENT" ]]; then
-    cp -P "$COMPONENT" "$backup_dir/mcu_update_manager.py"
+    cp -P "$COMPONENT" "$backup_dir/mcu_manager.py"
 fi
 printf 'Backups: %s\n' "$backup_dir"
 
@@ -290,8 +290,8 @@ finish_install() {
     if (( status != 0 )) && "$project_changed"; then
         set +e
         if "$worker_created"; then
-            sudo -n systemctl disable --now mcu-update-manager-worker.service
-            sudo -n rm -f /etc/systemd/system/mcu-update-manager-worker.service
+            sudo -n systemctl disable --now mcu-manager-worker.service
+            sudo -n rm -f /etc/systemd/system/mcu-manager-worker.service
             sudo -n systemctl daemon-reload
         fi
         echo 'Installation failed. Restoring the previous MCU integration and frontend UI...' >&2
@@ -299,8 +299,8 @@ finish_install() {
         if [[ -f "$backup_dir/moonraker.asvc" ]]; then
             cp -p "$backup_dir/moonraker.asvc" "$HOME/printer_data/moonraker.asvc"
         fi
-        if [[ -e "$backup_dir/mcu_update_manager.py" || -L "$backup_dir/mcu_update_manager.py" ]]; then
-            cp -P --remove-destination "$backup_dir/mcu_update_manager.py" "$COMPONENT"
+        if [[ -e "$backup_dir/mcu_manager.py" || -L "$backup_dir/mcu_manager.py" ]]; then
+            cp -P --remove-destination "$backup_dir/mcu_manager.py" "$COMPONENT"
         elif [[ -L "$COMPONENT" && "$(readlink -f "$COMPONENT")" == "$REPO_DIR/moonraker_component_entry.py" ]]; then
             rm -f -- "$COMPONENT"
         fi
@@ -324,10 +324,10 @@ if [[ ! "$worker_user" =~ ^[a-zA-Z_][a-zA-Z0-9_-]*$ || ! "$worker_python" =~ ^/[
     echo 'Worker runtime/user path is not supported.' >&2
     exit 1
 fi
-sudo install -m 644 /dev/stdin /etc/systemd/system/mcu-update-manager-worker.service <<WORKER_UNIT
-# Managed by mcu-update-manager
+sudo install -m 644 /dev/stdin /etc/systemd/system/mcu-manager-worker.service <<WORKER_UNIT
+# Managed by mcu-manager
 [Unit]
-Description=mcu-update-manager operation worker
+Description=mcu-manager operation worker
 After=moonraker.service
 
 [Service]
@@ -335,7 +335,7 @@ Type=simple
 User=$worker_user
 WorkingDirectory=$REPO_DIR
 UMask=0077
-ExecStart=$worker_python -m mcu_update_manager.worker --journal $REPO_DIR/cache/operation.json
+ExecStart=$worker_python -m mcu_manager.worker --journal $REPO_DIR/cache/operation.json
 Restart=on-failure
 RestartSec=5
 KillMode=mixed
@@ -346,21 +346,21 @@ WantedBy=multi-user.target
 WORKER_UNIT
 worker_created=true
 sudo systemctl daemon-reload
-sudo systemctl enable --now mcu-update-manager-worker.service
-systemctl is-active --quiet mcu-update-manager-worker.service
+sudo systemctl enable --now mcu-manager-worker.service
+systemctl is-active --quiet mcu-manager-worker.service
 python3 - "$HOME/printer_data/moonraker.asvc" <<'WORKER_ASVC'
 from pathlib import Path
 import sys
 path = Path(sys.argv[1])
 lines = path.read_text().splitlines() if path.exists() else []
-if 'mcu-update-manager-worker' not in lines:
+if 'mcu-manager-worker' not in lines:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text('\n'.join([*lines, 'mcu-update-manager-worker']) + '\n')
+    path.write_text('\n'.join([*lines, 'mcu-manager-worker']) + '\n')
 WORKER_ASVC
 
 mkdir -p "$(dirname "$USER_CONFIG")"
-sed "s|^devices_path:.*|devices_path: $HOME/printer_data/config/mcu-update-manager/devices.yaml|" \
-    "$REPO_DIR/mcu-update-manager.cfg" > "$USER_CONFIG"
+sed "s|^devices_path:.*|devices_path: $HOME/printer_data/config/mcu-manager/devices.yaml|" \
+    "$REPO_DIR/mcu-manager.cfg" > "$USER_CONFIG"
 
 # Keep the entry point linked to the checkout so backend updates cannot leave a stale copy in Moonraker.
 ln -sfn "$REPO_DIR/moonraker_component_entry.py" "$COMPONENT"
@@ -371,8 +371,8 @@ fi
 if ! grep -Fqx "$INCLUDE" "$MOONRAKER_CONF"; then
     printf '\n%s\n' "$INCLUDE" >> "$MOONRAKER_CONF"
 fi
-echo 'Registering mcu-update-manager for automatic backend and catalog updates...'
-printf '\n[update_manager mcu-update-manager]\ntype: git_repo\nchannel: dev\npath: ~/mcu-update-manager\norigin: https://github.com/locki-cz/mcu-update-manager.git\nprimary_branch: main\nmanaged_services: moonraker\n' >> "$MOONRAKER_CONF"
+echo 'Registering mcu-manager for automatic backend and catalog updates...'
+printf '\n[update_manager mcu-manager]\ntype: git_repo\nchannel: dev\npath: ~/mcu-manager\norigin: https://github.com/locki-cz/mcu-manager.git\nprimary_branch: main\nmanaged_services: moonraker\n' >> "$MOONRAKER_CONF"
 if "$new_aldis"; then
     printf '\n[update_manager aldis]\ntype: executable\nchannel: stable\nrepo: mjonuschat/aldis\npath: ~/aldis\nmanaged_services: aldis\n' >> "$MOONRAKER_CONF"
 else
@@ -382,7 +382,7 @@ if [[ "$MCU_BACKEND_ONLY" != 1 ]]; then
 tar --no-same-owner -xzf "$tmp_dir/$ASSET" -C "$MAINSAIL_DIR"
 (cd "$REPO_DIR"; "$worker_python" - "$MAINSAIL_DIR" "$backup_dir/mainsail-$stamp.tar.gz" "$tmp_dir/$ASSET" "$UI_RECEIPT" <<'UI_RECEIPT_RECORD'
 import sys
-from mcu_update_manager.ui_installation import record_ui_installation
+from mcu_manager.ui_installation import record_ui_installation
 record_ui_installation(*sys.argv[1:])
 UI_RECEIPT_RECORD
 )
@@ -392,7 +392,7 @@ sudo systemctl restart moonraker
 printf 'Waiting for Moonraker API...\n'
 for attempt in {1..20}; do
     if curl --fail --silent --show-error --max-time 30 \
-        'http://127.0.0.1:7125/machine/mcu-update-manager/status?configured_only=true' \
+        'http://127.0.0.1:7125/machine/mcu-manager/status?configured_only=true' \
         -o "$tmp_dir/status.json" 2>/dev/null; then
         python3 - "$tmp_dir/status.json" <<'PY'
 import json
@@ -403,10 +403,10 @@ with open(sys.argv[1], encoding="utf-8") as status_file:
 result = data.get("result", data)
 if not isinstance(result, dict) or "devices" not in result:
     raise SystemExit("MCU API returned an unexpected response")
-print("mcu-update-manager API OK; detected devices:", len(result["devices"]))
+print("mcu-manager API OK; detected devices:", len(result["devices"]))
 PY
         python3 "$REPO_DIR/scripts/install_safety.py" registration
-        curl --fail --silent --show-error --max-time 10 'http://127.0.0.1:7125/machine/mcu-update-manager/protocol' -o "$tmp_dir/protocol.json"
+        curl --fail --silent --show-error --max-time 10 'http://127.0.0.1:7125/machine/mcu-manager/protocol' -o "$tmp_dir/protocol.json"
         python3 - "$tmp_dir/protocol.json" <<'WORKER_CHECK'
 import json
 import sys

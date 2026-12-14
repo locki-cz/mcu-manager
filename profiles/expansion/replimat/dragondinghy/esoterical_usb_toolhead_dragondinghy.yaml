@@ -36,7 +36,7 @@
     "physical_steps": [
       "Verify the board power source and USB power jumper using the board documentation.",
       "Hold BOOT, press and release RESET, then release BOOT.",
-      "Scan for the DFU device in MCU Update Manager."
+      "Scan for the DFU device in MCU Manager."
     ],
     "method": "dfu_util",
     "after_katapult_steps": [

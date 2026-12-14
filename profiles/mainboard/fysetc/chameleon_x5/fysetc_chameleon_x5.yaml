@@ -15,7 +15,7 @@ initial_flash:
   dfu_vid_pid: "0483:df11"
   physical_steps:
     - Hold BOOT, press and release RESET, then release BOOT.
-    - Scan for the DFU device in MCU Update Manager.
+    - Scan for the DFU device in MCU Manager.
 flash:
   method: pending_verified_profile
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import McuUpdateManagerPanel from '@/components/panels/Machine/McuUpdateManagerPanel.vue'
+import McuManagerPanel from '@/components/panels/Machine/McuManagerPanel.vue'
 import Vue from 'vue'
 
 vi.mock('@/components/mixins/base', async () => {
@@ -9,7 +9,7 @@ vi.mock('@/components/mixins/base', async () => {
 vi.mock('@/components/ui/Panel.vue', () => ({ default: {} }))
 
 function panel() {
-    const vm = new McuUpdateManagerPanel()
+    const vm = new McuManagerPanel()
     vi.spyOn(vm, 'startScanProgress').mockImplementation(() => {})
     vi.spyOn(vm, 'stopScanProgress').mockImplementation(() => {})
     vi.spyOn(vm, 'startProgressRefresh').mockImplementation(() => {})
@@ -27,9 +27,9 @@ describe('backend compatibility gate', () => {
     it('never sends a mutation to an incompatible backend', async () => {
         const fetch = vi.fn().mockResolvedValue(response({ result: { api_version: 1 } }))
         vi.stubGlobal('fetch', fetch)
-        await expect(panel().fetchApi('/machine/mcu-update-manager/flash', { method: 'POST', body: '{}' })).rejects.toThrow('matching')
+        await expect(panel().fetchApi('/machine/mcu-manager/flash', { method: 'POST', body: '{}' })).rejects.toThrow('matching')
         expect(fetch).toHaveBeenCalledTimes(1)
-        expect(fetch.mock.calls[0][0]).toBe('/machine/mcu-update-manager/protocol')
+        expect(fetch.mock.calls[0][0]).toBe('/machine/mcu-manager/protocol')
     })
 
     it('binds mutations to the current backend protocol', async () => {
@@ -37,7 +37,7 @@ describe('backend compatibility gate', () => {
             .mockResolvedValueOnce(response({ result: { api_version: 2 } }))
             .mockResolvedValueOnce(response({ result: { status: 'queued' } }))
         vi.stubGlobal('fetch', fetch)
-        await panel().fetchApi('/machine/mcu-update-manager/flash', { method: 'POST', body: JSON.stringify({ device_id: 'mcu' }) })
+        await panel().fetchApi('/machine/mcu-manager/flash', { method: 'POST', body: JSON.stringify({ device_id: 'mcu' }) })
         expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ device_id: 'mcu', protocol_version: 2 })
     })
 
@@ -50,7 +50,7 @@ describe('backend compatibility gate', () => {
         vi.stubGlobal('fetch', fetch)
         const vm = panel()
         const confirm = vi.spyOn(vm, 'confirmAction').mockResolvedValue(true)
-        await vm.fetchApi('/machine/mcu-update-manager/flash', { method: 'POST', body: JSON.stringify({ device_id: 'mcu' }) })
+        await vm.fetchApi('/machine/mcu-manager/flash', { method: 'POST', body: JSON.stringify({ device_id: 'mcu' }) })
         expect(confirm).toHaveBeenCalledWith('Board mcu, image abc')
         expect(JSON.parse(fetch.mock.calls[3][1].body).confirmation_token).toBe('bound-token')
     })
@@ -62,7 +62,7 @@ describe('backend compatibility gate', () => {
         vi.stubGlobal('fetch', fetch)
         const vm = panel()
         vi.spyOn(vm, 'confirmAction').mockResolvedValue(false)
-        expect(await vm.fetchApi('/machine/mcu-update-manager/flash', { method: 'POST', body: '{}' })).toEqual({ status: 'cancelled' })
+        expect(await vm.fetchApi('/machine/mcu-manager/flash', { method: 'POST', body: '{}' })).toEqual({ status: 'cancelled' })
         expect(fetch).toHaveBeenCalledTimes(2)
     })
 })
@@ -456,9 +456,9 @@ describe('custom profile templates', () => {
         expect(vm.customProfileFields.processor).toBe('STM32H723')
         expect(vm.customCommunicationChoice).toBe('usb_to_canbus_bridge')
         expect(fetch.mock.calls.map(([url]) => url)).toEqual([
-            '/machine/mcu-update-manager/profile/options',
-            '/machine/mcu-update-manager/profile/options',
-            '/machine/mcu-update-manager/profile?profile_id=manta',
+            '/machine/mcu-manager/profile/options',
+            '/machine/mcu-manager/profile/options',
+            '/machine/mcu-manager/profile?profile_id=manta',
         ])
     })
 
@@ -614,8 +614,8 @@ describe('MCU device scan errors', () => {
         expect(vm.loading).toBe(false)
         expect(vm.loaded).toBe(true)
         expect(fetch.mock.calls.map(([url]) => url)).toEqual([
-            '/machine/mcu-update-manager/status?configured_only=true',
-            '/machine/mcu-update-manager/operation',
+            '/machine/mcu-manager/status?configured_only=true',
+            '/machine/mcu-manager/operation',
         ])
     })
 
@@ -639,7 +639,7 @@ describe('MCU device scan errors', () => {
             .mockResolvedValueOnce(response({ result: { job: null } }))
         vi.stubGlobal('fetch', fetch)
         await panel().refresh(true)
-        expect(fetch.mock.calls[0][0]).toBe('/machine/mcu-update-manager/status?refresh_repositories=true')
+        expect(fetch.mock.calls[0][0]).toBe('/machine/mcu-manager/status?refresh_repositories=true')
     })
 
     it('does not hide a missing discovery endpoint', async () => {

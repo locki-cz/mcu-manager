@@ -3,10 +3,10 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
-from mcu_update_manager.dfu_flash import profile_catalog, firmware_targets
-from mcu_update_manager.profiles import HardwareProfile, best_profile_matches, load_profiles
-from mcu_update_manager.status import device_actions
-from mcu_update_manager.moonraker_component import MCUUpdateManagerComponent
+from mcu_manager.dfu_flash import profile_catalog, firmware_targets
+from mcu_manager.profiles import HardwareProfile, best_profile_matches, load_profiles
+from mcu_manager.status import device_actions
+from mcu_manager.moonraker_component import MCUManagerComponent
 from tools.enrich_ezflash_references import reference_settings
 from tools.audit_profile_duplicates import signature
 
@@ -57,15 +57,15 @@ class ProfileClassificationTest(unittest.TestCase):
 
 class AdapterBulkValidationTest(unittest.IsolatedAsyncioTestCase):
     async def test_server_rejects_adapter_before_aldis_or_profile_update(self):
-        component = MCUUpdateManagerComponent.__new__(MCUUpdateManagerComponent)
+        component = MCUManagerComponent.__new__(MCUManagerComponent)
         component.repo_path = ROOT
         component.devices_path = 'devices.yaml'
         component._run_json = AsyncMock(return_value={'devices': [{'id': 'u2c'}]})
         component._discover_command = Mock(return_value=[])
         component._profile_paths = Mock(return_value=[])
         profile = HardwareProfile('u2c', 'U2C', family='adapter')
-        with patch('mcu_update_manager.moonraker_component.load_devices', return_value={'devices': [
+        with patch('mcu_manager.moonraker_component.load_devices', return_value={'devices': [
             {'id': 'u2c', 'confirmed_profile': 'u2c', 'confirmed_by_user': True}]}), patch(
-            'mcu_update_manager.moonraker_component.load_profiles', return_value=[profile]):
+            'mcu_manager.moonraker_component.load_profiles', return_value=[profile]):
             with self.assertRaisesRegex(RuntimeError, 'Adapters'):
                 await component._validate_legacy_device('u2c', True)

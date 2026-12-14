@@ -1,9 +1,9 @@
 <template>
     <panel
         :workspace="workspace"
-        :title="$t('Machine.McuUpdateManagerPanel.Title')"
+        :title="$t('Machine.McuManagerPanel.Title')"
         :icon="mdiChip"
-        card-class="machine-mcu-update-manager-panel"
+        card-class="machine-mcu-manager-panel"
         :collapsible="true">
         <template #buttons>
             <v-switch v-model="advancedMode" dense hide-details class="mt-0 mr-2" label="Advanced" />
@@ -22,11 +22,11 @@
                         <v-icon>{{ mdiRadar }}</v-icon>
                     </v-btn>
                 </template>
-                <span>{{ $t('Machine.McuUpdateManagerPanel.Refresh') }}</span>
+                <span>{{ $t('Machine.McuManagerPanel.Refresh') }}</span>
             </v-tooltip>
         </template>
 
-        <v-card-text v-if="!workspace" class="px-0 py-0 mcu-update-manager-list">
+        <v-card-text v-if="!workspace" class="px-0 py-0 mcu-manager-list">
             <v-row v-if="errorMessage" class="mt-0 mb-0">
                 <v-col class="px-6">
                     <v-alert class="mb-0" dense text type="error" border="left">
@@ -47,7 +47,7 @@
                             :items="groupedVersionOptions"
                             item-text="label"
                             item-value="value"
-                            :label="$t('Machine.McuUpdateManagerPanel.FirmwareVersion')"
+                            :label="$t('Machine.McuManagerPanel.FirmwareVersion')"
                             :disabled="busy || !versionOptions.length" />
                         <v-tooltip top>
                             <template #activator="{ on, attrs }">
@@ -63,7 +63,7 @@
                                     <v-icon>{{ mdiSourceBranch }}</v-icon>
                                 </v-btn>
                             </template>
-                            <span>{{ $t('Machine.McuUpdateManagerPanel.SwitchFirmwareVersion') }}</span>
+                            <span>{{ $t('Machine.McuManagerPanel.SwitchFirmwareVersion') }}</span>
                         </v-tooltip>
                     </div>
                 </v-col>
@@ -137,8 +137,8 @@
                                     :color="device.config_source ? 'success' : 'grey'">
                                     {{
                                         device.config_source
-                                            ? $t('Machine.McuUpdateManagerPanel.Configured')
-                                            : $t('Machine.McuUpdateManagerPanel.NotConfigured')
+                                            ? $t('Machine.McuManagerPanel.Configured')
+                                            : $t('Machine.McuManagerPanel.NotConfigured')
                                     }}
                                 </v-chip>
                                 <v-chip v-if="advancedMode && !isCartographer(device) && selectedCatalogProfile(device)?.verification?.ready === false"
@@ -147,13 +147,13 @@
                                 </v-chip>
                             </div>
                             <div v-if="advancedMode" class="text--disabled mt-1">
-                                {{ device.detected_chip || $t('Machine.McuUpdateManagerPanel.UnknownChip') }}
+                                {{ device.detected_chip || $t('Machine.McuManagerPanel.UnknownChip') }}
                                 <template v-if="deviceProfileName(device)">
                                     &middot; {{ deviceProfileName(device) }}
                                 </template>
                             </div>
                             <div v-if="advancedMode" class="text--disabled">
-                                {{ device.firmware_version || $t('Machine.McuUpdateManagerPanel.UnknownVersion') }}
+                                {{ device.firmware_version || $t('Machine.McuManagerPanel.UnknownVersion') }}
                             </div>
                             <div v-if="!advancedMode" class="text--secondary mt-1">{{ basicHardwareName(device) }} · {{ basicVersionText(device) }}</div>
                             <v-btn v-if="advancedMode && isDfuDevice(device)" small text color="primary" @click="openDeviceWizard(device.id)"><v-icon small left>{{ mdiPlus }}</v-icon>Set up device</v-btn>
@@ -166,12 +166,12 @@
                                 {{ legacyUpdatePhase || 'Checking device' }}
                                 <v-progress-linear indeterminate color="primary" height="3" />
                             </div>
-                            <div v-if="advancedMode" class="text--disabled mcu-update-manager-device-id">
+                            <div v-if="advancedMode" class="text--disabled mcu-manager-device-id">
                                 {{
                                     device.canbus_uuid ||
                                     device.serial ||
                                     device.display_id ||
-                                    $t('Machine.McuUpdateManagerPanel.NoDeviceId')
+                                    $t('Machine.McuManagerPanel.NoDeviceId')
                                 }}
                             </div>
                             <v-expand-transition>
@@ -185,7 +185,7 @@
                                         class="mt-2 mb-0">
                                         <div class="font-weight-medium">
                                             {{
-                                                $t('Machine.McuUpdateManagerPanel.LastOperationFailed', {
+                                                $t('Machine.McuManagerPanel.LastOperationFailed', {
                                                     action: device.last_operation.action || 'flash',
                                                 })
                                             }}
@@ -195,8 +195,8 @@
                                         </div>
                                         <div
                                             v-if="device.last_operation.log"
-                                            class="mt-1 text--secondary mcu-update-manager-device-id">
-                                            {{ $t('Machine.McuUpdateManagerPanel.LogFile') }}:
+                                            class="mt-1 text--secondary mcu-manager-device-id">
+                                            {{ $t('Machine.McuManagerPanel.LogFile') }}:
                                             {{ device.last_operation.log }}
                                         </div>
                                     </v-alert>
@@ -208,12 +208,12 @@
                                         border="left"
                                         class="mt-2 mb-0">
                                         <div class="font-weight-medium">
-                                            {{ $t('Machine.McuUpdateManagerPanel.RecoveryTitle') }}
+                                            {{ $t('Machine.McuManagerPanel.RecoveryTitle') }}
                                         </div>
                                         <div class="mt-1">{{ recoveryText(device) }}</div>
                                         <v-btn small text color="primary" class="mt-1 px-0 mr-3" @click="refresh(true)">
                                             <v-icon small left>{{ mdiRadar }}</v-icon>
-                                            {{ $t('Machine.McuUpdateManagerPanel.ScanAgain') }}
+                                            {{ $t('Machine.McuManagerPanel.ScanAgain') }}
                                         </v-btn>
                                         <v-btn
                                             v-if="device.recovery.can_retry"
@@ -224,7 +224,7 @@
                                             :disabled="busy || printerIsPrinting"
                                             @click="retryRecovery(device)">
                                             <v-icon small left>{{ mdiHistory }}</v-icon>
-                                            {{ $t('Machine.McuUpdateManagerPanel.RetrySafely') }}
+                                            {{ $t('Machine.McuManagerPanel.RetrySafely') }}
                                         </v-btn>
                                     </v-alert>
                                     <v-alert
@@ -236,7 +236,7 @@
                                         class="mt-2 mb-0">
                                         {{
                                             isDfuDevice(device)
-                                                ? $t('Machine.McuUpdateManagerPanel.DfuSelectHardware')
+                                                ? $t('Machine.McuManagerPanel.DfuSelectHardware')
                                                 : recommendationText(device)
                                         }}
                                     </v-alert>
@@ -247,7 +247,7 @@
                                         type="warning"
                                         border="left"
                                         class="mt-2 mb-0">
-                                        {{ $t('Machine.McuUpdateManagerPanel.ExactProfileRequired') }}
+                                        {{ $t('Machine.McuManagerPanel.ExactProfileRequired') }}
                                     </v-alert>
                                     <v-alert
                                         v-if="!isCartographer(device) && !isDfuDevice(device) && device.firmware_state"
@@ -264,11 +264,11 @@
                                         dense
                                         outlined
                                         hide-details
-                                        class="mt-2 mcu-update-manager-version-select"
+                                        class="mt-2 mcu-manager-version-select"
                                         :items="hardwareProfileOptions(device)"
                                         item-text="label"
                                         item-value="value"
-                                        :label="$t('Machine.McuUpdateManagerPanel.HardwareProfile')"
+                                        :label="$t('Machine.McuManagerPanel.HardwareProfile')"
                                         :disabled="busy || !hardwareProfileOptions(device).length"
                                         @change="setSelectedHardwareProfile(device, $event)" />
                                     <template v-if="!isCartographer(device) && selectedCatalogProfile(device)">
@@ -278,21 +278,21 @@
                                             <div v-for="reason in selectedCatalogProfile(device)?.verification?.reasons ?? []"
                                                 :key="reason" class="mt-1">{{ reason }}</div>
                                         </v-alert>
-                                        <div class="mcu-update-manager-profile-settings mt-3">
+                                        <div class="mcu-manager-profile-settings mt-3">
                                             <div class="subtitle-2 mb-1">Profile settings</div>
                                             <div class="font-weight-medium mb-1">Klipper / Kalico</div>
                                             <div v-for="row in profileSettingsRows(selectedCatalogProfile(device)?.settings?.klipper)"
-                                                :key="`klipper-${row.label}`" class="mcu-update-manager-profile-setting">
+                                                :key="`klipper-${row.label}`" class="mcu-manager-profile-setting">
                                                 <span class="text--secondary">{{ row.label }}</span><span>{{ row.value }}</span>
                                             </div>
                                             <div class="font-weight-medium mt-2 mb-1">Katapult</div>
                                             <div v-for="row in profileSettingsRows(selectedCatalogProfile(device)?.settings?.katapult)"
-                                                :key="`katapult-${row.label}`" class="mcu-update-manager-profile-setting">
+                                                :key="`katapult-${row.label}`" class="mcu-manager-profile-setting">
                                                 <span class="text--secondary">{{ row.label }}</span><span>{{ row.value }}</span>
                                             </div>
                                             <div class="font-weight-medium mt-2 mb-1">Flashing</div>
-                                            <div class="mcu-update-manager-profile-setting"><span class="text--secondary">Initial flash</span><span>{{ selectedCatalogProfile(device)?.settings?.initial_flash_method || 'Not specified' }}</span></div>
-                                            <div class="mcu-update-manager-profile-setting"><span class="text--secondary">Update</span><span>{{ selectedCatalogProfile(device)?.settings?.update_method || 'Not specified' }}</span></div>
+                                            <div class="mcu-manager-profile-setting"><span class="text--secondary">Initial flash</span><span>{{ selectedCatalogProfile(device)?.settings?.initial_flash_method || 'Not specified' }}</span></div>
+                                            <div class="mcu-manager-profile-setting"><span class="text--secondary">Update</span><span>{{ selectedCatalogProfile(device)?.settings?.update_method || 'Not specified' }}</span></div>
                                             <div v-if="selectedCatalogProfile(device)?.settings?.sources?.length" class="text--secondary mt-2">
                                                 Source: {{ selectedCatalogProfile(device)?.settings?.sources?.[0] }}
                                             </div>
@@ -332,11 +332,11 @@
                                         </v-chip>
                                     </div>
                                     <template v-if="isDfuDevice(device) && !isCartographer(device)">
-                                        <div class="mt-3 mcu-update-manager-workflow">
+                                        <div class="mt-3 mcu-manager-workflow">
                                             <div
                                                 v-for="step in dfuGuideSteps(device)"
                                                 :key="step.key"
-                                                class="d-flex align-center mcu-update-manager-workflow-step"
+                                                class="d-flex align-center mcu-manager-workflow-step"
                                                 :class="`is-${step.state}`">
                                                 <v-icon small class="mr-2" :color="workflowStepColor(step.state)">
                                                     {{ workflowStepIcon(step.state) }}
@@ -351,18 +351,18 @@
                                             type="info"
                                             border="left"
                                             class="mt-2 mb-0">
-                                            {{ $t('Machine.McuUpdateManagerPanel.DfuConfirmHardware') }}
+                                            {{ $t('Machine.McuManagerPanel.DfuConfirmHardware') }}
                                         </v-alert>
                                         <v-select
                                             :value="selectedDfuTargetKey(device)"
                                             dense
                                             outlined
                                             hide-details
-                                            class="mt-2 mcu-update-manager-version-select"
+                                            class="mt-2 mcu-manager-version-select"
                                             :items="dfuTargetOptions(device)"
                                             item-text="label"
                                             item-value="value"
-                                            :label="$t('Machine.McuUpdateManagerPanel.DfuFirmwareTarget')"
+                                            :label="$t('Machine.McuManagerPanel.DfuFirmwareTarget')"
                                             :disabled="busy || !dfuTargetOptions(device).length"
                                             @change="setDfuTarget(device, $event)" />
                                         <v-btn
@@ -372,7 +372,7 @@
                                             :disabled="busy || !canFlashDfu(device) || printerIsPrinting"
                                             @click="flashDfu(device)">
                                             <v-icon left>{{ mdiFlash }}</v-icon>
-                                            {{ $t('Machine.McuUpdateManagerPanel.DfuBuildAndFlash') }}
+                                            {{ $t('Machine.McuManagerPanel.DfuBuildAndFlash') }}
                                         </v-btn>
                                     </template>
                                     <v-alert
@@ -382,7 +382,7 @@
                                         type="warning"
                                         border="left"
                                         class="mt-2 mb-0">
-                                        {{ $t('Machine.McuUpdateManagerPanel.NotInPrinterCfg') }}
+                                        {{ $t('Machine.McuManagerPanel.NotInPrinterCfg') }}
                                     </v-alert>
                                     <v-alert
                                         v-if="isCartographerPendingCan(device)"
@@ -393,8 +393,8 @@
                                         class="mt-2 mb-0">
                                         {{
                                             device.canbus_uuid
-                                                ? $t('Machine.McuUpdateManagerPanel.CartographerCanUuidDetected')
-                                                : $t('Machine.McuUpdateManagerPanel.CartographerAwaitingCanReconnect')
+                                                ? $t('Machine.McuManagerPanel.CartographerCanUuidDetected')
+                                                : $t('Machine.McuManagerPanel.CartographerAwaitingCanReconnect')
                                         }}
                                     </v-alert>
                                     <v-select
@@ -403,11 +403,11 @@
                                         dense
                                         outlined
                                         hide-details
-                                        class="mt-2 mcu-update-manager-version-select"
+                                        class="mt-2 mcu-manager-version-select"
                                         :items="cartographerVersionOptions(device)"
                                         item-text="label"
                                         item-value="value"
-                                        :label="$t('Machine.McuUpdateManagerPanel.CartographerFirmware')"
+                                        :label="$t('Machine.McuManagerPanel.CartographerFirmware')"
                                         :disabled="busy || !cartographerVersionOptions(device).length"
                                         @change="setCartographerFirmwareKey(device, $event)" />
                                     <v-alert
@@ -419,10 +419,10 @@
                                         class="mt-2 mb-0">
                                         {{
                                             device.vendor_firmware?.message ||
-                                            $t('Machine.McuUpdateManagerPanel.VendorFirmwareMissing')
+                                            $t('Machine.McuManagerPanel.VendorFirmwareMissing')
                                         }}
                                     </v-alert>
-                                    <div v-if="isCartographer(device)" class="mt-2 mcu-update-manager-workflow">
+                                    <div v-if="isCartographer(device)" class="mt-2 mcu-manager-workflow">
                                         <v-progress-linear
                                             v-if="isCartographerFlashing(device)"
                                             indeterminate
@@ -432,7 +432,7 @@
                                         <div
                                             v-for="step in activeCartographerWorkflowSteps(device)"
                                             :key="step.key"
-                                            class="d-flex align-center mcu-update-manager-workflow-step"
+                                            class="d-flex align-center mcu-manager-workflow-step"
                                             :class="`is-${step.state}`">
                                             <v-icon small class="mr-2" :color="workflowStepColor(step.state)">
                                                 {{ workflowStepIcon(step.state) }}
@@ -454,7 +454,7 @@
                                             "
                                             @click="updateCartographerUsbFirmware(device)">
                                             <v-icon small left>{{ mdiFlash }}</v-icon>
-                                            {{ $t('Machine.McuUpdateManagerPanel.CartographerUsbUpdateShort') }}
+                                            {{ $t('Machine.McuManagerPanel.CartographerUsbUpdateShort') }}
                                         </v-btn>
                                         <v-btn
                                             v-if="isCartographerCan(device)"
@@ -471,7 +471,7 @@
                                             "
                                             @click="flashDevice(device)">
                                             <v-icon small left>{{ mdiFlash }}</v-icon>
-                                            {{ $t('Machine.McuUpdateManagerPanel.CartographerCanUpdateShort') }}
+                                            {{ $t('Machine.McuManagerPanel.CartographerCanUpdateShort') }}
                                         </v-btn>
                                         <v-btn
                                             v-if="isCartographerCan(device)"
@@ -489,7 +489,7 @@
                                             "
                                             @click="flashCartographerCanToUsb(device)">
                                             <v-icon small left>{{ mdiUsb }}</v-icon>
-                                            {{ $t('Machine.McuUpdateManagerPanel.CartographerCanToUsbShort') }}
+                                            {{ $t('Machine.McuManagerPanel.CartographerCanToUsbShort') }}
                                         </v-btn>
                                         <v-btn
                                             v-if="isCartographerPendingCan(device)"
@@ -506,7 +506,7 @@
                                             "
                                             @click="flashCartographerUsbToCanFirmware(device)">
                                             <v-icon small left>{{ mdiFlash }}</v-icon>
-                                            {{ $t('Machine.McuUpdateManagerPanel.CartographerFlashCanAfterReconnect') }}
+                                            {{ $t('Machine.McuManagerPanel.CartographerFlashCanAfterReconnect') }}
                                         </v-btn>
                                         <v-btn
                                             v-if="isCartographerUsb(device)"
@@ -522,7 +522,7 @@
                                             "
                                             @click="switchCartographerUsbToCan(device)">
                                             <v-icon small left>{{ mdiSwapHorizontal }}</v-icon>
-                                            {{ $t('Machine.McuUpdateManagerPanel.CartographerUsbToCanShort') }}
+                                            {{ $t('Machine.McuManagerPanel.CartographerUsbToCanShort') }}
                                         </v-btn>
                                         <v-btn
                                             v-if="isCartographerDfu(device)"
@@ -540,7 +540,7 @@
                                             "
                                             @click="flashCartographerDfu(device, 'USB')">
                                             <v-icon small left>{{ mdiUsb }}</v-icon>
-                                            {{ $t('Machine.McuUpdateManagerPanel.CartographerDfuUsbShort') }}
+                                            {{ $t('Machine.McuManagerPanel.CartographerDfuUsbShort') }}
                                         </v-btn>
                                         <v-btn
                                             v-if="isCartographerDfu(device)"
@@ -558,17 +558,17 @@
                                             "
                                             @click="flashCartographerDfu(device, 'CAN')">
                                             <v-icon small left>{{ mdiSwapHorizontal }}</v-icon>
-                                            {{ $t('Machine.McuUpdateManagerPanel.CartographerDfuCanShort') }}
+                                            {{ $t('Machine.McuManagerPanel.CartographerDfuCanShort') }}
                                         </v-btn>
                                     </div>
                                     <div
                                         v-if="!isCartographer(device) && activeStandardWorkflowSteps(device).length"
-                                        class="mt-2 mcu-update-manager-workflow">
+                                        class="mt-2 mcu-manager-workflow">
                                         <v-progress-linear indeterminate color="warning" height="3" class="mb-2" />
                                         <div
                                             v-for="step in activeStandardWorkflowSteps(device)"
                                             :key="step.key"
-                                            class="d-flex align-center mcu-update-manager-workflow-step"
+                                            class="d-flex align-center mcu-manager-workflow-step"
                                             :class="`is-${step.state}`">
                                             <v-icon small class="mr-2" :color="workflowStepColor(step.state)">
                                                 {{ workflowStepIcon(step.state) }}
@@ -584,9 +584,9 @@
                                             dense
                                             outlined
                                             hide-details
-                                            class="mcu-update-manager-version-select mr-2 mb-2"
+                                            class="mcu-manager-version-select mr-2 mb-2"
                                             :items="artifactHistoryOptions(device)"
-                                            :label="$t('Machine.McuUpdateManagerPanel.FirmwareHistory')"
+                                            :label="$t('Machine.McuManagerPanel.FirmwareHistory')"
                                             @change="setSelectedArtifactRef(device, $event)" />
                                         <v-btn
                                             small
@@ -596,19 +596,19 @@
                                             :disabled="busy || !selectedArtifactRef(device) || printerIsPrinting"
                                             @click="flashSelectedArtifact(device)">
                                             <v-icon small left>{{ mdiHistory }}</v-icon>
-                                            {{ $t('Machine.McuUpdateManagerPanel.RestoreSelected') }}
+                                            {{ $t('Machine.McuManagerPanel.RestoreSelected') }}
                                         </v-btn>
                                     </div>
                                     <div v-if="device.printer_cfg_snippet" class="mt-3">
                                         <div class="d-flex align-center">
                                             <span class="text--secondary">
-                                                {{ $t('Machine.McuUpdateManagerPanel.PrinterCfgEntry') }}
+                                                {{ $t('Machine.McuManagerPanel.PrinterCfgEntry') }}
                                             </span>
                                             <v-btn icon small color="primary" @click="copyPrinterCfg(device)">
                                                 <v-icon small>{{ mdiContentCopy }}</v-icon>
                                             </v-btn>
                                         </div>
-                                        <pre class="mb-0 mcu-update-manager-config-snippet">{{
+                                        <pre class="mb-0 mcu-manager-config-snippet">{{
                                             device.printer_cfg_snippet
                                         }}</pre>
                                     </div>
@@ -617,17 +617,17 @@
                                             <v-icon small left>{{ mdiFileDocumentOutline }}</v-icon>
                                             {{
                                                 isDeviceLogExpanded(device)
-                                                    ? $t('Machine.McuUpdateManagerPanel.HideLog')
-                                                    : $t('Machine.McuUpdateManagerPanel.ShowLog')
+                                                    ? $t('Machine.McuManagerPanel.HideLog')
+                                                    : $t('Machine.McuManagerPanel.ShowLog')
                                             }}
                                         </v-btn>
                                         <v-btn small text color="primary" @click="downloadDeviceLog(device)">
                                             <v-icon small left>{{ mdiDownload }}</v-icon>
-                                            {{ $t('Machine.McuUpdateManagerPanel.DownloadLog') }}
+                                            {{ $t('Machine.McuManagerPanel.DownloadLog') }}
                                         </v-btn>
                                         <pre
                                             v-if="shouldShowDeviceLog(device) && device.last_operation?.log_tail"
-                                            class="mt-2 mb-0 mcu-update-manager-log-tail"
+                                            class="mt-2 mb-0 mcu-manager-log-tail"
                                             >{{ device.last_operation.log_tail }}</pre
                                         >
                                     </div>
@@ -660,9 +660,9 @@
                                         <v-icon>{{ isDeviceExpanded(device) ? mdiChevronUp : mdiChevronDown }}</v-icon>
                                     </v-btn>
                                 </template>
-                                <span>{{ $t('Machine.McuUpdateManagerPanel.Details') }}</span>
+                                <span>{{ $t('Machine.McuManagerPanel.Details') }}</span>
                             </v-tooltip>
-                            <div v-if="advancedMode && isDeviceExpanded(device)" class="mcu-update-manager-action-buttons">
+                            <div v-if="advancedMode && isDeviceExpanded(device)" class="mcu-manager-action-buttons">
                                 <v-tooltip v-if="device.actions?.needs_confirmation" top>
                                     <template #activator="{ on, attrs }">
                                         <v-btn
@@ -676,7 +676,7 @@
                                             <v-icon>{{ mdiCheckCircle }}</v-icon>
                                         </v-btn>
                                     </template>
-                                    <span>{{ $t('Machine.McuUpdateManagerPanel.ConfirmProfile') }}</span>
+                                    <span>{{ $t('Machine.McuManagerPanel.ConfirmProfile') }}</span>
                                 </v-tooltip>
                                 <v-tooltip v-else-if="canSelectHardwareProfile(device)" top>
                                     <template #activator="{ on, attrs }">
@@ -695,7 +695,7 @@
                                             <v-icon>{{ mdiCheckCircle }}</v-icon>
                                         </v-btn>
                                     </template>
-                                    <span>{{ $t('Machine.McuUpdateManagerPanel.SaveProfile') }}</span>
+                                    <span>{{ $t('Machine.McuManagerPanel.SaveProfile') }}</span>
                                 </v-tooltip>
                                 <v-tooltip v-if="!device.actions?.vendor_managed && !isDfuDevice(device)" top>
                                     <template #activator="{ on, attrs }">
@@ -710,7 +710,7 @@
                                             <v-icon>{{ mdiHammerWrench }}</v-icon>
                                         </v-btn>
                                     </template>
-                                    <span>{{ $t('Machine.McuUpdateManagerPanel.Build') }}</span>
+                                    <span>{{ $t('Machine.McuManagerPanel.Build') }}</span>
                                 </v-tooltip>
                                 <v-tooltip v-if="!isCartographer(device) && !isDfuDevice(device)" top>
                                     <template #activator="{ on, attrs }">
@@ -725,7 +725,7 @@
                                             <v-icon>{{ mdiFlash }}</v-icon>
                                         </v-btn>
                                     </template>
-                                    <span>{{ $t('Machine.McuUpdateManagerPanel.Flash') }}</span>
+                                    <span>{{ $t('Machine.McuManagerPanel.Flash') }}</span>
                                 </v-tooltip>
                                 <v-tooltip v-if="!isDfuDevice(device)" top>
                                     <template #activator="{ on, attrs }">
@@ -740,7 +740,7 @@
                                             <v-icon>{{ mdiShieldCheck }}</v-icon>
                                         </v-btn>
                                     </template>
-                                    <span>{{ $t('Machine.McuUpdateManagerPanel.Verify') }}</span>
+                                    <span>{{ $t('Machine.McuManagerPanel.Verify') }}</span>
                                 </v-tooltip>
                             </div>
                         </v-col>
@@ -751,7 +751,7 @@
             <v-row v-else class="mt-0 mb-0">
                 <v-col class="px-6">
                     <p v-if="loaded" class="text-center text--disabled mb-0">
-                        {{ $t('Machine.McuUpdateManagerPanel.NoDevices') }}
+                        {{ $t('Machine.McuManagerPanel.NoDevices') }}
                     </p>
                 </v-col>
             </v-row>
@@ -810,9 +810,9 @@
                         </details>
                         <div class="subtitle-2">{{ wizardTarget.startsWith('katapult:') ? 'Klipper / Kalico settings (for the next step)' : 'Klipper / Kalico settings' }}</div>
                         <v-alert v-if="wizardKlipperSettings?.communication === 'usb_to_canbus_bridge'" dense text type="info" class="mt-2">USB-CAN bridge: verify the CAN RX/TX pin pair below. To change it, customize the profile before flashing.</v-alert>
-                        <div v-for="row in profileSettingsRows(wizardKlipperSettings)" :key="`wizard-klipper-${row.label}`" class="mcu-update-manager-profile-setting"><span class="text--secondary">{{ row.label }}</span><span>{{ row.value }}</span></div>
+                        <div v-for="row in profileSettingsRows(wizardKlipperSettings)" :key="`wizard-klipper-${row.label}`" class="mcu-manager-profile-setting"><span class="text--secondary">{{ row.label }}</span><span>{{ row.value }}</span></div>
                         <div v-if="wizardTarget.startsWith('katapult:')" class="subtitle-2 mt-3">Katapult settings (flashed in this step)</div>
-                        <div v-for="row in wizardTarget.startsWith('katapult:') ? profileSettingsRows(wizardKatapultSettings) : []" :key="`wizard-katapult-${row.label}`" class="mcu-update-manager-profile-setting"><span class="text--secondary">{{ row.label }}</span><span>{{ row.value }}</span></div>
+                        <div v-for="row in wizardTarget.startsWith('katapult:') ? profileSettingsRows(wizardKatapultSettings) : []" :key="`wizard-katapult-${row.label}`" class="mcu-manager-profile-setting"><span class="text--secondary">{{ row.label }}</span><span>{{ row.value }}</span></div>
                         <v-checkbox v-model="wizardConfirmed" label="I verified the board revision, processor, connection and firmware settings" hide-details />
                     </template>
                     </template>
@@ -842,7 +842,7 @@
                     <v-progress-linear v-if="operationDialogRunning" indeterminate color="primary" class="mb-3" />
                     <v-alert v-if="operationDialogError" dense text type="error">{{ operationDialogError }}</v-alert>
                     <v-alert v-if="operationDialogWarning" dense text type="warning">{{ operationDialogWarning }}</v-alert>
-                    <pre ref="operationLog" class="mcu-update-manager-log-tail" style="white-space: pre-wrap; overflow: auto; max-height: 48vh" @scroll="onOperationLogScroll">{{ operationDialogText || 'Waiting for output...' }}</pre>
+                    <pre ref="operationLog" class="mcu-manager-log-tail" style="white-space: pre-wrap; overflow: auto; max-height: 48vh" @scroll="onOperationLogScroll">{{ operationDialogText || 'Waiting for output...' }}</pre>
                 </v-card-text>
                 <v-divider />
                 <v-card-actions><v-spacer /><v-btn v-if="operationRecoveryRequired" color="warning" text @click="acknowledgeRecovery">Acknowledge recovery</v-btn><v-btn v-if="wizardKatapultFlashed && operationDialogJobId === wizardKatapultJobId && !operationDialogRunning" color="primary" text @click="continueWizardAfterKatapult">Continue setup</v-btn><v-btn text @click="operationDialog = false">{{ operationDialogRunning ? 'Hide' : 'Close' }}</v-btn></v-card-actions>
@@ -897,7 +897,7 @@
                     <v-alert v-if="customProfileError" dense text type="error">{{ customProfileError }}</v-alert>
                     <v-alert v-if="customHardwareOptionsError" dense text type="error">
                         Hardware choices could not be loaded: {{ customHardwareOptionsError }}
-                        Update the mcu-update-manager backend and restart Moonraker.
+                        Update the mcu-manager backend and restart Moonraker.
                         <v-btn small text color="error" :loading="customHardwareOptionsLoading" @click="loadCustomHardwareOptions">Retry</v-btn>
                     </v-alert>
                     <v-alert dense text type="warning">
@@ -998,7 +998,7 @@ import {
     mdiUsb,
 } from '@mdi/js'
 
-class McuUpdateManagerApiError extends Error {
+class McuManagerApiError extends Error {
     constructor(
         message: string,
         readonly status: number
@@ -1018,7 +1018,7 @@ interface FirmwareVersionOption {
     value: string
 }
 
-interface McuUpdateManagerArtifact {
+interface McuManagerArtifact {
     exists?: boolean
     path?: string
     profile?: {
@@ -1030,14 +1030,14 @@ interface McuUpdateManagerArtifact {
     status?: string
 }
 
-interface McuUpdateManagerProfileMatch {
+interface McuManagerProfileMatch {
     id: string
     name?: string
     reasons?: string[]
     score?: number
 }
 
-interface McuUpdateManagerArtifactHistory {
+interface McuManagerArtifactHistory {
     created_at?: string
     exists?: boolean
     kind?: string
@@ -1046,7 +1046,7 @@ interface McuUpdateManagerArtifactHistory {
     ref?: string
 }
 
-interface McuUpdateManagerOperation {
+interface McuManagerOperation {
     action?: string
     completed_at?: string
     current_step?: string
@@ -1066,7 +1066,7 @@ interface McuUpdateManagerOperation {
     }>
 }
 
-interface McuUpdateManagerDevice {
+interface McuManagerDevice {
     actions?: {
         can_build?: boolean
         can_flash?: boolean
@@ -1082,8 +1082,8 @@ interface McuUpdateManagerDevice {
         cartographer_usb_to_can_flash_ready?: boolean
         requires_exact_profile?: boolean
     }
-    artifact?: McuUpdateManagerArtifact | null
-    artifact_history?: McuUpdateManagerArtifactHistory[]
+    artifact?: McuManagerArtifact | null
+    artifact_history?: McuManagerArtifactHistory[]
     canbus_uuid?: string
     can_interface?: string
     confirmation_status?: string
@@ -1107,8 +1107,8 @@ interface McuUpdateManagerDevice {
     firmware_version?: string
     runtime_app?: string | null
     id: string
-    last_operation?: McuUpdateManagerOperation | null
-    likely_profiles?: McuUpdateManagerProfileMatch[]
+    last_operation?: McuManagerOperation | null
+    likely_profiles?: McuManagerProfileMatch[]
     mcu_section?: string
     name?: string
     serial?: string
@@ -1175,8 +1175,8 @@ interface McuUpdateManagerDevice {
     }
 }
 
-interface McuUpdateManagerStatus {
-    devices?: McuUpdateManagerDevice[]
+interface McuManagerStatus {
+    devices?: McuManagerDevice[]
     firmware_source?: {
         ref?: string
         repositories?: {
@@ -1286,7 +1286,7 @@ function emptyCustomProfile(): CustomProfileFields {
     }
 }
 
-interface McuUpdateManagerCachedJob {
+interface McuManagerCachedJob {
     phase?: string
     action?: string
     completed_at?: string | null
@@ -1298,16 +1298,16 @@ interface McuUpdateManagerCachedJob {
     status?: string
 }
 
-interface McuUpdateManagerOperationStatus {
-    job?: McuUpdateManagerCachedJob | null
-    operation?: McuUpdateManagerOperation | null
+interface McuManagerOperationStatus {
+    job?: McuManagerCachedJob | null
+    operation?: McuManagerOperation | null
     status?: string
 }
 
 @Component({
     components: { Panel },
 })
-export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
+export default class McuManagerPanel extends Mixins(McuFrontendMixin) {
     @Prop({ type: Boolean, default: false }) readonly workspace!: boolean
     mdiCheck = mdiCheck
     mdiCloseThick = mdiCloseThick
@@ -1402,7 +1402,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
     customProfileTemplateRequestId = 0
     scanPhaseIndex = 0
     scanPhaseTimer: number | null = null
-    status: McuUpdateManagerStatus | null = null
+    status: McuManagerStatus | null = null
     deviceWizard = false
     wizardVendor = ''
     wizardProfileId = ''
@@ -1604,7 +1604,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         if (this.aldisTimer !== null) window.clearTimeout(this.aldisTimer)
     }
 
-    get devices(): McuUpdateManagerDevice[] {
+    get devices(): McuManagerDevice[] {
         const devices = this.status?.devices ?? []
         if (!this.nativeFirmwareUpdates || this.advancedMode) return devices
         return devices.filter(device => {
@@ -1631,7 +1631,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
     async acknowledgeRecovery() {
         if (!await this.confirmAction('Confirm that you inspected and recovered the interrupted device. This cancels the old job; it does not retry flashing.')) return
         try {
-            await this.fetchApi('/machine/mcu-update-manager/acknowledge_recovery', {
+            await this.fetchApi('/machine/mcu-manager/acknowledge_recovery', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ job_id: this.recoveryJobId, device_checked: true }),
             })
@@ -1875,16 +1875,16 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
     }
 
     get firmwareSummary(): string {
-        if (!this.versionOptions.length) return this.$t('Machine.McuUpdateManagerPanel.NoVersions').toString()
-        if (this.updateAvailable) return this.$t('Machine.McuUpdateManagerPanel.UpdateAvailable').toString()
+        if (!this.versionOptions.length) return this.$t('Machine.McuManagerPanel.NoVersions').toString()
+        if (this.updateAvailable) return this.$t('Machine.McuManagerPanel.UpdateAvailable').toString()
 
-        return this.$t('Machine.McuUpdateManagerPanel.UpToDate').toString()
+        return this.$t('Machine.McuManagerPanel.UpToDate').toString()
     }
 
     get lastScanText(): string {
         const value = this.status?.discovery?.scanned_at
-        if (!value) return this.$t('Machine.McuUpdateManagerPanel.NeverScanned').toString()
-        return this.$t('Machine.McuUpdateManagerPanel.LastScan', {
+        if (!value) return this.$t('Machine.McuManagerPanel.NeverScanned').toString()
+        return this.$t('Machine.McuManagerPanel.LastScan', {
             time: new Date(value).toLocaleString(),
         }).toString()
     }
@@ -1892,7 +1892,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
     get scanPhaseLabel(): string {
         const keys = ['ScanPrinterCfg', 'ScanUsb', 'ScanDfu', 'ScanCan', 'ScanRuntime']
         return this.$t(
-            `Machine.McuUpdateManagerPanel.${keys[Math.min(this.scanPhaseIndex, keys.length - 1)]}`
+            `Machine.McuManagerPanel.${keys[Math.min(this.scanPhaseIndex, keys.length - 1)]}`
         ).toString()
     }
 
@@ -1908,41 +1908,41 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         return 'grey'
     }
 
-    confirmationLabel(device: McuUpdateManagerDevice): string {
+    confirmationLabel(device: McuManagerDevice): string {
         if (device.confirmation_status === 'confirmed')
-            return this.$t('Machine.McuUpdateManagerPanel.Confirmed').toString()
+            return this.$t('Machine.McuManagerPanel.Confirmed').toString()
 
-        return this.$t('Machine.McuUpdateManagerPanel.NeedsConfirmation').toString()
+        return this.$t('Machine.McuManagerPanel.NeedsConfirmation').toString()
     }
 
-    isDeviceExpanded(device: McuUpdateManagerDevice): boolean {
+    isDeviceExpanded(device: McuManagerDevice): boolean {
         return !!this.expandedDeviceIds[device.id] || this.busyAction.startsWith(`${device.id}:`)
     }
 
-    toggleDeviceExpanded(device: McuUpdateManagerDevice) {
+    toggleDeviceExpanded(device: McuManagerDevice) {
         this.$set(this.expandedDeviceIds, device.id, !this.isDeviceExpanded(device))
     }
 
-    isDeviceLogExpanded(device: McuUpdateManagerDevice): boolean {
+    isDeviceLogExpanded(device: McuManagerDevice): boolean {
         return !!this.expandedDeviceLogIds[device.id]
     }
 
-    shouldShowDeviceLog(device: McuUpdateManagerDevice): boolean {
+    shouldShowDeviceLog(device: McuManagerDevice): boolean {
         return this.isDeviceLogExpanded(device) || this.busyAction.startsWith(`${device.id}:`)
     }
 
-    toggleDeviceLog(device: McuUpdateManagerDevice) {
+    toggleDeviceLog(device: McuManagerDevice) {
         this.$set(this.expandedDeviceLogIds, device.id, !this.isDeviceLogExpanded(device))
     }
 
-    deviceProfileName(device: McuUpdateManagerDevice): string {
+    deviceProfileName(device: McuManagerDevice): string {
         if (device.confirmed_profile) return device.confirmed_profile
         if (this.isDfuDevice(device)) return ''
 
         return this.recommendedProfile(device)?.name ?? this.recommendedProfile(device)?.id ?? ''
     }
 
-    recommendedProfile(device: McuUpdateManagerDevice): McuUpdateManagerProfileMatch | null {
+    recommendedProfile(device: McuManagerDevice): McuManagerProfileMatch | null {
         if (this.isDfuDevice(device)) return null
         return device.likely_profiles?.find((match) => {
             const profile = this.status?.profile_catalog?.find((item) => item.id === match.id)
@@ -1951,14 +1951,14 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         }) ?? null
     }
 
-    profileConfidence(device: McuUpdateManagerDevice): { color: string; label: string } | null {
+    profileConfidence(device: McuManagerDevice): { color: string; label: string } | null {
         const profile = this.recommendedProfile(device)
         if (!profile?.score) return null
         if (profile.score >= 90)
-            return { color: 'success', label: this.$t('Machine.McuUpdateManagerPanel.ConfidenceHigh').toString() }
+            return { color: 'success', label: this.$t('Machine.McuManagerPanel.ConfidenceHigh').toString() }
         if (profile.score >= 60)
-            return { color: 'warning', label: this.$t('Machine.McuUpdateManagerPanel.ConfidenceMedium').toString() }
-        return { color: 'error', label: this.$t('Machine.McuUpdateManagerPanel.ConfidenceLow').toString() }
+            return { color: 'warning', label: this.$t('Machine.McuManagerPanel.ConfidenceMedium').toString() }
+        return { color: 'error', label: this.$t('Machine.McuManagerPanel.ConfidenceLow').toString() }
     }
 
     profileReasonLabel(reason: string): string {
@@ -1970,47 +1970,47 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
             custom_fallback: 'ReasonFallback',
             user_selection_required: 'ReasonManual',
         }
-        return this.$t(`Machine.McuUpdateManagerPanel.${keys[reason] ?? 'ReasonOther'}`).toString()
+        return this.$t(`Machine.McuManagerPanel.${keys[reason] ?? 'ReasonOther'}`).toString()
     }
 
-    artifactHistoryOptions(device: McuUpdateManagerDevice): Array<{ disabled: boolean; text: string; value: string }> {
+    artifactHistoryOptions(device: McuManagerDevice): Array<{ disabled: boolean; text: string; value: string }> {
         return (device.artifact_history ?? []).map((artifact) => ({
             disabled: artifact.exists === false || !artifact.ref,
-            text: `${artifact.kind === 'last_good' ? this.$t('Machine.McuUpdateManagerPanel.LastKnownGood') : artifact.label}${
+            text: `${artifact.kind === 'last_good' ? this.$t('Machine.McuManagerPanel.LastKnownGood') : artifact.label}${
                 artifact.created_at ? ` - ${new Date(artifact.created_at).toLocaleString()}` : ''
             }`,
             value: artifact.ref ?? '',
         }))
     }
 
-    selectedArtifactRef(device: McuUpdateManagerDevice): string {
+    selectedArtifactRef(device: McuManagerDevice): string {
         return this.selectedArtifactRefs[device.id] ?? ''
     }
 
-    setSelectedArtifactRef(device: McuUpdateManagerDevice, value: string) {
+    setSelectedArtifactRef(device: McuManagerDevice, value: string) {
         this.$set(this.selectedArtifactRefs, device.id, value)
     }
 
-    async flashSelectedArtifact(device: McuUpdateManagerDevice) {
+    async flashSelectedArtifact(device: McuManagerDevice) {
         const firmwareRef = this.selectedArtifactRef(device)
         if (!firmwareRef) return
         if (!(await this.confirmAction(this.flashConfirmationText(device, firmwareRef)))) return
         await this.runRequest('flash', device, { firmware_ref: firmwareRef })
     }
 
-    flashConfirmationText(device: McuUpdateManagerDevice, firmwareRef = this.selectedFirmwareRef): string {
+    flashConfirmationText(device: McuManagerDevice, firmwareRef = this.selectedFirmwareRef): string {
         const artifact = (device.artifact_history ?? []).find((item) => item.ref === firmwareRef)
-        return this.$t('Machine.McuUpdateManagerPanel.FlashSummary', {
+        return this.$t('Machine.McuManagerPanel.FlashSummary', {
             artifact: artifact?.label ?? device.firmware_state?.artifact_version ?? firmwareRef,
-            current: device.firmware_version ?? this.$t('Machine.McuUpdateManagerPanel.UnknownVersion'),
+            current: device.firmware_version ?? this.$t('Machine.McuManagerPanel.UnknownVersion'),
             identity: device.canbus_uuid ?? device.serial ?? device.display_id ?? '-',
             name: device.name ?? device.id,
-            profile: device.confirmed_profile ?? this.$t('Machine.McuUpdateManagerPanel.UnknownProfile'),
+            profile: device.confirmed_profile ?? this.$t('Machine.McuManagerPanel.UnknownProfile'),
             transport: (device.transport ?? 'unknown').toUpperCase(),
         }).toString()
     }
 
-    async copyPrinterCfg(device: McuUpdateManagerDevice) {
+    async copyPrinterCfg(device: McuManagerDevice) {
         if (!device.printer_cfg_snippet) return
         if (navigator.clipboard && window.isSecureContext) {
             await navigator.clipboard.writeText(device.printer_cfg_snippet)
@@ -2024,14 +2024,14 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
             document.execCommand('copy')
             textarea.remove()
         }
-        this.mcuToast('success', this.$t('Machine.McuUpdateManagerPanel.ConfigCopied').toString())
+        this.mcuToast('success', this.$t('Machine.McuManagerPanel.ConfigCopied').toString())
     }
 
-    async downloadDeviceLog(device: McuUpdateManagerDevice) {
+    async downloadDeviceLog(device: McuManagerDevice) {
         try {
             const query = new URLSearchParams({ device_id: device.id })
             const result = await this.fetchApi<{ content: string; filename: string }>(
-                `/machine/mcu-update-manager/log?${query.toString()}`
+                `/machine/mcu-manager/log?${query.toString()}`
             )
             const url = URL.createObjectURL(new Blob([result.content], { type: 'text/plain;charset=utf-8' }))
             const link = document.createElement('a')
@@ -2044,44 +2044,44 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         }
     }
 
-    retryRecovery(device: McuUpdateManagerDevice) {
+    retryRecovery(device: McuManagerDevice) {
         if (device.artifact?.exists && device.actions?.can_flash) return this.flashDevice(device)
         return this.runDeviceAction('build', device)
     }
 
-    recoveryText(device: McuUpdateManagerDevice): string {
+    recoveryText(device: McuManagerDevice): string {
         const key =
             device.recovery?.mode === 'dfu'
                 ? 'RecoveryDfu'
                 : device.recovery?.mode === 'usb'
                   ? 'RecoveryUsb'
                   : 'RecoveryCan'
-        return this.$t(`Machine.McuUpdateManagerPanel.${key}`).toString()
+        return this.$t(`Machine.McuManagerPanel.${key}`).toString()
     }
 
-    dfuGuideSteps(device: McuUpdateManagerDevice): Array<{ key: string; label: string; state: string }> {
+    dfuGuideSteps(device: McuManagerDevice): Array<{ key: string; label: string; state: string }> {
         const profileSelected = !!this.selectedHardwareProfile(device)
         const profileConfirmed = profileSelected && this.selectedHardwareProfile(device) === device.confirmed_profile
         const targetSelected = !!this.selectedDfuTarget(device)
         return [
             {
                 key: 'detect',
-                label: this.$t('Machine.McuUpdateManagerPanel.DfuStepDetected').toString(),
+                label: this.$t('Machine.McuManagerPanel.DfuStepDetected').toString(),
                 state: 'done',
             },
             {
                 key: 'profile',
-                label: this.$t('Machine.McuUpdateManagerPanel.DfuStepProfile').toString(),
+                label: this.$t('Machine.McuManagerPanel.DfuStepProfile').toString(),
                 state: profileConfirmed ? 'done' : profileSelected ? 'active' : 'pending',
             },
             {
                 key: 'target',
-                label: this.$t('Machine.McuUpdateManagerPanel.DfuStepTarget').toString(),
+                label: this.$t('Machine.McuManagerPanel.DfuStepTarget').toString(),
                 state: targetSelected ? 'done' : profileConfirmed ? 'active' : 'pending',
             },
             {
                 key: 'flash',
-                label: this.$t('Machine.McuUpdateManagerPanel.DfuStepFlash').toString(),
+                label: this.$t('Machine.McuManagerPanel.DfuStepFlash').toString(),
                 state: busyKey(this.busyAction, device.id, 'dfu_flash')
                     ? 'running'
                     : targetSelected
@@ -2091,11 +2091,11 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         ]
     }
 
-    canSelectHardwareProfile(device: McuUpdateManagerDevice): boolean {
+    canSelectHardwareProfile(device: McuManagerDevice): boolean {
         return !this.isCartographer(device) && this.hardwareProfileOptions(device).length > 0
     }
 
-    hardwareProfileOptions(device: McuUpdateManagerDevice): Array<{ label: string; value: string }> {
+    hardwareProfileOptions(device: McuManagerDevice): Array<{ label: string; value: string }> {
         return (this.status?.profile_catalog ?? [])
             .filter((profile) => this.isCartographer(device) ? this.isCartographerProfile(profile) : !this.isCartographerProfile(profile))
             // Source-only catalog records are not build profiles. Keep a saved selection visible for repair.
@@ -2113,7 +2113,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
             }))
     }
 
-    hardwareProfileLabel(profile: NonNullable<McuUpdateManagerStatus['profile_catalog']>[number]): string {
+    hardwareProfileLabel(profile: NonNullable<McuManagerStatus['profile_catalog']>[number]): string {
         const name = profile.name || profile.id
         const settings = profile.settings?.klipper
         const processor = typeof settings?.processor === 'string' ? settings.processor : ''
@@ -2124,18 +2124,18 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         return `${profile.custom ? 'Custom | ' : ''}${name}${details.length ? ` · ${details.join(' · ')}` : ''}${this.isCartographerProfile(profile) ? ' · Vendor firmware' : profile.verification?.ready === false ? ' (needs build settings)' : ''}`
     }
 
-    isCartographerProfile(profile: NonNullable<McuUpdateManagerStatus['profile_catalog']>[number]): boolean {
+    isCartographerProfile(profile: NonNullable<McuManagerStatus['profile_catalog']>[number]): boolean {
         return profile.settings?.update_method === 'cartographer_prebuilt_bin'
     }
 
-    canConfirmHardwareProfile(device: McuUpdateManagerDevice): boolean {
+    canConfirmHardwareProfile(device: McuManagerDevice): boolean {
         const profile = this.selectedCatalogProfile(device)
         return !this.isDfuDevice(device) && !!profile &&
             this.hardwareProfileOptions(device).some((option) => option.value === profile.id) &&
             (this.isCartographer(device) ? this.isCartographerProfile(profile) : profile.verification?.ready === true)
     }
 
-    selectedCatalogProfile(device: McuUpdateManagerDevice) {
+    selectedCatalogProfile(device: McuManagerDevice) {
         return this.status?.profile_catalog?.find((item) => item.id === this.selectedHardwareProfile(device))
     }
 
@@ -2162,7 +2162,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         return rows
     }
 
-    selectedProfileIsCustom(device: McuUpdateManagerDevice): boolean {
+    selectedProfileIsCustom(device: McuManagerDevice): boolean {
         return !!this.status?.profile_catalog?.find(
             (item) => item.id === this.selectedHardwareProfile(device)
         )?.custom
@@ -2184,7 +2184,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         this.customHardwareOptionsError = ''
         try {
             const options = await this.fetchApi<{ processors: Record<string, CustomProcessorOptions> }>(
-                '/machine/mcu-update-manager/profile/options'
+                '/machine/mcu-manager/profile/options'
             )
             if (!options?.processors || !Object.keys(options.processors).length)
                 throw new Error('The backend returned no processor options.')
@@ -2208,7 +2208,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         }
         try {
             const detail = await this.fetchApi<{ fields: Partial<CustomProfileFields> }>(
-                `/machine/mcu-update-manager/profile?profile_id=${encodeURIComponent(profileId)}`
+                `/machine/mcu-manager/profile?profile_id=${encodeURIComponent(profileId)}`
             )
             if (requestId !== this.customProfileTemplateRequestId) return
             this.customProfileFields = {
@@ -2227,7 +2227,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         this.customProfileError = ''
         try {
             const result = await this.fetchApi<{ profile: { id: string } }>(
-                '/machine/mcu-update-manager/profile/save', {
+                '/machine/mcu-manager/profile/save', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -2255,7 +2255,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         }
     }
 
-    selectedHardwareProfile(device: McuUpdateManagerDevice): string {
+    selectedHardwareProfile(device: McuManagerDevice): string {
         if (this.isDfuDevice(device)) {
             return this.selectedHardwareProfileIds[device.id] ?? device.confirmed_profile ?? ''
         }
@@ -2267,12 +2267,12 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         )
     }
 
-    setSelectedHardwareProfile(device: McuUpdateManagerDevice, profileId: string) {
+    setSelectedHardwareProfile(device: McuManagerDevice, profileId: string) {
         this.$set(this.selectedHardwareProfileIds, device.id, profileId)
         if (this.isDfuDevice(device)) this.$delete(this.selectedDfuTargetKeys, device.id)
     }
 
-    dfuTargetOptions(device: McuUpdateManagerDevice): Array<{ label: string; value: string }> {
+    dfuTargetOptions(device: McuManagerDevice): Array<{ label: string; value: string }> {
         const profileId = this.selectedHardwareProfile(device)
         const profile = this.status?.profile_catalog?.find((item) => item.id === profileId)
         return (profile?.targets ?? []).map((target) => ({
@@ -2281,7 +2281,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         }))
     }
 
-    selectedDfuTargetKey(device: McuUpdateManagerDevice): string {
+    selectedDfuTargetKey(device: McuManagerDevice): string {
         const selected = this.selectedDfuTargetKeys[device.id]
         if (selected) return selected
 
@@ -2289,11 +2289,11 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         return options.length === 1 ? options[0].value : ''
     }
 
-    setDfuTarget(device: McuUpdateManagerDevice, value: string) {
+    setDfuTarget(device: McuManagerDevice, value: string) {
         this.$set(this.selectedDfuTargetKeys, device.id, value)
     }
 
-    selectedDfuTarget(device: McuUpdateManagerDevice): { communication: string; kind: 'katapult' | 'klipper' } | null {
+    selectedDfuTarget(device: McuManagerDevice): { communication: string; kind: 'katapult' | 'klipper' } | null {
         const value = this.selectedDfuTargetKey(device)
         if (!value) return null
         const [kind, communication] = value.split(':')
@@ -2301,7 +2301,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         return { communication, kind: kind as 'katapult' | 'klipper' }
     }
 
-    canFlashDfu(device: McuUpdateManagerDevice): boolean {
+    canFlashDfu(device: McuManagerDevice): boolean {
         return (
             !!device.confirmed_profile &&
             device.confirmed_profile === this.selectedHardwareProfile(device) &&
@@ -2309,11 +2309,11 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         )
     }
 
-    async flashDfu(device: McuUpdateManagerDevice) {
+    async flashDfu(device: McuManagerDevice) {
         const target = this.selectedDfuTarget(device)
         if (!target || !device.confirmed_profile) return
         const confirmed = await this.confirmAction(
-            this.$t('Machine.McuUpdateManagerPanel.DfuFlashQuestion', {
+            this.$t('Machine.McuManagerPanel.DfuFlashQuestion', {
                 target: this.dfuTargetOptions(device).find(
                     (item) => item.value === `${target.kind}:${target.communication}`
                 )?.label,
@@ -2327,25 +2327,25 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         })
     }
 
-    recommendationText(device: McuUpdateManagerDevice): string {
+    recommendationText(device: McuManagerDevice): string {
         const profile = this.recommendedProfile(device)
-        const profileName = profile?.name ?? profile?.id ?? this.$t('Machine.McuUpdateManagerPanel.UnknownProfile')
+        const profileName = profile?.name ?? profile?.id ?? this.$t('Machine.McuManagerPanel.UnknownProfile')
 
-        return this.$t('Machine.McuUpdateManagerPanel.RecommendProfile', { profile: profileName }).toString()
+        return this.$t('Machine.McuManagerPanel.RecommendProfile', { profile: profileName }).toString()
     }
 
-    artifactText(device: McuUpdateManagerDevice): string {
+    artifactText(device: McuManagerDevice): string {
         const artifact = device.artifact
         const profile =
-            artifact?.profile?.name ?? artifact?.profile?.id ?? this.$t('Machine.McuUpdateManagerPanel.UnknownProfile')
+            artifact?.profile?.name ?? artifact?.profile?.id ?? this.$t('Machine.McuManagerPanel.UnknownProfile')
         const size = artifact?.size
             ? `${Math.round(artifact.size / 1024)} KiB`
-            : this.$t('Machine.McuUpdateManagerPanel.UnknownSize')
+            : this.$t('Machine.McuManagerPanel.UnknownSize')
 
-        return this.$t('Machine.McuUpdateManagerPanel.ArtifactReady', { profile, size }).toString()
+        return this.$t('Machine.McuManagerPanel.ArtifactReady', { profile, size }).toString()
     }
 
-    firmwareStateAlertType(device: McuUpdateManagerDevice): string {
+    firmwareStateAlertType(device: McuManagerDevice): string {
         if (device.firmware_state?.already_matching) return 'success'
         if (device.firmware_state?.needs_build) return 'warning'
         if (device.firmware_state?.needs_flash) return 'info'
@@ -2353,51 +2353,51 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         return 'info'
     }
 
-    firmwareStateText(device: McuUpdateManagerDevice): string {
+    firmwareStateText(device: McuManagerDevice): string {
         const state = device.firmware_state
         if (!state) return ''
         if (state.already_matching) {
-            return this.$t('Machine.McuUpdateManagerPanel.FirmwareAlreadyMatching', {
-                version: state.runtime_version ?? this.$t('Machine.McuUpdateManagerPanel.UnknownVersion'),
+            return this.$t('Machine.McuManagerPanel.FirmwareAlreadyMatching', {
+                version: state.runtime_version ?? this.$t('Machine.McuManagerPanel.UnknownVersion'),
             }).toString()
         }
-        if (state.needs_build) return this.$t('Machine.McuUpdateManagerPanel.FirmwareNeedsBuild').toString()
+        if (state.needs_build) return this.$t('Machine.McuManagerPanel.FirmwareNeedsBuild').toString()
         if (state.needs_flash) {
-            return this.$t('Machine.McuUpdateManagerPanel.FirmwareNeedsFlash', {
-                runtime: state.runtime_version ?? this.$t('Machine.McuUpdateManagerPanel.UnknownVersion'),
-                artifact: state.artifact_version ?? this.$t('Machine.McuUpdateManagerPanel.UnknownVersion'),
+            return this.$t('Machine.McuManagerPanel.FirmwareNeedsFlash', {
+                runtime: state.runtime_version ?? this.$t('Machine.McuManagerPanel.UnknownVersion'),
+                artifact: state.artifact_version ?? this.$t('Machine.McuManagerPanel.UnknownVersion'),
             }).toString()
         }
-        if (state.artifact_ready) return this.$t('Machine.McuUpdateManagerPanel.FirmwareArtifactReady').toString()
+        if (state.artifact_ready) return this.$t('Machine.McuManagerPanel.FirmwareArtifactReady').toString()
 
-        return this.$t('Machine.McuUpdateManagerPanel.FirmwareStateUnknown').toString()
+        return this.$t('Machine.McuManagerPanel.FirmwareStateUnknown').toString()
     }
 
-    isCartographer(device: McuUpdateManagerDevice): boolean {
+    isCartographer(device: McuManagerDevice): boolean {
         return device.vendor_firmware?.manager === 'cartographer'
     }
 
-    isDfuDevice(device: McuUpdateManagerDevice): boolean {
+    isDfuDevice(device: McuManagerDevice): boolean {
         return (device.transport ?? '').toLowerCase() === 'dfu'
     }
 
-    isCartographerUsb(device: McuUpdateManagerDevice): boolean {
+    isCartographerUsb(device: McuManagerDevice): boolean {
         return this.isCartographer(device) && (device.transport ?? '').toLowerCase() === 'usb'
     }
 
-    isCartographerCan(device: McuUpdateManagerDevice): boolean {
+    isCartographerCan(device: McuManagerDevice): boolean {
         return this.isCartographer(device) && (device.transport ?? '').toLowerCase() === 'can'
     }
 
-    isCartographerPendingCan(device: McuUpdateManagerDevice): boolean {
+    isCartographerPendingCan(device: McuManagerDevice): boolean {
         return this.isCartographer(device) && (device.transport ?? '').toLowerCase() === 'pending_can'
     }
 
-    isCartographerDfu(device: McuUpdateManagerDevice): boolean {
+    isCartographerDfu(device: McuManagerDevice): boolean {
         return this.isCartographer(device) && (device.transport ?? '').toLowerCase() === 'dfu'
     }
 
-    isCartographerFlashing(device: McuUpdateManagerDevice): boolean {
+    isCartographerFlashing(device: McuManagerDevice): boolean {
         return (
             busyKey(this.busyAction, device.id, 'cartographer_usb_to_can') ||
             busyKey(this.busyAction, device.id, 'cartographer_flash') ||
@@ -2406,14 +2406,14 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
     }
 
     activeCartographerWorkflowSteps(
-        device: McuUpdateManagerDevice
+        device: McuManagerDevice
     ): Array<{ key: string; label: string; state: string }> {
         if (!this.isCartographerFlashing(device) && !this.isCartographerPendingCan(device)) return []
 
         return this.cartographerWorkflowSteps(device)
     }
 
-    activeStandardWorkflowSteps(device: McuUpdateManagerDevice): Array<{ key: string; label: string; state: string }> {
+    activeStandardWorkflowSteps(device: McuManagerDevice): Array<{ key: string; label: string; state: string }> {
         if (busyKey(this.busyAction, device.id, 'build'))
             return this.operationWorkflowSteps(device) || this.standardBuildWorkflowSteps()
         if (busyKey(this.busyAction, device.id, 'flash'))
@@ -2424,7 +2424,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
     }
 
     operationWorkflowSteps(
-        device: McuUpdateManagerDevice
+        device: McuManagerDevice
     ): Array<{ key: string; label: string; state: string }> | null {
         const steps = device.last_operation?.steps ?? []
         if (!steps.length) return null
@@ -2448,63 +2448,63 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         return [
             {
                 key: 'prepare',
-                label: this.$t('Machine.McuUpdateManagerPanel.StepBuildPrepare').toString(),
+                label: this.$t('Machine.McuManagerPanel.StepBuildPrepare').toString(),
                 state: 'running',
             },
             {
                 key: 'checkout',
-                label: this.$t('Machine.McuUpdateManagerPanel.StepBuildCheckout').toString(),
+                label: this.$t('Machine.McuManagerPanel.StepBuildCheckout').toString(),
                 state: 'pending',
             },
             {
                 key: 'config',
-                label: this.$t('Machine.McuUpdateManagerPanel.StepBuildConfig').toString(),
+                label: this.$t('Machine.McuManagerPanel.StepBuildConfig').toString(),
                 state: 'pending',
             },
             {
                 key: 'compile',
-                label: this.$t('Machine.McuUpdateManagerPanel.StepBuildCompile').toString(),
+                label: this.$t('Machine.McuManagerPanel.StepBuildCompile').toString(),
                 state: 'pending',
             },
             {
                 key: 'artifact',
-                label: this.$t('Machine.McuUpdateManagerPanel.StepBuildArtifact').toString(),
+                label: this.$t('Machine.McuManagerPanel.StepBuildArtifact').toString(),
                 state: 'pending',
             },
         ]
     }
 
-    standardFlashWorkflowSteps(device: McuUpdateManagerDevice): Array<{ key: string; label: string; state: string }> {
+    standardFlashWorkflowSteps(device: McuManagerDevice): Array<{ key: string; label: string; state: string }> {
         if (this.isUsbCanBridgeProfile(device)) {
             return [
                 {
                     key: 'stop_klipper',
-                    label: this.$t('Machine.McuUpdateManagerPanel.StepFlashStopKlipper').toString(),
+                    label: this.$t('Machine.McuManagerPanel.StepFlashStopKlipper').toString(),
                     state: 'running',
                 },
                 {
                     key: 'enter_katapult',
-                    label: this.$t('Machine.McuUpdateManagerPanel.StepFlashEnterKatapult').toString(),
+                    label: this.$t('Machine.McuManagerPanel.StepFlashEnterKatapult').toString(),
                     state: 'pending',
                 },
                 {
                     key: 'wait_usb_katapult',
-                    label: this.$t('Machine.McuUpdateManagerPanel.StepFlashWaitUsbKatapult').toString(),
+                    label: this.$t('Machine.McuManagerPanel.StepFlashWaitUsbKatapult').toString(),
                     state: 'pending',
                 },
                 {
                     key: 'flash_firmware',
-                    label: this.$t('Machine.McuUpdateManagerPanel.StepFlashUsbKatapultFirmware').toString(),
+                    label: this.$t('Machine.McuManagerPanel.StepFlashUsbKatapultFirmware').toString(),
                     state: 'pending',
                 },
                 {
                     key: 'verify_klipper',
-                    label: this.$t('Machine.McuUpdateManagerPanel.StepFlashVerifyCanUuid').toString(),
+                    label: this.$t('Machine.McuManagerPanel.StepFlashVerifyCanUuid').toString(),
                     state: 'pending',
                 },
                 {
                     key: 'start_klipper',
-                    label: this.$t('Machine.McuUpdateManagerPanel.StepFlashStartKlipper').toString(),
+                    label: this.$t('Machine.McuManagerPanel.StepFlashStartKlipper').toString(),
                     state: 'pending',
                 },
             ]
@@ -2513,38 +2513,38 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         return [
             {
                 key: 'stop_klipper',
-                label: this.$t('Machine.McuUpdateManagerPanel.StepFlashStopKlipper').toString(),
+                label: this.$t('Machine.McuManagerPanel.StepFlashStopKlipper').toString(),
                 state: 'running',
             },
             {
                 key: 'enter_katapult',
-                label: this.$t('Machine.McuUpdateManagerPanel.StepFlashEnterKatapult').toString(),
+                label: this.$t('Machine.McuManagerPanel.StepFlashEnterKatapult').toString(),
                 state: 'pending',
             },
             {
                 key: 'verify_katapult',
-                label: this.$t('Machine.McuUpdateManagerPanel.StepFlashVerifyKatapult').toString(),
+                label: this.$t('Machine.McuManagerPanel.StepFlashVerifyKatapult').toString(),
                 state: 'pending',
             },
             {
                 key: 'flash_firmware',
-                label: this.$t('Machine.McuUpdateManagerPanel.StepFlashFirmware').toString(),
+                label: this.$t('Machine.McuManagerPanel.StepFlashFirmware').toString(),
                 state: 'pending',
             },
             {
                 key: 'verify_klipper',
-                label: this.$t('Machine.McuUpdateManagerPanel.StepFlashVerifyKlipper').toString(),
+                label: this.$t('Machine.McuManagerPanel.StepFlashVerifyKlipper').toString(),
                 state: 'pending',
             },
             {
                 key: 'start_klipper',
-                label: this.$t('Machine.McuUpdateManagerPanel.StepFlashStartKlipper').toString(),
+                label: this.$t('Machine.McuManagerPanel.StepFlashStartKlipper').toString(),
                 state: 'pending',
             },
         ]
     }
 
-    isUsbCanBridgeProfile(device: McuUpdateManagerDevice): boolean {
+    isUsbCanBridgeProfile(device: McuManagerDevice): boolean {
         return (
             (device.confirmed_profile ?? '').includes('usb_can_bridge') ||
             (device.confirmed_profile ?? '').includes('stm32h723_can')
@@ -2555,18 +2555,18 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         return [
             {
                 key: 'query',
-                label: this.$t('Machine.McuUpdateManagerPanel.StepVerifyQuery').toString(),
+                label: this.$t('Machine.McuManagerPanel.StepVerifyQuery').toString(),
                 state: 'running',
             },
             {
                 key: 'compare',
-                label: this.$t('Machine.McuUpdateManagerPanel.StepVerifyCompare').toString(),
+                label: this.$t('Machine.McuManagerPanel.StepVerifyCompare').toString(),
                 state: 'pending',
             },
         ]
     }
 
-    cartographerWorkflowSteps(device: McuUpdateManagerDevice): Array<{ key: string; label: string; state: string }> {
+    cartographerWorkflowSteps(device: McuManagerDevice): Array<{ key: string; label: string; state: string }> {
         const usb = this.isCartographerUsb(device)
         const can = this.isCartographerCan(device)
         const pendingCan = this.isCartographerPendingCan(device)
@@ -2576,12 +2576,12 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         return [
             {
                 key: 'usb_deployer',
-                label: this.$t('Machine.McuUpdateManagerPanel.CartographerStepUsbDeployer').toString(),
+                label: this.$t('Machine.McuManagerPanel.CartographerStepUsbDeployer').toString(),
                 state: can || pendingCan ? 'done' : runningUsb ? 'running' : usb ? 'active' : 'pending',
             },
             {
                 key: 'reconnect_can',
-                label: this.$t('Machine.McuUpdateManagerPanel.CartographerStepReconnectCan').toString(),
+                label: this.$t('Machine.McuManagerPanel.CartographerStepReconnectCan').toString(),
                 state:
                     can || (pendingCan && device.canbus_uuid)
                         ? 'done'
@@ -2593,7 +2593,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
             },
             {
                 key: 'confirm_can',
-                label: this.$t('Machine.McuUpdateManagerPanel.CartographerStepConfirmCan').toString(),
+                label: this.$t('Machine.McuManagerPanel.CartographerStepConfirmCan').toString(),
                 state:
                     can && device.confirmation_status === 'confirmed'
                         ? 'done'
@@ -2605,7 +2605,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
             },
             {
                 key: 'flash_can',
-                label: this.$t('Machine.McuUpdateManagerPanel.CartographerStepFlashCan').toString(),
+                label: this.$t('Machine.McuManagerPanel.CartographerStepFlashCan').toString(),
                 state:
                     runningFlash || runningUsb
                         ? 'running'
@@ -2633,7 +2633,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         return 'grey'
     }
 
-    cartographerVersionOptions(device: McuUpdateManagerDevice): FirmwareVersionOption[] {
+    cartographerVersionOptions(device: McuManagerDevice): FirmwareVersionOption[] {
         return (device.vendor_firmware?.available_versions ?? []).flatMap((option) => {
             const version = option.version ?? ''
             const firmware = option.firmware ?? {}
@@ -2646,7 +2646,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
                 kind: 'cartographer',
                 label:
                     flavour === 'lite'
-                        ? this.$t('Machine.McuUpdateManagerPanel.CartographerFirmwareLiteLabel', { version }).toString()
+                        ? this.$t('Machine.McuManagerPanel.CartographerFirmwareLiteLabel', { version }).toString()
                         : (option.label ?? `Cartographer ${version}`),
                 value: this.cartographerFirmwareKey(version, flavour),
             }))
@@ -2663,19 +2663,19 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         return { version, flavour: rawFlavour === 'lite' ? 'lite' : 'full' }
     }
 
-    setCartographerFirmwareKey(device: McuUpdateManagerDevice, value: string) {
+    setCartographerFirmwareKey(device: McuManagerDevice, value: string) {
         this.$set(this.selectedCartographerFirmwareKeys, device.id, value)
     }
 
-    selectedCartographerVersion(device: McuUpdateManagerDevice): string {
+    selectedCartographerVersion(device: McuManagerDevice): string {
         return this.selectedCartographerFirmware(device).version
     }
 
-    selectedCartographerFlavour(device: McuUpdateManagerDevice): 'full' | 'lite' {
+    selectedCartographerFlavour(device: McuManagerDevice): 'full' | 'lite' {
         return this.selectedCartographerFirmware(device).flavour
     }
 
-    selectedCartographerFirmware(device: McuUpdateManagerDevice): { version: string; flavour: 'full' | 'lite' } {
+    selectedCartographerFirmware(device: McuManagerDevice): { version: string; flavour: 'full' | 'lite' } {
         const selectedKey = this.selectedCartographerFirmwareKeys[device.id]
         if (selectedKey) return this.parseCartographerFirmwareKey(selectedKey)
 
@@ -2685,13 +2685,13 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         return { version, flavour }
     }
 
-    cartographerOptionHasFlavour(device: McuUpdateManagerDevice, version: string, flavour: 'full' | 'lite'): boolean {
+    cartographerOptionHasFlavour(device: McuManagerDevice, version: string, flavour: 'full' | 'lite'): boolean {
         const option = device.vendor_firmware?.available_versions?.find((item) => item.version === version)
 
         return !!option?.firmware?.[flavour]
     }
 
-    canFlashDevice(device: McuUpdateManagerDevice): boolean {
+    canFlashDevice(device: McuManagerDevice): boolean {
         if (this.isCartographer(device)) {
             if (this.isCartographerUsb(device)) return false
 
@@ -2701,7 +2701,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         return !!device.actions?.can_flash
     }
 
-    async flashDevice(device: McuUpdateManagerDevice) {
+    async flashDevice(device: McuManagerDevice) {
         if (this.isCartographer(device)) {
             await this.runRequest('cartographer_flash', device, {
                 firmware_version: this.selectedCartographerVersion(device),
@@ -2714,9 +2714,9 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         await this.runDeviceAction('flash', device)
     }
 
-    async updateCartographerUsbFirmware(device: McuUpdateManagerDevice) {
+    async updateCartographerUsbFirmware(device: McuManagerDevice) {
         const confirmed = await this.confirmAction(
-            this.$t('Machine.McuUpdateManagerPanel.CartographerUsbUpdateQuestion', {
+            this.$t('Machine.McuManagerPanel.CartographerUsbUpdateQuestion', {
                 version: this.selectedCartographerVersion(device),
             }).toString()
         )
@@ -2728,9 +2728,9 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         })
     }
 
-    async switchCartographerUsbToCan(device: McuUpdateManagerDevice) {
+    async switchCartographerUsbToCan(device: McuManagerDevice) {
         const confirmed = await this.confirmAction(
-            this.$t('Machine.McuUpdateManagerPanel.CartographerUsbToCanQuestion').toString()
+            this.$t('Machine.McuManagerPanel.CartographerUsbToCanQuestion').toString()
         )
         if (!confirmed) return
 
@@ -2740,10 +2740,10 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         })
     }
 
-    async flashCartographerUsbToCanFirmware(device: McuUpdateManagerDevice) {
+    async flashCartographerUsbToCanFirmware(device: McuManagerDevice) {
         if (!device.workflow?.conversion_id || !device.canbus_uuid) return
         const confirmed = await this.confirmAction(
-            'Confirm this is the probe you physically reconnected. A new CAN UUID alone cannot identify a Cartographer.\n\n' + this.$t('Machine.McuUpdateManagerPanel.CartographerFlashCanAfterReconnectQuestion', {
+            'Confirm this is the probe you physically reconnected. A new CAN UUID alone cannot identify a Cartographer.\n\n' + this.$t('Machine.McuManagerPanel.CartographerFlashCanAfterReconnectQuestion', {
                 uuid: device.canbus_uuid,
                 version: this.selectedCartographerVersion(device),
             }).toString()
@@ -2759,11 +2759,11 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         })
     }
 
-    cartographerDfuVersion(device: McuUpdateManagerDevice, targetProtocol: 'USB' | 'CAN'): string {
+    cartographerDfuVersion(device: McuManagerDevice, targetProtocol: 'USB' | 'CAN'): string {
         return device.vendor_firmware?.dfu_available_versions?.[targetProtocol]?.[0]?.version ?? ''
     }
 
-    cartographerCanToUsbVersion(device: McuUpdateManagerDevice): string {
+    cartographerCanToUsbVersion(device: McuManagerDevice): string {
         const available = device.vendor_firmware?.can_to_usb?.available_versions ?? []
         const selected = this.selectedCartographerVersion(device)
         const exact = available.find((option) => option.version === selected)
@@ -2771,10 +2771,10 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         return exact?.version ?? available[0]?.version ?? ''
     }
 
-    async flashCartographerCanToUsb(device: McuUpdateManagerDevice) {
+    async flashCartographerCanToUsb(device: McuManagerDevice) {
         const version = this.cartographerCanToUsbVersion(device)
         const confirmed = await this.confirmAction(
-            this.$t('Machine.McuUpdateManagerPanel.CartographerCanToUsbQuestion', {
+            this.$t('Machine.McuManagerPanel.CartographerCanToUsbQuestion', {
                 version,
                 uuid: device.canbus_uuid,
             }).toString()
@@ -2788,14 +2788,14 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         })
     }
 
-    async flashCartographerDfu(device: McuUpdateManagerDevice, targetProtocol: 'USB' | 'CAN') {
+    async flashCartographerDfu(device: McuManagerDevice, targetProtocol: 'USB' | 'CAN') {
         const version = this.cartographerDfuVersion(device, targetProtocol)
         if (!version || !['v3', 'v4'].includes(device.vendor_firmware?.probe_version || '')) {
             this.errorMessage = 'Select the exact Cartographer revision and firmware before flashing.'
             return
         }
         const confirmed = await this.confirmAction(
-            this.$t('Machine.McuUpdateManagerPanel.CartographerDfuQuestion', {
+            this.$t('Machine.McuManagerPanel.CartographerDfuQuestion', {
                 target: targetProtocol,
                 version,
             }).toString()
@@ -2822,8 +2822,8 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         this.startScanProgress()
 
         try {
-            const path = '/machine/mcu-update-manager/status' + (checkUpdates ? '?refresh_repositories=true' : '?configured_only=true')
-            const status = await this.fetchApi<McuUpdateManagerStatus>(path)
+            const path = '/machine/mcu-manager/status' + (checkUpdates ? '?refresh_repositories=true' : '?configured_only=true')
+            const status = await this.fetchApi<McuManagerStatus>(path)
             this.status = status
             await this.refreshAldisStatus()
             this.errorMessage = ''
@@ -2880,29 +2880,29 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         }
     }
 
-    aldisDevice(device: McuUpdateManagerDevice) {
+    aldisDevice(device: McuManagerDevice) {
         const normalize = (value: string) => value.trim().toLowerCase().replace(/^mcu\s+/, '')
         const name = normalize(String(device.name || device.id))
         return this.aldisMcus.find((mcu) => normalize(mcu.name) === name)
     }
 
-    aldisCanUpdate(device: McuUpdateManagerDevice): boolean {
+    aldisCanUpdate(device: McuManagerDevice): boolean {
         const mcu = this.aldisDevice(device)
         return !this.isCartographer(device) && !device.actions?.vendor_managed && (!this.advancedMode || this.selectedFirmwareRef === 'current') && !this.aldisBlocker && mcu?.state === 'update_available' && Array.isArray(mcu.actions) && mcu.actions.includes('update')
     }
 
-    aldisFirmwareNewer(device: McuUpdateManagerDevice): boolean {
+    aldisFirmwareNewer(device: McuManagerDevice): boolean {
         const mcu = this.aldisDevice(device)
         return !this.isCartographer(device) && !device.actions?.vendor_managed && mcu?.state === 'current' &&
             typeof mcu.message === 'string' && mcu.message.includes('newer than')
     }
 
-    aldisCanDowngrade(device: McuUpdateManagerDevice): boolean {
+    aldisCanDowngrade(device: McuManagerDevice): boolean {
         return this.aldisFirmwareNewer(device) && !!this.aldisHostVersion && !this.aldisBlocker &&
             (!this.advancedMode || this.selectedFirmwareRef === 'current')
     }
 
-    async downgradeWithAldis(device: McuUpdateManagerDevice) {
+    async downgradeWithAldis(device: McuManagerDevice) {
         if (this.busy || this.aldisRunning || this.printerIsPrinting || !this.aldisCanDowngrade(device)) return
         const mcu = this.aldisDevice(device)
         if (!mcu) return
@@ -2917,12 +2917,12 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         this.singleUpdateDialog = true
     }
 
-    canUpdateLegacy(device: McuUpdateManagerDevice): boolean {
+    canUpdateLegacy(device: McuManagerDevice): boolean {
         return this.aldisDevice(device)?.state === 'unsupported_legacy' && device.confirmed_by_user === true &&
             !!device.actions?.can_build && !!device.actions?.can_flash && !device.actions?.vendor_managed
     }
 
-    async updateLegacy(device: McuUpdateManagerDevice) {
+    async updateLegacy(device: McuManagerDevice) {
         if (this.busy || this.aldisRunning || this.printerIsPrinting || !this.canUpdateLegacy(device)) return
         const profile = this.status?.profile_catalog?.find((item) => item.id === device.confirmed_profile)
         if (!profile) return
@@ -2934,7 +2934,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         try {
             // Obtain the immutable server plan before the user's single review.
             const plan = await this.fetchApi<{ status?: string; confirmation_token?: string; source_commit?: string }>(
-                '/machine/mcu-update-manager/update_legacy', {
+                '/machine/mcu-manager/update_legacy', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ device_id: device.id, firmware_ref: 'current' }),
                 }, true)
@@ -2962,11 +2962,11 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         } finally { this.busy = false }
     }
 
-    basicHardwareName(device: McuUpdateManagerDevice): string {
+    basicHardwareName(device: McuManagerDevice): string {
         return this.selectedCatalogProfile(device)?.name || this.deviceProfileName(device) || device.detected_chip || 'Unknown hardware'
     }
 
-    basicVersionText(device: McuUpdateManagerDevice): string {
+    basicVersionText(device: McuManagerDevice): string {
         const current = device.firmware_version || 'Unknown version'
         const mcu = this.aldisDevice(device)
         if ((mcu?.state === 'update_available' || this.canUpdateLegacy(device)) && this.aldisHostVersion && current !== this.aldisHostVersion) return `${current} → ${this.aldisHostVersion}`
@@ -2974,7 +2974,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         return current
     }
 
-    get aldisUpdateCandidates(): McuUpdateManagerDevice[] {
+    get aldisUpdateCandidates(): McuManagerDevice[] {
         return this.devices.filter((device) => this.aldisCanUpdate(device))
     }
 
@@ -3011,7 +3011,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         }
     }
 
-    async updateWithAldis(device: McuUpdateManagerDevice) {
+    async updateWithAldis(device: McuManagerDevice) {
         if (this.busy || this.aldisRunning || this.printerIsPrinting || !this.aldisCanUpdate(device)) return
         const mcu = this.aldisDevice(device)
         if (!mcu) return
@@ -3087,7 +3087,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         this.scanPhaseTimer = null
     }
 
-    async confirmDevice(device: McuUpdateManagerDevice) {
+    async confirmDevice(device: McuManagerDevice) {
         const profileId = this.selectedHardwareProfile(device)
         if (!profileId) return
 
@@ -3103,7 +3103,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         let expectedSelected: string
         try {
             const preview = await this.fetchApi<{ status?: string; message?: string; comparison?: { current: string; selected: string; removed: { count: number; commits: string[] }; added: { count: number; commits: string[] } } }>(
-                '/machine/mcu-update-manager/compare_firmware_ref',
+                '/machine/mcu-manager/compare_firmware_ref',
                 { body: JSON.stringify({ firmware_ref: targetRef }), headers: { 'Content-Type': 'application/json' }, method: 'POST' }
             )
             if (!preview.comparison) throw new Error(preview.message || 'Could not compare the selected versions.')
@@ -3129,7 +3129,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
 
         try {
             const result = await this.fetchApi<{ job_id?: string; status?: string; message?: string }>(
-                '/machine/mcu-update-manager/switch_firmware_ref',
+                '/machine/mcu-manager/switch_firmware_ref',
                 {
                     body: JSON.stringify({
                         firmware_ref: targetRef,
@@ -3141,7 +3141,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
                 }
             )
             if (result.status === 'blocked')
-                throw new Error(result.message || this.$t('Machine.McuUpdateManagerPanel.RequestFailed').toString())
+                throw new Error(result.message || this.$t('Machine.McuManagerPanel.RequestFailed').toString())
             if (result.job_id) {
                 backgroundJobStarted = true
                 this.operationDialogJobId = result.job_id
@@ -3151,7 +3151,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
             }
 
             this.mcuToast('success',
-                this.$t('Machine.McuUpdateManagerPanel.FirmwareVersionSwitched', { version: escapeToast(label) }).toString()
+                this.$t('Machine.McuManagerPanel.FirmwareVersionSwitched', { version: escapeToast(label) }).toString()
             )
             await this.refresh()
         } catch (error) {
@@ -3166,7 +3166,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         }
     }
 
-    async runDeviceAction(action: 'build' | 'flash' | 'verify', device: McuUpdateManagerDevice) {
+    async runDeviceAction(action: 'build' | 'flash' | 'verify', device: McuManagerDevice) {
         await this.runRequest(action, device, { firmware_ref: this.selectedFirmwareRef })
     }
 
@@ -3181,7 +3181,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
             | 'cartographer_usb_to_can'
             | 'cartographer_dfu_flash'
             | 'dfu_flash',
-        device: McuUpdateManagerDevice,
+        device: McuManagerDevice,
         extra: Record<string, unknown> = {}
     ) {
         let backgroundJobStarted = false
@@ -3197,7 +3197,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
                 flash?: { error?: string; flash_log?: string; status?: string }
                 job_id?: string
                 status?: string
-            }>(`/machine/mcu-update-manager/${action}`, {
+            }>(`/machine/mcu-manager/${action}`, {
                 body: JSON.stringify({
                     device_id: device.id,
                     ...extra,
@@ -3216,8 +3216,8 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
                 if (showDialog) this.operationDialogJobId = result.job_id
                 this.startProgressRefresh()
                 this.mcuToast('info',
-                    this.$t('Machine.McuUpdateManagerPanel.ActionStarted', {
-                        action: this.$t(`Machine.McuUpdateManagerPanel.${this.actionKey(action)}`),
+                    this.$t('Machine.McuManagerPanel.ActionStarted', {
+                        action: this.$t(`Machine.McuManagerPanel.${this.actionKey(action)}`),
                         name: escapeToast(device.name || device.id),
                     }).toString()
                 )
@@ -3229,18 +3229,18 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
             const operationStatus = operation?.status ?? result.status
             if (operationStatus === 'failed') {
                 const logPath = result.flash?.flash_log ?? result.build?.build_log
-                const log = logPath ? ` ${this.$t('Machine.McuUpdateManagerPanel.LogFile').toString()}: ${logPath}` : ''
+                const log = logPath ? ` ${this.$t('Machine.McuManagerPanel.LogFile').toString()}: ${logPath}` : ''
                 await this.refresh()
                 throw new Error(
-                    `${operation?.error ?? this.$t('Machine.McuUpdateManagerPanel.RequestFailed').toString()}.${log}`
+                    `${operation?.error ?? this.$t('Machine.McuManagerPanel.RequestFailed').toString()}.${log}`
                 )
             }
             if (action === 'cartographer_usb_to_can' && result.status === 'awaiting_can_reconnect') {
-                this.mcuToast('info', this.$t('Machine.McuUpdateManagerPanel.CartographerReconnectCan').toString())
+                this.mcuToast('info', this.$t('Machine.McuManagerPanel.CartographerReconnectCan').toString())
             } else {
                 this.mcuToast('success',
-                    this.$t('Machine.McuUpdateManagerPanel.ActionStarted', {
-                        action: this.$t(`Machine.McuUpdateManagerPanel.${this.actionKey(action)}`),
+                    this.$t('Machine.McuManagerPanel.ActionStarted', {
+                        action: this.$t(`Machine.McuManagerPanel.${this.actionKey(action)}`),
                         name: escapeToast(device.name || device.id),
                     }).toString()
                 )
@@ -3281,8 +3281,8 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
 
     async performOperationRefresh() {
         try {
-            const snapshot = await this.fetchApi<McuUpdateManagerOperationStatus>(
-                '/machine/mcu-update-manager/operation'
+            const snapshot = await this.fetchApi<McuManagerOperationStatus>(
+                '/machine/mcu-manager/operation'
             )
             const job = snapshot.job
             this.operationRecoveryRequired = job?.status === 'interrupted'
@@ -3339,10 +3339,10 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
                 }
                 if (!this.refreshPromise) await this.refresh()
                 if (job.status === 'failed' || job.status === 'interrupted' || job.status === 'blocked') {
-                    this.errorMessage = job.error || this.$t('Machine.McuUpdateManagerPanel.RequestFailed').toString()
+                    this.errorMessage = job.error || this.$t('Machine.McuManagerPanel.RequestFailed').toString()
                 } else if (isRecord(job.result) && typeof job.result.detected_serial === 'string') {
                     this.mcuToast('success',
-                        this.$t('Machine.McuUpdateManagerPanel.UsbSerialDetected', {
+                        this.$t('Machine.McuManagerPanel.UsbSerialDetected', {
                             serial: escapeToast(job.result.detected_serial),
                         }).toString()
                     )
@@ -3350,7 +3350,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
             }
         } catch (error) {
             // Older backends may not expose saved operations. Never hide a lost active job.
-            if (!this.busy && error instanceof McuUpdateManagerApiError && error.status === 404) return
+            if (!this.busy && error instanceof McuManagerApiError && error.status === 404) return
             this.errorMessage = this.formatError(error)
         } finally {
             this.operationRefreshPromise = null
@@ -3363,7 +3363,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         this.progressRefreshTimer = null
     }
 
-    cachedBusyAction(job: McuUpdateManagerCachedJob): string {
+    cachedBusyAction(job: McuManagerCachedJob): string {
         if (job.action === 'switch_firmware_ref') return 'firmware:switch'
         return job.device_id ? `${job.device_id}:${job.action ?? ''}` : `firmware:${job.action ?? ''}`
     }
@@ -3381,8 +3381,8 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
 
     async fetchApi<T>(path: string, init?: RequestInit, previewOnly = false): Promise<T> {
         if (init?.method?.toUpperCase() === 'POST') {
-            const protocol = await this.fetchApi<{ api_version?: number }>('/machine/mcu-update-manager/protocol')
-            if (protocol.api_version !== 2) throw new Error('Install matching mcu-update-manager UI and backend before making changes.')
+            const protocol = await this.fetchApi<{ api_version?: number }>('/machine/mcu-manager/protocol')
+            if (protocol.api_version !== 2) throw new Error('Install matching mcu-manager UI and backend before making changes.')
             const body: unknown = JSON.parse(String(init.body || '{}'))
             if (!isRecord(body)) throw new Error('Invalid MCU request body.')
             init = { ...init, body: JSON.stringify({ ...body, protocol_version: 2 }) }
@@ -3393,14 +3393,14 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         try {
             payload = text ? JSON.parse(text) : null
         } catch (error) {
-            if (!response.ok) throw new McuUpdateManagerApiError(text || response.statusText, response.status)
+            if (!response.ok) throw new McuManagerApiError(text || response.statusText, response.status)
             throw error
         }
         if (!response.ok) {
             const errorPayload = isRecord(payload) && isRecord(payload.error) ? payload.error : null
             const message = errorPayload?.message ?? (isRecord(payload) ? payload.message : null) ?? response.statusText
             const detail = !message || message === 'Unknown' ? JSON.stringify(payload) : message
-            throw new McuUpdateManagerApiError(String(detail), response.status)
+            throw new McuManagerApiError(String(detail), response.status)
         }
 
         const result = isRecord(payload) && 'result' in payload ? payload.result : payload
@@ -3422,7 +3422,7 @@ export default class McuUpdateManagerPanel extends Mixins(McuFrontendMixin) {
         if (typeof error === 'object' && error && 'message' in error) return String(error.message)
         if (typeof error === 'string') return error
 
-        return this.$t('Machine.McuUpdateManagerPanel.RequestFailed').toString()
+        return this.$t('Machine.McuManagerPanel.RequestFailed').toString()
     }
 
     syncSelectedCartographerVersions() {
@@ -3455,46 +3455,46 @@ function escapeToast(value: string): string {
 </script>
 
 <style scoped>
-.mcu-update-manager-profile-settings {
+.mcu-manager-profile-settings {
     max-width: 620px;
     overflow-wrap: anywhere;
 }
 
-.mcu-update-manager-profile-setting {
+.mcu-manager-profile-setting {
     display: grid;
     grid-template-columns: minmax(110px, 170px) minmax(0, 1fr);
     gap: 8px;
     padding: 2px 0;
 }
 
-.mcu-update-manager-device-id {
+.mcu-manager-device-id {
     overflow-wrap: anywhere;
 }
 
-.mcu-update-manager-version-select {
+.mcu-manager-version-select {
     max-width: 420px;
 }
 
-.mcu-update-manager-workflow {
+.mcu-manager-workflow {
     max-width: 620px;
 }
 
-.mcu-update-manager-workflow-step {
+.mcu-manager-workflow-step {
     min-height: 24px;
 }
 
-.mcu-update-manager-workflow-step.is-pending {
+.mcu-manager-workflow-step.is-pending {
     opacity: 0.65;
 }
 
-.mcu-update-manager-log-tail {
+.mcu-manager-log-tail {
     max-height: 220px;
     overflow: auto;
     white-space: pre-wrap;
     word-break: break-word;
 }
 
-.mcu-update-manager-config-snippet {
+.mcu-manager-config-snippet {
     max-width: 620px;
     padding: 8px 10px;
     overflow: auto;

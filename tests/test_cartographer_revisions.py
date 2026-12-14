@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from mcu_update_manager.cartographer import cartographer_hardware_info, cartographer_probe_version, inspect_cartographer_device
-from mcu_update_manager.cartographer_hardware import REVISIONS, validate_revision, validate_revision_firmware
-from mcu_update_manager.devices import apply_confirmed_device, confirm_device, load_devices
+from mcu_manager.cartographer import cartographer_hardware_info, cartographer_probe_version, inspect_cartographer_device
+from mcu_manager.cartographer_hardware import REVISIONS, validate_revision, validate_revision_firmware
+from mcu_manager.devices import apply_confirmed_device, confirm_device, load_devices
 
 
 @pytest.mark.parametrize("revision,family,chip", [
@@ -54,9 +54,9 @@ def test_v42_minimum_and_v2_protocol_limit_are_not_bypassed():
 
 def test_dfu_requires_physical_revision_and_matching_family_before_any_write():
     from unittest.mock import patch
-    from mcu_update_manager.cartographer import flash_cartographer_dfu
+    from mcu_manager.cartographer import flash_cartographer_dfu
     args = dict(cartographer_firmware_path=None, firmware_version="6.2.0", target_protocol="USB", execute=True)
-    with patch("mcu_update_manager.cartographer.subprocess.run") as run:
+    with patch("mcu_manager.cartographer.subprocess.run") as run:
         with pytest.raises(ValueError, match="physical"):
             flash_cartographer_dfu(**args, probe_version="v4")
         with pytest.raises(ValueError, match="6.3.0"):
@@ -68,9 +68,9 @@ def test_dfu_requires_physical_revision_and_matching_family_before_any_write():
 
 def test_usb_to_can_deployer_requires_a_v4_revision_before_any_write():
     from unittest.mock import patch
-    from mcu_update_manager.cartographer import switch_cartographer_usb_to_can
+    from mcu_manager.cartographer import switch_cartographer_usb_to_can
     args = dict(cartographer_firmware_path=None, device_serial="/dev/example", execute=True)
-    with patch("mcu_update_manager.cartographer.subprocess.run") as run:
+    with patch("mcu_manager.cartographer.subprocess.run") as run:
         with pytest.raises(ValueError, match="exact Cartographer"):
             switch_cartographer_usb_to_can(**args)
         with pytest.raises(ValueError, match="only"):

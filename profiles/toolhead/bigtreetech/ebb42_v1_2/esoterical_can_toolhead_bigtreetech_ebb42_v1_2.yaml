@@ -37,7 +37,7 @@
     "physical_steps": [
       "Power off the printer and verify USB power and jumper settings using the board documentation.",
       "Connect USB to the host. Hold BOOT, press and release RESET, then release BOOT.",
-      "Scan for the DFU device in MCU Update Manager."
+      "Scan for the DFU device in MCU Manager."
     ],
     "method": "dfu_util",
     "after_katapult_steps": [

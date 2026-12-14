@@ -1,4 +1,4 @@
-from mcu_update_manager.status import deduplicate_artifact_history
+from mcu_manager.status import deduplicate_artifact_history
 
 
 def entry(ref, sha='a' * 64, profile_digest='p'):

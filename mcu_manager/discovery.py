@@ -157,7 +157,7 @@ def discover(options: DiscoverOptions, profiles: list[HardwareProfile]) -> dict[
         )
 
     return {
-        "project": "mcu-update-manager",
+        "project": "mcu-manager",
         "schema_version": 1,
         "firmware_source": {
             "project": options.firmware_project,

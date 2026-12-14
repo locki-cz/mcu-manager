@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from mcu_update_manager.dfu_flash import profile_catalog
-from mcu_update_manager.profiles import _load_yaml_subset, load_profiles
+from mcu_manager.dfu_flash import profile_catalog
+from mcu_manager.profiles import _load_yaml_subset, load_profiles
 
 ROOT = Path(__file__).resolve().parents[1]
 

@@ -24,11 +24,11 @@ def prepare_fluidd(checkout: Path, repo: Path):
     head = subprocess.run(['git', '-C', str(checkout), 'rev-parse', 'HEAD'], check=True, capture_output=True, text=True).stdout.strip()
     if head != FLUIDD_COMMIT:
         raise ValueError(f'Fluidd {FLUIDD_VERSION} at {FLUIDD_COMMIT} is required; found {head}.')
-    target = checkout / 'src/components/settings/mcu-update-manager'
+    target = checkout / 'src/components/settings/mcu-manager'
     if target.is_symlink():
         raise ValueError('Refusing to overwrite an aliased integration directory.')
     target.mkdir(parents=True, exist_ok=True)
-    for name in ('McuUpdateManagerPanel.vue', 'mcu-helpers.ts'):
+    for name in ('McuManagerPanel.vue', 'mcu-helpers.ts'):
         shutil.copy2(repo / 'frontend' / name, target / name)
     for file in (repo / 'frontend/fluidd').iterdir():
         if file.is_file() and file.suffix in {'.vue', '.ts', '.json'} and not file.name.endswith('.spec.ts'):
@@ -36,17 +36,17 @@ def prepare_fluidd(checkout: Path, repo: Path):
     settings = checkout / 'src/views/Settings.vue'
     text = settings.read_text(encoding='utf-8')
     text = replace_once(text, '        <firmware-settings v-if="supportsFirmware" />',
-                        '        <firmware-settings v-if="supportsFirmware" />\n        <mcu-update-manager-settings v-if="supportsMcuUpdateManager" />')
+                        '        <firmware-settings v-if="supportsFirmware" />\n        <mcu-manager-settings v-if="supportsMcuManager" />')
     text = replace_once(text, "import FirmwareSettings from '@/components/settings/FirmwareSettings.vue'",
-                        "import FirmwareSettings from '@/components/settings/FirmwareSettings.vue'\nimport McuUpdateManagerSettings from '@/components/settings/mcu-update-manager/McuUpdateManagerSettings.vue'")
-    text = replace_once(text, '    FirmwareSettings,', '    FirmwareSettings,\n    McuUpdateManagerSettings,')
-    getter = "  get supportsMcuUpdateManager(): boolean {\n    return this.$typedGetters['server/componentSupport']('mcu_update_manager')\n  }\n\n"
+                        "import FirmwareSettings from '@/components/settings/FirmwareSettings.vue'\nimport McuManagerSettings from '@/components/settings/mcu-manager/McuManagerSettings.vue'")
+    text = replace_once(text, '    FirmwareSettings,', '    FirmwareSettings,\n    McuManagerSettings,')
+    getter = "  get supportsMcuManager(): boolean {\n    return this.$typedGetters['server/componentSupport']('mcu_manager')\n  }\n\n"
     text = replace_once(text, '  get supportsFirmware', getter + '  get supportsFirmware')
     settings.write_text(text, encoding='utf-8')
     navigation = checkout / 'src/components/layout/AppSettingsNav.vue'
     text = navigation.read_text(encoding='utf-8')
     anchor = "      { name: this.$t('app.firmware.title'), hash: '#firmware', visible: this.supportsFirmware }"
-    text = replace_once(text, anchor, anchor + ",\n      { name: 'MCU Update Manager', hash: '#mcu-update-manager', visible: this.supportsMcuUpdateManager }")
+    text = replace_once(text, anchor, anchor + ",\n      { name: 'MCU Manager', hash: '#mcu-manager', visible: this.supportsMcuManager }")
     text = replace_once(text, '  get supportsFirmware', getter + '  get supportsFirmware')
     navigation.write_text(text, encoding='utf-8')
     return target

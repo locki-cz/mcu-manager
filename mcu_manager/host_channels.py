@@ -27,13 +27,13 @@ def checked(root, *args):
 
 def backup_host(root, active, selected):
     git_dir = Path(checked(root, 'rev-parse', '--absolute-git-dir'))
-    backup = git_dir / 'mcu-update-manager-backups' / uuid.uuid4().hex
+    backup = git_dir / 'mcu-manager-backups' / uuid.uuid4().hex
     backup.mkdir(parents=True)
     config = git_dir / 'config'
     if config.is_file():
         shutil.copy2(config, backup / 'git-config')
     current = checked(root, 'rev-parse', 'HEAD')
-    checked(root, 'update-ref', f'refs/mcu-update-manager/backups/{backup.name}', current)
+    checked(root, 'update-ref', f'refs/mcu-manager/backups/{backup.name}', current)
     atomic_write_json(backup / 'host.json', {
         'commit': current, 'selected': selected, 'branch': active.get('branch'),
         'channel': active.get('channel'), 'remote': active.get('remote'),
@@ -63,11 +63,11 @@ def checkout_tracking_target(root, branch, selected, backup):
         raise ValueError('Tracked files changed during the host switch.')
     local = run_git(root, ['rev-parse', '--verify', f'refs/heads/{branch}'])
     if local.ok:
-        checked(root, 'update-ref', f'refs/mcu-update-manager/backups/{Path(backup).name}-branch', local.stdout.strip())
+        checked(root, 'update-ref', f'refs/mcu-manager/backups/{Path(backup).name}-branch', local.stdout.strip())
     # -B moves the local tip only if checkout succeeds; never force the working tree.
     checked(root, 'checkout', '--no-overwrite-ignore', '-B', branch, selected)
     checked(root, 'branch', '--set-upstream-to', f'origin/{branch}', branch)
-    checked(root, 'config', 'mcuUpdateManager.branch', branch)
+    checked(root, 'config', 'mcuManager.branch', branch)
     if checked(root, 'symbolic-ref', 'HEAD') != f'refs/heads/{branch}' or checked(root, 'rev-parse', 'HEAD') != selected:
         raise ValueError('The selected branch changed during checkout.')
 
@@ -80,14 +80,14 @@ def prepare_channel(root, firmware_ref):
     if channel not in CHANNELS or (pieces[0] == 'host-commit') != (len(pieces) == 3):
         raise ValueError('Select an official firmware channel')
     remote, branch, label = CHANNELS[channel]
-    tracking = f'refs/remotes/mcu-update-manager/{channel}'
+    tracking = f'refs/remotes/mcu-manager/{channel}'
     commit = pieces[2] if len(pieces) == 3 else None
     if commit is not None and not re.fullmatch(r'[a-f0-9]{40}', commit):
         raise ValueError('A full recorded host commit is required')
     recorded = False
     if commit:
         git_dir = Path(checked(root, 'rev-parse', '--absolute-git-dir'))
-        for backup in (git_dir / 'mcu-update-manager-backups').glob('*/host.json'):
+        for backup in (git_dir / 'mcu-manager-backups').glob('*/host.json'):
             try:
                 previous = json.loads(backup.read_text())
                 recorded |= previous.get('commit') == commit and previous.get('channel') == channel
@@ -187,7 +187,7 @@ def switch_channel(*, root, active, firmware_ref, execute, restart_host, moonrak
         checked(root, 'remote', 'set-url', 'origin', target['remote'])
         checked(root, 'update-ref', f"refs/remotes/origin/{target['branch']}", target['remote_commit'])
         checkout_tracking_target(root, target['branch'], target['commit'], result['backup'])
-        checked(root, 'config', 'mcuUpdateManager.channel', target['channel'])
+        checked(root, 'config', 'mcuManager.channel', target['channel'])
         if checked(root, 'rev-parse', 'HEAD') != target['commit'] or checked(root, 'status', '--porcelain', '--untracked-files=no'):
             raise ValueError('The channel checkout changed unexpectedly; Klipper remains stopped')
         install_requirements(root, info)

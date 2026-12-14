@@ -213,7 +213,7 @@ def switch_firmware_ref(
         branch = upstream.removeprefix('origin/')
         attach = (target['kind'] not in {'branch', 'current'} and upstream.startswith('origin/')
                   and branch in {'main', 'master', 'bleeding-edge-v2'}
-                  and active.get('branch') in {'', None, branch, 'mcu-update-manager/' + str(active.get('channel'))})
+                  and active.get('branch') in {'', None, branch, 'mcu-manager/' + str(active.get('channel'))})
         if attach and target['kind'] == 'update' and active.get('branch') == branch:
             # Keep normal updates on the original fast-forward-only path.
             attach = False
@@ -446,7 +446,7 @@ def firmware_version_options(
 
 
 def find_return_branch(root: Path) -> str | None:
-    managed = run_git(root, ["config", "--get", "mcuUpdateManager.branch"])
+    managed = run_git(root, ["config", "--get", "mcuManager.branch"])
     remote = run_git(root, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"])
     default = remote.stdout.strip().removeprefix("origin/") if remote.ok else ""
     candidates = list(dict.fromkeys([managed.stdout.strip() if managed.ok else "", default, "main", "master"]))
@@ -462,7 +462,7 @@ def host_channel(root: Path, remote: str) -> str | None:
         return None
     branch = run_git(root, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"])
     if not branch.ok:
-        stored = run_git(root, ["config", "--get", "mcuUpdateManager.channel"])
+        stored = run_git(root, ["config", "--get", "mcuManager.channel"])
         return stored.stdout.strip() if stored.ok and stored.stdout.strip() in {"klipper", "kalico", "kalico-bleeding-edge-v2"} else project
     return "kalico-bleeding-edge-v2" if project == "kalico" and branch.stdout.strip().endswith("/bleeding-edge-v2") else project
 

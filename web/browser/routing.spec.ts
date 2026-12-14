@@ -53,13 +53,13 @@ test('review deep links and refresh never restore an executable action', async (
 })
 
 test('device links work below the installed server prefix', async ({ page }) => {
-  await page.route('**/server/mcu-update-manager/**', async route => {
-    const url = new URL(route.request().url()); url.pathname = url.pathname.replace('/server/mcu-update-manager/', '/')
+  await page.route('**/server/mcu-manager/**', async route => {
+    const url = new URL(route.request().url()); url.pathname = url.pathname.replace('/server/mcu-manager/', '/')
     await route.fulfill({ response: await page.request.get(url.toString()) })
   })
-  await page.goto('/server/mcu-update-manager/?demo=1#/devices/mcu/connection')
+  await page.goto('/server/mcu-manager/?demo=1#/devices/mcu/connection')
   await expect(page.locator('.connection-snippet')).toContainText('canbus_uuid:')
   await page.getByRole('link', { name: 'Back to devices', exact: true }).click()
   await expect(page.locator('.device-row').first()).toBeVisible()
-  await expect(page).toHaveURL(/\/server\/mcu-update-manager\/\?demo=1#\/devices$/)
+  await expect(page).toHaveURL(/\/server\/mcu-manager\/\?demo=1#\/devices$/)
 })

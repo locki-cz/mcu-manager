@@ -6,7 +6,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from mcu_update_manager.profiles import load_profiles
+from mcu_manager.profiles import load_profiles
 from tools.audit_ezflash_guides import key
 
 

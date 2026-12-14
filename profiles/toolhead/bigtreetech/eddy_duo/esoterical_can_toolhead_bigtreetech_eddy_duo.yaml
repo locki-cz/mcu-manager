@@ -37,7 +37,7 @@
     "physical_steps": [
       "Power off before disconnecting CAN and set the USB/CAN switch to USB.",
       "Hold BOOT while connecting USB to the host, then release BOOT.",
-      "Scan for the BOOTSEL device in MCU Update Manager."
+      "Scan for the BOOTSEL device in MCU Manager."
     ],
     "after_katapult_steps": [
       "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",

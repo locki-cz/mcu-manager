@@ -16,6 +16,6 @@ initial_flash:
   physical_steps:
     - Power off the printer and disconnect USB and CAN cables from the board.
     - Hold BOOT while connecting USB to the host, then release BOOT.
-    - Scan for the BOOTSEL device in MCU Update Manager.
+    - Scan for the BOOTSEL device in MCU Manager.
 flash:
   method: pending_verified_profile

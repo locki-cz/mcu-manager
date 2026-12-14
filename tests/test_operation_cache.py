@@ -2,7 +2,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from mcu_update_manager.operation_cache import (
+from mcu_manager.operation_cache import (
     finish_operation,
     is_active,
     mark_interrupted,

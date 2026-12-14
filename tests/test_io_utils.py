@@ -4,7 +4,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from mcu_update_manager.io_utils import atomic_write_json
+from mcu_manager.io_utils import atomic_write_json
 
 
 class AtomicWriteJsonTests(unittest.TestCase):
@@ -21,7 +21,7 @@ class AtomicWriteJsonTests(unittest.TestCase):
             path = Path(tmpdir) / "state.json"
             path.write_text('{"status":"old"}', encoding="utf-8")
 
-            with patch("mcu_update_manager.io_utils.os.replace", side_effect=OSError("replace failed")):
+            with patch("mcu_manager.io_utils.os.replace", side_effect=OSError("replace failed")):
                 with self.assertRaises(OSError):
                     atomic_write_json(path, {"status": "new"})
 

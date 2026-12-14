@@ -23,6 +23,15 @@ while (( $# )); do
         *) echo "Unknown option: $1" >&2; exit 1 ;;
     esac
 done
+for legacy in "$HOME/moonraker/moonraker/components/mcu_update_manager.py" \
+    /etc/systemd/system/mcu-update-manager-{worker,web}.service \
+    /etc/nginx/snippets/mcu-update-manager.conf; do
+    if [[ -e "$legacy" || -L "$legacy" ]]; then
+        echo "Old MCU Update Manager integration found: $legacy" >&2
+        echo 'Before installing, run bash ~/mcu-update-manager/uninstall.sh --execute while idle.' >&2
+        exit 1
+    fi
+done
 source_path=${BASH_SOURCE[0]:-}
 repo=''
 if [[ -n "$source_path" && -f "$source_path" ]]; then
@@ -30,7 +39,7 @@ if [[ -n "$source_path" && -f "$source_path" ]]; then
     if [[ -f "$candidate/scripts/install-panel.py" ]]; then repo=$candidate; fi
 fi
 if [[ -z "$repo" ]]; then
-    repo="$HOME/mcu-update-manager"
+    repo="$HOME/mcu-manager"
     [[ ! -L "$repo" ]] || { echo 'A symlinked checkout requires manual review; nothing was changed.' >&2; exit 1; }
     curl -fsS --max-time 10 'http://127.0.0.1:7125/printer/objects/query?print_stats' | python3 -c '
 import json, sys
@@ -40,17 +49,17 @@ if state not in {"standby", "complete", "cancelled", "error"}:
 '
     if [[ ! -e "$repo" ]]; then
         if "$dry_run"; then echo 'Clone the repository explicitly before running a read-only dry run.' >&2; exit 1; fi
-        (umask 022; git clone --branch main https://github.com/locki-cz/mcu-update-manager.git "$repo")
+        (umask 022; git clone --branch main https://github.com/locki-cz/mcu-manager.git "$repo")
         if [[ -n "$version" ]]; then
             git -C "$repo" fetch origin "refs/tags/$version:refs/tags/$version"
             git -C "$repo" switch -C main "$version"
             git -C "$repo" branch --set-upstream-to=origin/main main
         fi
     elif [[ ! -d "$repo/.git" ]]; then
-        echo 'Existing ~/mcu-update-manager is not a Git checkout. Preserve/migrate it first; nothing was overwritten.' >&2
+        echo 'Existing ~/mcu-manager is not a Git checkout. Preserve/migrate it first; nothing was overwritten.' >&2
         exit 1
     else
-        [[ $(git -C "$repo" remote get-url origin) == https://github.com/locki-cz/mcu-update-manager.git ]] || { echo 'Unknown checkout origin.' >&2; exit 1; }
+        [[ $(git -C "$repo" remote get-url origin) == https://github.com/locki-cz/mcu-manager.git ]] || { echo 'Unknown checkout origin.' >&2; exit 1; }
         [[ $(git -C "$repo" symbolic-ref --quiet --short HEAD) == main ]] || { echo 'Checkout must be on main.' >&2; exit 1; }
         [[ -z $(git -C "$repo" status --porcelain --untracked-files=no) ]] || { echo 'Local changes were preserved; review before updating.' >&2; exit 1; }
         [[ -f "$repo/scripts/install_safety.py" ]] || { echo 'Older manual installation needs a reviewed migration; nothing was overwritten.' >&2; exit 1; }
@@ -71,9 +80,9 @@ fi
 python3 "$repo/scripts/install_safety.py" >/dev/null
 installed=$(curl -fsS --max-time 10 http://127.0.0.1:7125/server/config | python3 -c '
 import json, sys
-print("yes" if "mcu_update_manager" in json.load(sys.stdin)["result"]["config"] else "no")
+print("yes" if "mcu_manager" in json.load(sys.stdin)["result"]["config"] else "no")
 ')
-if [[ "$installed" == no && ! -e "$HOME/moonraker/moonraker/components/mcu_update_manager.py" && ! -L "$HOME/moonraker/moonraker/components/mcu_update_manager.py" && ! -e /etc/systemd/system/mcu-update-manager-worker.service ]]; then
+if [[ "$installed" == no && ! -e "$HOME/moonraker/moonraker/components/mcu_manager.py" && ! -L "$HOME/moonraker/moonraker/components/mcu_manager.py" && ! -e /etc/systemd/system/mcu-manager-worker.service ]]; then
     if [[ " ${arguments[*]} " == *' --dry-run '* ]]; then
         echo 'Fresh backend installation required; dry run did not install dependencies or change services.'
         exit 0

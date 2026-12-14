@@ -31,7 +31,7 @@ rules. Installer rollback still requires system-level failure-injection tests.
 
 ## Operation Worker
 
-`mcu-update-manager-worker.service` runs as the printer user in a separate
+`mcu-manager-worker.service` runs as the printer user in a separate
 systemd service. Moonraker only queues confirmed operations and reads their
 journal; restarting Moonraker does not cancel the worker's child flasher.
 The worker's `KillMode=mixed` and infinite stop timeout let an in-flight

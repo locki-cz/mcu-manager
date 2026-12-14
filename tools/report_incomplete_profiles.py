@@ -8,8 +8,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from mcu_update_manager.profiles import automatic_build_ready, load_profiles  # noqa: E402
-from mcu_update_manager.dfu_flash import missing_build_settings
+from mcu_manager.profiles import automatic_build_ready, load_profiles  # noqa: E402
+from mcu_manager.dfu_flash import missing_build_settings
 
 
 def missing_fields(build):

@@ -6,12 +6,12 @@ import hashlib
 import json
 import unittest
 
-from mcu_update_manager.custom_profiles import get_profile, profile_fields, save_custom_profile
-from mcu_update_manager.hardware_options import processor_options
-from mcu_update_manager.dfu_flash import profile_catalog
-from mcu_update_manager.flash_plan import check_manifest
-from mcu_update_manager.profiles import load_profiles, load_simple_yaml
-from mcu_update_manager.prepare_build import generate_klipper_dot_config
+from mcu_manager.custom_profiles import get_profile, profile_fields, save_custom_profile
+from mcu_manager.hardware_options import processor_options
+from mcu_manager.dfu_flash import profile_catalog
+from mcu_manager.flash_plan import check_manifest
+from mcu_manager.profiles import load_profiles, load_simple_yaml
+from mcu_manager.prepare_build import generate_klipper_dot_config
 
 
 CATALOG = Path(__file__).resolve().parents[1] / "profiles"
