@@ -4,6 +4,7 @@ umask 077
 
 REPO_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 [[ "${MCU_BACKEND_ONLY:-0}" == 1 ]] || { echo 'Run the top-level install.sh instead.' >&2; exit 1; }
+MAINSAIL_DIR=${MAINSAIL_DIR:-$HOME/mainsail}
 if [[ ! -f "$MAINSAIL_DIR/index.html" && -f "${FLUIDD_DIR:-$HOME/fluidd}/index.html" ]]; then
     MAINSAIL_DIR=${FLUIDD_DIR:-$HOME/fluidd}
 fi
