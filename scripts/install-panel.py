@@ -270,12 +270,20 @@ def main():
     if not sites:
         raise ValueError('No enabled Mainsail/Fluidd nginx site found; use --nginx-site explicitly.')
     site_updates = {}
+    fluidd_nav = False
     for site in sites:
+        is_fluidd = site.stem == 'fluidd'
         site = site.resolve()
         if site.parent != Path('/etc/nginx/sites-available'):
             raise ValueError('Only root-controlled /etc/nginx/sites-available files are supported.')
         safe_root_file(site)
-        site_updates[site] = nginx_site(site.read_text())
+        content = site.read_text()
+        if is_fluidd:
+            version = run(shutil.which('nginx') or '/usr/sbin/nginx', '-V', capture_output=True, text=True)
+            fluidd_nav = '--with-http_sub_module' in version.stderr + version.stdout
+            if not fluidd_nav:
+                print('Fluidd sidebar unavailable: nginx lacks http_sub_module. Direct link:', URL)
+        site_updates[site] = nginx_site(content, fluidd=is_fluidd and fluidd_nav)
     safe_root_file(SNIPPET)
     if Path(SNIPPET).exists() and not Path(SNIPPET).read_text().startswith('# Managed by mcu-update-manager standalone\n'):
         raise ValueError('An unowned nginx snippet already exists.')
@@ -437,7 +445,8 @@ def main():
             run('sudo', 'systemctl', 'reload', 'nginx')
             raise
     print('Installed. Refresh Mainsail with Ctrl+F5: sidebar > MCU Update Manager.')
-    print('Fluidd: open ' + URL + ' on the same host/port; stock Fluidd has no navi.json sidebar hook.')
+    if fluidd_nav:
+        print('Fluidd: refresh with Ctrl+F5 and look for the MCU chip in the sidebar. Direct link:', URL)
     print('Update Manager: mcu-update-manager (one update for backend, hardware profiles and GUI).')
     print('No firmware was flashed. Klipper was not restarted. Legacy UI backups:', backup)
 

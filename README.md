@@ -37,9 +37,12 @@ installation, checks used Cartographer dependencies, backs up changes and adds
 the navigation and Moonraker updater. It refuses to overwrite a dirty/manual
 checkout or an unowned service. It never flashes firmware or restarts Klipper.
 
-Refresh with **Ctrl+F5**, then open **MCU Update Manager** in the Mainsail sidebar.
-In Fluidd use `/server/mcu-update-manager/` on the same host/port; stock Fluidd
-does not provide Mainsail's custom-sidebar hook. The old Machine/Settings panel
+Refresh with **Ctrl+F5**, then open **MCU Update Manager** in Mainsail or
+the chip icon at the bottom of Fluidd's sidebar. For existing installations,
+update the project and run `python3 ~/mcu-update-manager/scripts/install-panel.py`
+once while idle. The standard `fluidd` nginx site uses `http_sub_module` to
+load the link without modifying Fluidd files. If unavailable, open
+`/server/mcu-update-manager/` on the same host and port. The old Machine/Settings panel
 is removed when migrating a detected patched Mainsail 2.19.0 / Fluidd 1.38.1.
 `config.json` is preserved, and the complete old UI is backed up.
 

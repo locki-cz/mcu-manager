@@ -107,6 +107,18 @@ def test_ambiguous_nginx_is_rejected(bad):
         nginx_site(bad)
 
 
+def test_fluidd_sidebar_upgrade_and_removal():
+    original = 'server {\n    root /home/pi/fluidd;\n}\n'
+    previous = nginx_site(original)
+    assert 'sub_filter' not in previous
+    upgraded = nginx_site(previous, fluidd=True)
+    assert upgraded.count('fluidd-nav.js') == 1
+    assert nginx_site(upgraded, fluidd=True) == upgraded
+    assert nginx_site(upgraded, remove=True) == original
+    with pytest.raises(ValueError, match='edited'):
+        nginx_site(upgraded.replace('fluidd-nav.js', 'other.js'), remove=True)
+
+
 def test_edited_owned_nginx_block_is_not_silently_removed():
     text = nginx_site('server {\n}\n').replace(f'include {SNIPPET};', 'include /etc/nginx/foreign.conf;')
     with pytest.raises(ValueError, match='edited'):

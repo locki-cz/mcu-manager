@@ -115,7 +115,16 @@ def _tokens(text):
             index += len(match[0])
 
 
-def nginx_site(text, remove=False):
+def _panel_block(fluidd):
+    block = f'    {BEGIN}\n    include {SNIPPET};\n'
+    if fluidd:
+        # Match only Fluidd's HTML, not the standalone panel or proxied pages.
+        block += (f'    sub_filter \'<title>fluidd</title>\' \'<title>fluidd</title>'
+                  f'<script defer src="{URL}fluidd-nav.js"></script>\';\n')
+    return block + f'    {END}\n'
+
+
+def nginx_site(text, remove=False, *, fluidd=False):
     if text.count(BEGIN) != text.count(END) or text.count(BEGIN) > 1:
         raise ValueError('Incomplete or duplicate nginx ownership markers.')
     if BEGIN in text:
@@ -126,8 +135,7 @@ def nginx_site(text, remove=False):
         line_end = text.find('\n', end)
         line_end = len(text) if line_end < 0 else line_end + 1
         owned = text[line_start:line_end]
-        expected = f'    {BEGIN}\n    include {SNIPPET};\n    {END}\n'
-        if owned != expected:
+        if owned not in (_panel_block(False), _panel_block(True)):
             raise ValueError('The owned nginx block was edited; review it manually.')
         text = text[:line_start] + text[line_end:]
     if remove:
@@ -158,7 +166,7 @@ def nginx_site(text, remove=False):
     line_start = text.rfind('\n', 0, offset) + 1
     if not text[line_start:offset].strip():
         offset = line_start
-    return text[:offset] + f'    {BEGIN}\n    include {SNIPPET};\n    {END}\n' + text[offset:]
+    return text[:offset] + _panel_block(fluidd) + text[offset:]
 
 
 def snippet(root):
