@@ -19,7 +19,7 @@ test('all pages fit in dark and light themes', async ({ page }, testInfo) => {
 test('commit selection, comparison, search and version tabs stay readable', async ({ page }) => {
   await page.goto('/?demo=1#/klipper'); await page.locator('.revision-row').nth(1).click()
   await expect(page.locator('.commit-comparison')).toBeVisible(); await fits(page)
-  await expect(page.getByRole('button', { name: 'Review version change' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Current version' })).toBeDisabled()
   await page.getByRole('textbox', { name: 'Search versions or changes', exact: true }).fill('temperature'); await expect(page.locator('.revision-row')).toHaveCount(1)
   await page.getByRole('textbox', { name: 'Search versions or changes', exact: true }).fill('')
   for (const tab of ['Releases', 'Branches', 'Recent commits']) { await page.getByRole('tab', { name: tab, exact: true }).click(); await expect(page.locator('.revision-row').first()).toBeVisible(); await fits(page) }
