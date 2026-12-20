@@ -5,34 +5,9 @@
 Discover and update **Klipper / Kalico** MCU firmware from Mainsail or Fluidd.
 USB, CAN, custom profiles, guided setup and Cartographer support.
 
-**Aldis** is the printer-side updater. For supported running MCUs, it reads their
-embedded build configuration, builds matching firmware from the host source and
-flashes it over USB/CAN, managing the Klipper service during the update.
-
-**mcu-manager** is a web GUI with a shared Moonraker backend. It adds
-device discovery, hardware profiles and a flashing wizard for supported
-DFU/BOOTSEL devices and Katapult setup, including reconnection instructions.
-
-**Beta: testing and feedback welcome.** Verify board settings before flashing.
-Keep backups and a recovery method ready.
-
-One Moonraker updater covers the backend, profiles and bundled GUI.
-[Changes](CHANGELOG.md).
-
 ## Quick start
 
 Run over SSH on an **idle printer**, as your normal user:
-
-**Replacing MCU Update Manager?** Uninstall it from the old checkout first.
-Do not update the old checkout to the renamed code. This is a fresh install:
-previous profiles and history are not imported.
-
-```bash
-bash ~/mcu-update-manager/uninstall.sh
-bash ~/mcu-update-manager/uninstall.sh --execute
-```
-
-After removal succeeds, or on a fresh printer:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/locki-cz/mcu-manager/main/install.sh | bash
@@ -57,6 +32,42 @@ After the one-time installation, **Machine > Update Manager > mcu-manager**
 updates the backend, hardware profiles and standalone GUI together. No Node.js,
 compilation or patched Mainsail/Fluidd build is needed on the printer. Other
 frontend versions/custom nginx layouts need a reviewed migration.
+
+## Uninstall
+
+```bash
+bash ~/mcu-manager/uninstall.sh            # preview
+bash ~/mcu-manager/uninstall.sh --execute  # remove our backend integration
+```
+
+Dependencies and user data remain. Owned UI files are restored from the verified
+installation receipt. Fluidd users pass `--frontend-dir ~/fluidd`.
+[Full instructions](docs/installation.md#removal).
+
+<details>
+<summary>Replacing the old MCU Update Manager?</summary>
+
+Remove the old integration before running Quick start. Use the original checkout while the printer is idle. Previous profiles and history are not imported.
+
+```bash
+bash ~/mcu-update-manager/uninstall.sh
+bash ~/mcu-update-manager/uninstall.sh --execute
+```
+
+</details>
+
+## How it works
+
+**Aldis** is the printer-side updater. For supported running MCUs, it reads their
+embedded build configuration, builds matching firmware from the host source and
+flashes it over USB/CAN, managing the Klipper service during the update.
+
+**MCU Manager** is a web GUI with a shared Moonraker backend. It adds
+device discovery, hardware profiles and a flashing wizard for supported
+DFU/BOOTSEL devices and Katapult setup, including reconnection instructions.
+
+**Beta: testing and feedback welcome.** Verify board settings before flashing.
+Keep backups and a recovery method ready.
 
 ![Standalone MCU panel, read-only demonstration](docs/standalone-devices.png)
 
@@ -116,17 +127,6 @@ As the beta matures, more checks may be automated. For now, this brief review is
 an intentional safeguard. Custom profiles cover supported setting differences;
 confirmation does not bypass missing settings or unfinished flashing methods.
 [Current workflow coverage](docs/workflow.md#known-limitations).
-
-## Uninstall
-
-```bash
-bash ~/mcu-manager/uninstall.sh            # preview
-bash ~/mcu-manager/uninstall.sh --execute  # remove our backend integration
-```
-
-Dependencies and user data remain. Owned UI files are restored from the verified
-installation receipt. Fluidd users pass `--frontend-dir ~/fluidd`.
-[Full instructions](docs/installation.md#removal).
 
 ## Thanks
 
