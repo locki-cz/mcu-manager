@@ -1751,6 +1751,10 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
 
     basicVersionText(device: McuManagerDevice): string {
         const current = device.firmware_version || 'Unknown version'
+        if (this.isCartographer(device) || /^cartographer\b/i.test(current)) {
+            const target = device.vendor_firmware?.update_version
+            return target ? `${current} → ${target}` : current
+        }
         const mcu = this.aldisDevice(device)
         if ((mcu?.state === 'update_available' || this.canUpdateLegacy(device)) && this.currentHostVersion && current !== this.currentHostVersion) return `${current} → ${this.currentHostVersion}`
         if (this.aldisFirmwareNewer(device) && this.aldisHostVersion) return `${current} → ${this.aldisHostVersion}`

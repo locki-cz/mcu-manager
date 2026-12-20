@@ -160,6 +160,7 @@ export interface McuManagerDevice {
             }>
         }
         current_version?: string
+        update_version?: string | null
         manager?: string
         message?: string
         probe_version?: string

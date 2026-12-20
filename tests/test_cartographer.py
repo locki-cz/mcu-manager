@@ -15,6 +15,7 @@ def test_cartographer_v4_can_1m_selects_prebuilt_firmware(tmp_path: Path) -> Non
                 "filepath,filename,firmware_type,protocol,process,probe_version,firmware_version,can_speed,is_lite,min_plugin_version",
                 "v4/firmware/6.2.0/CartographerV4_6.2.0_CAN_1M_full_8kib_offset.bin,CartographerV4_6.2.0_CAN_1M_full_8kib_offset.bin,Cartographer,CAN,Update,v4,6.2.0,1000000,No,1.6.0",
                 "v4/firmware/6.2.0/CartographerV4_6.2.0_CAN_1M_lite_8kib_offset.bin,CartographerV4_6.2.0_CAN_1M_lite_8kib_offset.bin,Cartographer,CAN,Update,v4,6.2.0,1000000,Yes,1.6.0",
+                "v4/firmware/6.3.0/CartographerV4_6.3.0_CAN_1M_full_8kib_offset.bin,CartographerV4_6.3.0_CAN_1M_full_8kib_offset.bin,Cartographer,CAN,Update,v4,6.3.0,1000000,No,1.6.0",
                 "v4/firmware/6.2.0/CartographerV4_6.2.0_CAN_500K_full_8kib_offset.bin,CartographerV4_6.2.0_CAN_500K_full_8kib_offset.bin,Cartographer,CAN,Update,v4,6.2.0,500000,No,1.6.0",
             ]
         ),
@@ -42,7 +43,8 @@ def test_cartographer_v4_can_1m_selects_prebuilt_firmware(tmp_path: Path) -> Non
     assert result["can_speed"] == "1000000"
     assert result["current_version"] == "6.2.0"
     assert result["selected"]["firmware"]["filename"] == "CartographerV4_6.2.0_CAN_1M_full_8kib_offset.bin"
-    assert "lite" in result["available_versions"][0]["firmware"]
+    assert result["update_available"] and result["update_version"] == "6.3.0"
+    assert "lite" in result["available_versions"][1]["firmware"]
 
 
 def test_cartographer_usb_flash_plan_uses_usb_bootloader_flow(tmp_path: Path) -> None:

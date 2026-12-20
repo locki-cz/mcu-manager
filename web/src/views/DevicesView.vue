@@ -8,6 +8,7 @@
                 <div class="device-version">{{ workspace.core.basicVersionText(device) }}</div>
                 <div class="device-action" @click.stop>
                   <v-btn v-if="workspace.core.isCartographer(device) && !device.vendor_firmware?.hardware?.confirmed_revision" small text color="warning" @click="workspace.openSettings(device)">Review hardware</v-btn>
+                  <v-btn v-else-if="device.vendor_firmware?.update_version" small outlined color="primary" @click="workspace.selectDevice(device.id)">Update available</v-btn>
                   <v-btn v-else-if="workspace.core.aldisCanDowngrade(device)" small outlined color="warning" :disabled="workspace.blocked || workspace.busy" @click="workspace.core.downgradeWithAldis(device)">Downgrade</v-btn>
                   <span v-else-if="workspace.core.aldisDevice(device)?.state === 'current' && !workspace.core.canUpdateLegacy(device)" class="current-status"><v-icon small color="success">{{ workspace.icons.check }}</v-icon>Up to date</span>
                   <v-btn v-else-if="workspace.isUpdate(device)" small outlined color="primary" :disabled="workspace.blocked || workspace.busy" @click="workspace.updateDevice(device)"><v-icon small left>{{ workspace.icons.update }}</v-icon>Update</v-btn>

@@ -168,6 +168,8 @@ def inspect_cartographer_device(
     )
     versions = version_options(matches)
     selected = select_preferred_firmware(matches, current_version)
+    latest = versions[0]["version"] if versions else None
+    newer = bool(latest and current_version and semver_key(latest) > semver_key(current_version))
 
     result.update(
         {
@@ -185,7 +187,8 @@ def inspect_cartographer_device(
                 else "No USB update firmware was found for this Cartographer probe.",
             },
             "selected": selected,
-            "update_available": bool(selected and current_version and selected.get("version") != current_version),
+            "update_available": newer,
+            "update_version": latest if newer else None,
         }
     )
     if not matches:
