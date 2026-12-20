@@ -1,5 +1,7 @@
 # MCU Manager
 
+![MCU Manager](docs/project-banner.png)
+
 Discover and update **Klipper / Kalico** MCU firmware from Mainsail or Fluidd.
 USB, CAN, custom profiles, guided setup and Cartographer support.
 
