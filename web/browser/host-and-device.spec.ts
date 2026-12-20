@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test'
 
-test('host channel selector exposes official choices with an explicit Apply and Update', async ({ page }) => {
+test('host channel selector exposes official choices with Switch channel and Update', async ({ page }) => {
   await page.goto('/?demo=1#/klipper')
   await page.getByRole('textbox', { name: 'Firmware channel', exact: true }).click()
   for (const name of ['Klipper · master', 'Kalico · main', 'Kalico · bleeding-edge-v2 (experimental)']) await expect(page.getByRole('option', { name, exact: true })).toBeVisible()
   await page.getByRole('option', { name: 'Kalico · bleeding-edge-v2 (experimental)', exact: true }).click()
   await expect(page.getByText('Experimental Kalico branch.', { exact: false })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Apply', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Switch channel', exact: true })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Update', exact: true })).toBeDisabled()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true)
 })

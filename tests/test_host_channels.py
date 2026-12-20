@@ -119,23 +119,27 @@ class HostChannelsTest(unittest.TestCase):
         from mcu_manager.host_channels import CHANNELS
         repo = SimpleNamespace(primary_branch='master', origin_url='', recovery_url='')
         deploy = SimpleNamespace(repo=repo, primary_branch='master', path=self.repo, origin='')
-        manager = SimpleNamespace(updaters={'klipper': deploy}, cmd_request_lock=asyncio.Lock())
-        component = MCUManagerComponent.__new__(MCUManagerComponent)
-        component.server = SimpleNamespace(lookup_component=lambda *_: manager)
-        component.klipper_path = component.kalico_path = self.repo
-        component.moonraker_url = 'http://localhost'
-        with patch('mcu_manager.moonraker_component.refresh_klipper_updater') as refresh:
-            for channel in ('kalico', 'kalico-bleeding-edge-v2', 'klipper'):
-                url, branch, _ = CHANNELS[channel]
-                git(self.repo, 'remote', 'set-url', 'origin', url)
-                git(self.repo, 'checkout', '-B', branch)
-                git(self.repo, 'update-ref', 'refs/remotes/origin/' + branch, self.old)
-                asyncio.run(component._sync_host_updater())
-                self.assertEqual((deploy.primary_branch, repo.primary_branch), (branch, branch))
-                self.assertEqual((repo.origin_url, repo.recovery_url), (url, url))
-            git(self.repo, 'remote', 'set-url', 'origin', 'https://example.invalid/fork.git')
-            asyncio.run(component._sync_host_updater())
-            self.assertEqual(refresh.call_count, 3)
+
+        async def check_channels():
+            manager = SimpleNamespace(updaters={'klipper': deploy}, cmd_request_lock=asyncio.Lock())
+            component = MCUManagerComponent.__new__(MCUManagerComponent)
+            component.server = SimpleNamespace(lookup_component=lambda *_: manager)
+            component.klipper_path = component.kalico_path = self.repo
+            component.moonraker_url = 'http://localhost'
+            with patch('mcu_manager.moonraker_component.refresh_klipper_updater') as refresh:
+                for channel in ('kalico', 'kalico-bleeding-edge-v2', 'klipper'):
+                    url, branch, _ = CHANNELS[channel]
+                    git(self.repo, 'remote', 'set-url', 'origin', url)
+                    git(self.repo, 'checkout', '-B', branch)
+                    git(self.repo, 'update-ref', 'refs/remotes/origin/' + branch, self.old)
+                    await component._sync_host_updater()
+                    self.assertEqual((deploy.primary_branch, repo.primary_branch), (branch, branch))
+                    self.assertEqual((repo.origin_url, repo.recovery_url), (url, url))
+                git(self.repo, 'remote', 'set-url', 'origin', 'https://example.invalid/fork.git')
+                await component._sync_host_updater()
+                self.assertEqual(refresh.call_count, 3)
+
+        asyncio.run(check_channels())
 
     def test_downgrade_repairs_missing_tracking_then_updates(self):
         git(self.repo, 'pull', '--ff-only')
