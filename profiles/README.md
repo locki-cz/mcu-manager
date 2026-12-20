@@ -58,8 +58,7 @@ Contributing a profile
 5. Run `python3 -m unittest discover -s tests -q` and describe the sources and
    hardware tests in the pull request.
 
-Files produced by `tools/generate_esoterical_catalog.py` and
-`tools/generate_profiles_from_extracted.py` are previews under
+Files produced by `tools/generate_esoterical_catalog.py` are previews under
 `generated/profile-previews/`. Review and merge the relevant information into
 individual profiles; do not copy the aggregate catalogs into `profiles/`, as
 that would duplicate IDs.

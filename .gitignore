@@ -11,6 +11,15 @@ devices.yaml
 discovery.json
 esoterical-images/
 esoterical-contact-sheets/
+# Local Esoterical screenshot extraction and preview generation
+/tools/data/esoterical-extracted-config.json
+/tools/data/esoterical-image-index.json
+/tools/data/esoterical-images-manifest.json
+/tools/download_esoterical_images.py
+/tools/extract_esoterical_images.py
+/tools/generate_profiles_from_extracted.py
+/tools/make_esoterical_contact_sheets.py
+/tests/test_local_esoterical_generator.py
 generated/profile-previews/
 /web/node_modules/
 /web/dist/

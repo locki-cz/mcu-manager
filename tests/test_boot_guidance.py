@@ -28,11 +28,3 @@ def test_documented_stm32_dfu_entry_mentions_boot_controls():
         if profile.initial_flash.get('method') not in {'dfu_util', 'klipper_make_flash_dfu'} or not steps:
             continue
         assert 'boot' in ' '.join(steps).lower(), profile.id
-
-
-def test_generator_does_not_restore_the_unhelpful_generic_dfu_text():
-    from tools.generate_profiles_from_extracted import initial_flash_yaml
-    text = '\n'.join(initial_flash_yaml({'architecture': 'stm32'}))
-    assert 'BOOT/BOOT0 jumper or BOOT button' in text
-    assert 'Scan for devices' in text
-    assert 'Put the board into STM32 DFU mode.' not in text
