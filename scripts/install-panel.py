@@ -28,6 +28,7 @@ from mcu_manager.web_installation import (
     navigation, nginx_site, snippet, updater, verify_embedded_ownership, unit_dependency, project_alias,
 )
 from install_safety import check_printer_and_agent, request, report_cartographer
+from install_safety import install_interrupt_handlers, recover_step
 
 OFFICIAL = {
     'mainsail': ('v2.19.0', 'mainsail-crew/mainsail', 'c4d9d96f89851c6ae0709c2f20725447f3fe8c57cf193869b0083441bd93378a'),
@@ -96,18 +97,25 @@ class Changes:
 
     def rollback(self):
         for path, (previous, privileged) in reversed(list(self.saved.items())):
-            if previous:
-                data, mode = previous
-                if privileged:
-                    run('sudo', 'install', '-m', f'{mode:04o}', '/dev/stdin', path, input=data)
-                else:
-                    path.write_bytes(data)
-                    path.chmod(mode)
-            elif privileged and path.exists():
-                safe_root_file(path)
-                run('sudo', 'rm', '--', path)
+            recover_step(self._restore, path, previous, privileged)
+
+    @staticmethod
+    def _restore(path, previous, privileged):
+        if path.is_symlink():
+            raise ValueError(f'Refusing to restore through symlink: {path}')
+        if privileged:
+            safe_root_file(path)
+        if previous:
+            data, mode = previous
+            if privileged:
+                run('sudo', 'install', '-m', f'{mode:04o}', '/dev/stdin', path, input=data)
             else:
-                path.unlink(missing_ok=True)
+                path.write_bytes(data)
+                path.chmod(mode)
+        elif privileged and path.exists():
+            run('sudo', 'rm', '--', path)
+        elif not privileged:
+            path.unlink(missing_ok=True)
 
     def remove(self, path, privileged=False):
         path = Path(path)
@@ -428,21 +436,22 @@ def main():
             receipt = home / 'printer_data/config/mcu-manager/standalone-installation.json'
             changes.write(receipt, json.dumps({'schema': 1, 'root': str(static),
                 'sites': list(map(str, site_updates)), 'backup': str(backup)}, indent=2).encode())
-        except Exception:
+        except BaseException:
             print('Installation failed; restoring changed configuration/UI files.', file=sys.stderr)
-            run('sudo', 'systemctl', 'stop', 'mcu-manager-web')
+            recover_step(run, 'sudo', 'systemctl', 'stop', 'mcu-manager-web')
             if not web_existed:
-                run('sudo', 'systemctl', 'disable', 'mcu-manager-web')
-            changes.rollback()
-            run('sudo', 'systemctl', 'daemon-reload')
+                recover_step(run, 'sudo', 'systemctl', 'disable', 'mcu-manager-web')
+            recover_step(changes.rollback)
+            recover_step(run, 'sudo', 'systemctl', 'daemon-reload')
             if web_existed:
-                run('sudo', 'systemctl', 'enable' if web_was_enabled else 'disable', 'mcu-manager-web')
-                run('sudo', 'systemctl', 'start' if web_was_active else 'stop', 'mcu-manager-web')
+                recover_step(run, 'sudo', 'systemctl', 'enable' if web_was_enabled else 'disable', 'mcu-manager-web')
+                recover_step(run, 'sudo', 'systemctl', 'start' if web_was_active else 'stop', 'mcu-manager-web')
             if not worker_was_active:
-                run('sudo', 'systemctl', 'stop', 'mcu-manager-worker')
-            run('sudo', 'nginx', '-t')
-            run('sudo', 'systemctl', 'restart', 'moonraker')
-            run('sudo', 'systemctl', 'reload', 'nginx')
+                recover_step(run, 'sudo', 'systemctl', 'stop', 'mcu-manager-worker')
+            valid = recover_step(run, 'sudo', 'nginx', '-t')
+            recover_step(run, 'sudo', 'systemctl', 'restart', 'moonraker')
+            if valid:
+                recover_step(run, 'sudo', 'systemctl', 'reload', 'nginx')
             raise
     print('Installed. Refresh Mainsail with Ctrl+F5: sidebar > MCU Manager.')
     if fluidd_nav:
@@ -452,6 +461,7 @@ def main():
 
 
 if __name__ == '__main__':
+    install_interrupt_handlers()
     try:
         main()
     except Exception as error:

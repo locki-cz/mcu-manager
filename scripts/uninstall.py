@@ -70,6 +70,13 @@ def main():
     original = conf.read_text()
     updated = remove_integration(original, includes)
     owned = component.is_symlink() and component.resolve() == repo / "moonraker_component_entry.py"
+    cfg = home / "printer_data/config/mcu-manager/mcu-manager.cfg"
+    archive_cfg = (owned and worker_owned and cfg.is_file() and not cfg.is_symlink()
+                   and cfg.resolve() == cfg and any(line.strip() in {
+                       f"[include {cfg}]", "[include ~/printer_data/config/mcu-manager/mcu-manager.cfg]"
+                   } for line in original.splitlines()))
+    if archive_cfg:
+        print("Archive project configuration in uninstall backup:", cfg)
     if (component.exists() or component.is_symlink()) and not owned:
         raise ValueError("Moonraker component is not this checkout's entry symlink; manual review required.")
     print("Remove owned MCU Manager includes and update-manager registration.")
@@ -124,6 +131,8 @@ def main():
             component.unlink()
         print("Backup:", backup)
         subprocess.run(["sudo", "systemctl", "restart", "moonraker"], check=True)
+        if archive_cfg:
+            cfg.rename(backup / cfg.name)
         if ui_plan is not None:
             receipt.unlink()
     except Exception as exc:
@@ -144,6 +153,8 @@ def main():
             recover(lambda: write_files(ui_plan['before'], ui_plan['before_modes']))
             if not receipt.exists():
                 recover(lambda: shutil.copy2(backup / 'ui-installation.json', receipt))
+        if archive_cfg and (backup / cfg.name).exists() and not cfg.exists():
+            recover(lambda: (backup / cfg.name).rename(cfg))
         if worker_changed:
             recover(lambda: subprocess.run(['sudo', 'install', '-m', '644', '/dev/stdin', str(worker_unit)], input=unit.encode(), check=True))
             recover(lambda: subprocess.run(['sudo', 'systemctl', 'daemon-reload'], check=True))

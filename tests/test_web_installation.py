@@ -261,6 +261,22 @@ def test_installer_file_changes_roll_back_with_original_contents(tmp_path, monke
     assert not created.exists()
 
 
+def test_restore_continues_after_one_file_fails(tmp_path, monkeypatch, capsys):
+    repo = Path(__file__).parents[1]
+    monkeypatch.syspath_prepend(str(repo / 'scripts'))
+    changes = runpy.run_path(str(repo / 'scripts/install-panel.py'))['Changes'](tmp_path)
+    original = tmp_path / 'old'
+    original.write_bytes(b'old')
+    changes.write(original, b'new')
+    blocked = tmp_path / 'blocked'
+    changes.write(blocked, b'new')
+    blocked.unlink()
+    blocked.mkdir()
+    changes.rollback()
+    assert original.read_bytes() == b'old'
+    assert 'Recovery failed' in capsys.readouterr().err
+
+
 def test_embedded_detection_follows_lazy_routes_not_stale_assets(tmp_path, monkeypatch):
     repo = Path(__file__).parents[1]
     monkeypatch.syspath_prepend(str(repo / 'scripts'))

@@ -31,9 +31,9 @@ confirmed assignments do not change. Read the profile's `family` field as well
 as its directory. Profiles are not interchangeable merely because
 they share a directory.
 
-All 181 records are represented in Hardware profiles, including references.
-Reviewed duplicate imports are aliases of existing entries: 164 catalog
-choices, without breaking saved profile IDs. Filter
+Hardware profiles shows 164 catalog choices for 181 source IDs, including
+references. Reviewed duplicates remain available as aliases so saved profile
+IDs continue to work. Filter
 by hardware type or manufacturer. Esoterical and EZFlash are documentation
 sources, not manufacturers. Reference values are displayed separately from
 executable build settings; importing a reference never enables flashing.
@@ -55,7 +55,7 @@ Contributing a profile
    have Katapult, or that USB, CAN and USB-CAN bridge variants are equivalent.
 4. Keep incomplete or unverified entries marked as such; a listed profile does
    not imply that firmware can be built or flashed safely.
-5. Run `python3 -m unittest discover -s tests -q` and describe the sources and
+5. Run `python3 -m pytest -q tests` and describe the sources and
    hardware tests in the pull request.
 
 Files produced by `tools/generate_esoterical_catalog.py` are previews under

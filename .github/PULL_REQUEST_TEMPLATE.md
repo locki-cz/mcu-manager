@@ -4,6 +4,7 @@ direct documentation and separate Klipper/Katapult settings.
 
 ## Verification
 - [ ] Tests pass
+- [ ] For web changes: typecheck, unit and browser tests pass; rebuilt `ui/` included with `web/` sources
 - [ ] Hardware catalog regenerated if profiles changed
 - [ ] Existing profile IDs preserved
 - [ ] Hardware tests or untested behavior clearly described

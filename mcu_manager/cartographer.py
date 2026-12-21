@@ -706,7 +706,6 @@ def switch_cartographer_usb_to_can(
         verify_status(output.stdout + "\n" + output.stderr, "stm32g431xx", result["firmware"])
         if conversion_candidate(state, conversion_can_nodes(runner, can_interface)) != candidate:
             raise ValueError("CAN identity changed after verification.")
-        write_usb_to_can_state({**state, "status": "flashing", "candidate_uuid": candidate}, build_root)
 
     from .path_safety import device_directory, contained_path
     device_dir = device_directory(build_root, device_id)
@@ -717,6 +716,7 @@ def switch_cartographer_usb_to_can(
     result["log"] = str(log_path)
     result["metadata"] = str(result_path)
     result["started_at"] = now_iso()
+    retry_state = None
     try:
         source_port = None
         baseline = []
@@ -730,6 +730,10 @@ def switch_cartographer_usb_to_can(
                 raise ValueError("USB serial does not identify a Cartographer probe.")
         existing_katapult = set(Path("/dev/serial/by-id").glob("*katapult*")) if phase == "deploy_katapult" else set()
         katapult_serial = None
+        if phase == "flash_can":
+            bound = {**state, "candidate_uuid": candidate}
+            write_usb_to_can_state({**bound, "status": "flashing"}, build_root)
+            retry_state = bound
         for index, command in enumerate(result.get("commands", [])):
             if phase == "deploy_katapult" and index == 1:
                 katapult_serial = wait_for_new_cartographer_katapult(existing_katapult, port=source_port)
@@ -743,6 +747,7 @@ def switch_cartographer_usb_to_can(
             if phase == "deploy_katapult" and index == 2:
                 command = [runner["python"], runner["flashtool"], "-f", str(deployer), "-d", str(katapult_serial)]
             run_logged([str(item) for item in command], log_path)
+        retry_state = None
         result["status"] = "awaiting_can_reconnect" if phase == "deploy_katapult" else "ok"
         if phase == "deploy_katapult":
             write_usb_to_can_state(
@@ -750,7 +755,7 @@ def switch_cartographer_usb_to_can(
                     "status": "awaiting_can_reconnect",
                     "hardware_revision": hardware_revision,
                     "conversion_id": secrets.token_hex(24),
-                    "expires_at": time.time() + 1800,
+                    "expires_at": time.time() + 86400,
                     "baseline_uuids": [node["uuid"] for node in baseline],
                     "usb_port": str(source_port),
                     "phase": phase,
@@ -768,6 +773,12 @@ def switch_cartographer_usb_to_can(
     except Exception as exc:
         result["status"] = "failed"
         result["error"] = str(exc)
+        if retry_state:
+            write_usb_to_can_state({
+                **retry_state, "conversion_id": secrets.token_hex(24),
+                "updated_at": now_iso(), "expires_at": time.time() + 86400,
+                "message": "CAN write failed. Verify the probe, rescan and confirm the same UUID to retry.",
+            }, build_root)
     finally:
         result["completed_at"] = now_iso()
         atomic_write_json(result_path, result)
@@ -833,7 +844,8 @@ def conversion_candidate(state, nodes):
                   and str(node.get("application", "")).lower() in {"katapult", "canboot"}
                   and re.fullmatch(r"[0-9a-f]{12}", normalize_can_uuid(str(node.get("uuid", ""))))
                   and normalize_can_uuid(str(node.get("uuid", ""))) not in baseline}
-    return next(iter(candidates)) if len(candidates) == 1 else None
+    candidate = next(iter(candidates)) if len(candidates) == 1 else None
+    return candidate if state.get("candidate_uuid", candidate) == candidate else None
 
 
 def validate_conversion_request(state, conversion_id, interface, bitrate, uuid, serial=None):
@@ -842,6 +854,7 @@ def validate_conversion_request(state, conversion_id, interface, bitrate, uuid, 
             or state.get("status") != "awaiting_can_reconnect"
             or state.get("can_interface") != interface or state.get("can_bitrate") != str(bitrate)
             or (serial and serial != state.get("usb_serial"))
+            or (state.get("candidate_uuid") and state["candidate_uuid"] != normalize_can_uuid(str(uuid or "")))
             or not re.fullmatch(r"[0-9a-f]{12}", normalize_can_uuid(str(uuid or "")))):
         raise ValueError("Missing, expired or mismatched Cartographer conversion. Start from the selected USB probe.")
 

@@ -20,8 +20,10 @@ Do not post credentials or private printer configuration.
 7. Run tests and regenerate the public inventory:
 
 ```bash
-python3 -m unittest discover -s tests
+python3 -m pip install -r requirements-test.txt
+python3 -m pytest -q tests
 python3 tools/hardware_list.py
+python3 tools/audit_profile_duplicates.py
 ```
 
 In the PR state which hardware was tested and what remains untested. Include
@@ -29,5 +31,15 @@ sanitized logs and the final detected firmware where available. Firmware writes
 must never be run as unattended unit tests.
 
 Keep changes scoped and preserve third-party integrations and user data.
-Frontend tests require the matching Mainsail integration environment described
-in frontend/README.md.
+For standalone UI changes, edit `web/src`, never the generated `ui/` bundle.
+Run these commands from `web/` with Node 24 and pnpm 11, and commit the rebuilt
+`ui/` with the source changes:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm test
+pnpm run typecheck
+pnpm run publish:ui
+pnpm exec playwright install chromium
+pnpm run test:browser
+```

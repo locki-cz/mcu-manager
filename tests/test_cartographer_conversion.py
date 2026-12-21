@@ -11,6 +11,21 @@ from mcu_manager.cartographer import (
 
 
 class ConversionTests(unittest.TestCase):
+    def test_only_successful_deployment_is_a_completed_step(self):
+        from mcu_manager.moonraker_component import operation_result_status
+        step = dict(action='cartographer_usb_to_can', phase='deploy_katapult', status='awaiting_can_reconnect')
+        self.assertEqual(operation_result_status(step), 'ok')
+        for change in (dict(phase='flash_can'), dict(error='failed'), dict(flash={'status': 'failed'})):
+            self.assertEqual(operation_result_status({**step, **change}), 'failed')
+
+    def test_retry_cannot_target_another_probe(self):
+        state = dict(self.state(), candidate_uuid='bbbbbbbbbbbb')
+        other = dict(uuid='cccccccccccc', application='Katapult', interface='can1')
+        self.assertIsNone(conversion_candidate(state, [other]))
+        with self.assertRaises(ValueError):
+            validate_conversion_request(state, 'opaque-id', 'can1', '1000000', other['uuid'])
+        validate_conversion_request(state, 'opaque-id', 'can1', '1000000', state['candidate_uuid'])
+
     def state(self):
         return {"status": "awaiting_can_reconnect", "conversion_id": "opaque-id",
                 "expires_at": time.time() + 1800, "can_interface": "can1",

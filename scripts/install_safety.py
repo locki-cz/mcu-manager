@@ -4,9 +4,27 @@
 import json
 from pathlib import Path
 import sys
+import signal
 import subprocess
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+
+
+def install_interrupt_handlers():
+    def interrupt(signum, frame):
+        raise SystemExit(128 + signum)
+    for name in ('SIGHUP', 'SIGTERM'):
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), interrupt)
+
+
+def recover_step(callback, *args, **kwargs):
+    try:
+        callback(*args, **kwargs)
+        return True
+    except Exception as error:
+        print(f'Recovery failed: {error}', file=sys.stderr)
+        return False
 
 
 def request(path, body=None):

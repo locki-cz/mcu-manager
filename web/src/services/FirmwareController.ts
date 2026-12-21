@@ -59,6 +59,7 @@ function emptyCustomProfile(): CustomProfileFields {
 
 @Component
 export default class FirmwareController extends Mixins(FirmwareTransport, DeviceState, WizardState, OperationState, ReviewState) {
+    lastDiscoveryAt = 0
     mdiCheck = mdiCheck
     mdiCloseThick = mdiCloseThick
     mdiProgressUpload = mdiProgressUpload
@@ -1562,6 +1563,8 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         try {
             const path = '/machine/mcu-manager/status' + (checkUpdates ? '?refresh_repositories=true' : '?configured_only=true')
             const status = await this.fetchApi<McuManagerStatus>(path)
+            this.lastDiscoveryAt = checkUpdates ? Date.now() : 0
+            if (!checkUpdates) this.wizardScanned = false
             this.status = status
             await this.refreshAldisStatus()
             this.errorMessage = ''

@@ -7,6 +7,8 @@ import asyncio
 import os
 from pathlib import Path
 import signal
+import sys
+import re
 import threading
 import time
 from types import SimpleNamespace
@@ -14,6 +16,7 @@ from types import SimpleNamespace
 from .confirmed_plans import ConfirmedPlans
 from .io_utils import atomic_write_json
 from .operation_cache import mark_interrupted, read_operation, finish_operation
+from .operation_cache import JOB_COMMANDS, WRITE_ACTIONS
 
 
 SETTINGS = (
@@ -22,6 +25,19 @@ SETTINGS = (
     'cartographer_firmware_path', 'profile_dirs', 'custom_profile_dir',
     'build_root', 'artifact_root', 'moonraker_url',
 )
+
+
+def backend_revision():
+    import hashlib
+    digest = hashlib.sha256()
+    for path in sorted(Path(__file__).parent.glob('*.py')):
+        digest.update(path.name.encode())
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+# Capture at process startup, not on every heartbeat after an in-place update.
+BACKEND_REVISION = backend_revision()
 
 
 def heartbeat_path(journal):
@@ -33,7 +49,7 @@ def worker_ready(journal):
     if (not heartbeat or heartbeat.get('protocol') != 2 or not isinstance(heartbeat.get('updated'), (int, float))
             or not 0 <= time.time() - heartbeat['updated'] <= 10):
         return False
-    return worker_alive(journal)
+    return heartbeat.get('revision') == BACKEND_REVISION and worker_alive(journal)
 
 
 def process_start(pid):
@@ -57,12 +73,28 @@ def worker_alive(journal):
     return bool(heartbeat.get('start_ticks') and process_start(pid) == heartbeat['start_ticks'])
 
 
+def valid_job_command(operation, command):
+    action = operation.get('action')
+    if not isinstance(action, str) or action not in JOB_COMMANDS:
+        return False
+    plan = operation.get('confirmed_plan')
+    if action in WRITE_ACTIONS:
+        if not isinstance(plan, str) or not re.fullmatch('[a-f0-9]{64}', plan):
+            return False
+    elif plan is not None:
+        return False
+    if action == 'bulk_update':
+        return len(command) == 2 and command[0] == JOB_COMMANDS[action]
+    return command[:4] == [sys.executable, '-m', 'mcu_manager.cli', JOB_COMMANDS[action]]
+
+
 async def execute_job(operation, journal):
     from .moonraker_component import MCUManagerComponent
     settings = operation.get('worker_settings')
     command = operation.get('worker_command')
     if (not isinstance(settings, dict) or set(settings) != set(SETTINGS)
-            or not isinstance(command, list) or not command or not all(isinstance(value, str) for value in command)):
+            or not isinstance(command, list) or not command or not all(isinstance(value, str) for value in command)
+            or not valid_job_command(operation, command)):
         finish_operation(journal, operation, status='failed', error='Invalid worker job; no command was executed.')
         return
     component = MCUManagerComponent.__new__(MCUManagerComponent)
@@ -100,7 +132,8 @@ def serve(journal):
 
     def heartbeat():
         while not finished.is_set():
-            atomic_write_json(heartbeat_path(journal), {'protocol': 2, 'pid': os.getpid(), 'start_ticks': process_start(os.getpid()), 'updated': time.time()})
+            atomic_write_json(heartbeat_path(journal), {'protocol': 2, 'revision': BACKEND_REVISION,
+                'pid': os.getpid(), 'start_ticks': process_start(os.getpid()), 'updated': time.time()})
             finished.wait(2)
 
     thread = threading.Thread(target=heartbeat, daemon=True)

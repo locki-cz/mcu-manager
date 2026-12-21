@@ -11,7 +11,7 @@ import sys
 import hashlib
 from contextvars import ContextVar
 from contextlib import suppress
-from contextlib import nullcontext
+from contextlib import AsyncExitStack
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
@@ -23,9 +23,10 @@ from .hardware_options import processor_options
 from .operation_cache import finish_operation, is_active, mark_interrupted, new_operation, read_operation, write_operation
 from .profiles import automatic_build_ready, load_profiles
 from .status import latest_operation_for_device
-from .shared_lock import aldis_operation_lock, OperationLockError
+from .shared_lock import aldis_operation_lock, OperationLockError, wait_for_lock
 from .can_safety import interface_bitrate
 from .confirmed_plans import ConfirmedPlans
+from .operation_cache import public_job, WRITE_ACTIONS, JOB_COMMANDS
 
 _write_request = ContextVar("mcu_write_request", default=None)
 _operation_lock_owned = ContextVar("mcu_operation_lock_owned", default=False)
@@ -213,13 +214,20 @@ class MCUManagerComponent:
             return result
         return await asyncio.to_thread(collect)
 
+    def _journal(self):
+        try:
+            return read_operation(self.cache_path, strict=True)
+        except ValueError as exc:
+            raise self.server.error(str(exc)) from exc
+
     async def _handle_acknowledge_recovery(self, request):
-        operation = read_operation(self.cache_path)
+        operation = self._journal()
         if (not operation or operation.get("status") != "interrupted"
                 or request.get_str("job_id") != operation.get("job_id")
                 or not request.get_boolean("device_checked", False)):
             raise self.server.error("Inspect the interrupted device and explicitly acknowledge this job before clearing recovery.")
         operation["interruption_error"] = operation.get("error")
+        operation["interrupted_at"] = operation.get("completed_at")
         operation["recovery_acknowledged"] = True
         finish_operation(self.cache_path, operation, status="cancelled")
         return {"status": "cancelled", "message": "Interrupted job cancelled after inspection. It will not be replayed; a new confirmed plan is required."}
@@ -271,7 +279,7 @@ class MCUManagerComponent:
         return result
 
     async def _handle_operation(self, _web_request: Any) -> dict[str, Any]:
-        cached = read_operation(self.cache_path)
+        cached = self._journal()
         from .worker import worker_alive
         if is_active(cached) and not worker_alive(self.cache_path):
             cached = mark_interrupted(self.cache_path)
@@ -285,7 +293,7 @@ class MCUManagerComponent:
                 device_id=str(device_id),
                 build_root=str(self.repo_path / self.build_root),
             )
-        return {"status": cached.get("status", "unknown"), "job": cached, "operation": operation}
+        return {"status": cached.get("status", "unknown"), "job": public_job(cached), "operation": operation}
 
     async def _handle_log(self, web_request: Any) -> dict[str, Any]:
         device_id = web_request.get_str("device_id")
@@ -360,7 +368,7 @@ class MCUManagerComponent:
         return {"processors": processor_options()}
 
     async def _handle_save_profile(self, web_request: Any) -> dict[str, Any]:
-        if (self.active_task and not self.active_task.done()) or is_active(read_operation(self.cache_path)):
+        if (self.active_task and not self.active_task.done()) or is_active(self._journal()):
             raise self.server.error("A firmware operation is running. Save the profile after it finishes.")
         try:
             fields = json.loads(web_request.get_str("fields_json"))
@@ -894,8 +902,16 @@ class MCUManagerComponent:
 
     async def _run_json(self, command: list[str]) -> dict[str, Any]:
         if any(part in {"discover", "status", "verify-device"} for part in command) and not _operation_lock_owned.get():
-            with aldis_operation_lock():
-                return await self._run_json_unlocked(command)
+            if not hasattr(self, '_scan_lock'):
+                self._scan_lock = asyncio.Lock()
+            async with self._scan_lock:
+                try:
+                    with aldis_operation_lock():
+                        return await self._run_json_unlocked(command)
+                except OperationLockError as exc:
+                    if "status" in command:
+                        raise
+                    raise self.server.error(str(exc)) from exc
         return await self._run_json_unlocked(command)
 
     async def _run_json_unlocked(self, command: list[str]) -> dict[str, Any]:
@@ -939,16 +955,13 @@ class MCUManagerComponent:
             device_component(device_id)
         if action == "flash":
             command = [*command, *self._flash_location_args()]
-        cached = read_operation(self.cache_path)
-        if cached and cached.get("status") == "interrupted" and cached.get("action") in {
-            "flash", "legacy_update", "bulk_update", "dfu_flash", "cartographer_flash",
-            "cartographer_dfu_flash", "cartographer_usb_to_can",
-        }:
-            raise self.server.error("A firmware write was interrupted. Verify and recover the physical device before resetting the operation journal; automatic retry is blocked.")
+        cached = self._journal()
+        if cached and cached.get("status") == "interrupted" and cached.get("action") != "build":
+            raise self.server.error("A firmware or host change was interrupted. Inspect and recover the affected host or device before acknowledging recovery.")
         if (self.active_task and not self.active_task.done()) or is_active(cached):
             raise self.server.error("Another mcu-manager operation is already running.")
 
-        if action in {"flash", "legacy_update", "dfu_flash", "cartographer_flash", "cartographer_dfu_flash", "cartographer_usb_to_can", "bulk_update"}:
+        if action in WRITE_ACTIONS:
             request = _write_request.get()
             if request is None:
                 raise self.server.error("A server-confirmed flash plan is required.")
@@ -966,7 +979,7 @@ class MCUManagerComponent:
                         "fingerprint": self.confirmed_plans.fingerprint(snapshot)}
             self.confirmed_plans.consume(token, snapshot)
 
-        if (self.active_task and not self.active_task.done()) or is_active(read_operation(self.cache_path)):
+        if (self.active_task and not self.active_task.done()) or is_active(self._journal()):
             raise self.server.error("Another operation started while the plan was being checked.")
 
         operation = new_operation(action, device_id)
@@ -978,12 +991,12 @@ class MCUManagerComponent:
         operation['history_context'] = {'before_version': device.get('firmware_version', ''),
                                         'profile_id': device.get('confirmed_profile', ''),
                                         'target_ref': command[ref_index] if ref_index and ref_index < len(command) else ''}
-        if action in {"flash", "legacy_update", "dfu_flash", "cartographer_flash", "cartographer_dfu_flash", "cartographer_usb_to_can", "bulk_update"}:
+        if action in WRITE_ACTIONS:
             operation["confirmed_plan"] = self.confirmed_plans.fingerprint(snapshot)
         operation["worker_command"] = command
         operation["worker_settings"] = {key: str(getattr(self, key)) for key in SETTINGS}
         write_operation(self.cache_path, operation)
-        return {"status": "queued", "job_id": operation["job_id"], "job": operation}
+        return {"status": "queued", "job_id": operation["job_id"], "job": public_job(operation)}
 
     def _flash_location_args(self):
         return ["--build-root", getattr(self, "build_root", "builds"),
@@ -1074,10 +1087,10 @@ class MCUManagerComponent:
         lock_context = None
         try:
             async with self.operation_lock:
-                lock_actions = {"switch_firmware_ref", "build", "flash", "legacy_update", "cartographer_flash",
-                                "cartographer_usb_to_can", "cartographer_dfu_flash", "dfu_flash"}
-                with aldis_operation_lock() if operation["action"] in lock_actions else nullcontext():
+                lock_actions = JOB_COMMANDS.keys() - {'bulk_update'}
+                async with AsyncExitStack() as locks:
                     if operation["action"] in lock_actions:
+                        await locks.enter_async_context(wait_for_lock(aldis_operation_lock))
                         lock_context = _operation_lock_owned.set(True)
                     if operation.get("confirmed_plan"):
                         if operation['action'] == 'bulk_update':
@@ -1206,6 +1219,10 @@ def refresh_klipper_updater(base_url: str) -> bool:
 
 
 def operation_result_status(result: dict[str, Any]) -> str:
+    if (result.get('action') == 'cartographer_usb_to_can' and result.get('phase') == 'deploy_katapult'
+            and result.get('status') == 'awaiting_can_reconnect' and not result.get('error')
+            and not result.get('flash') and not result.get('build')):
+        return 'ok'
     nested = result.get("flash") if isinstance(result.get("flash"), dict) else None
     nested = nested or (result.get("build") if isinstance(result.get("build"), dict) else None)
     status = str((nested or {}).get("status") or result.get("status") or "")

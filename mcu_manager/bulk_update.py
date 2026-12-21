@@ -7,7 +7,7 @@ from urllib.request import Request, urlopen
 from .devices import devices_by_id, load_devices
 from .history import snapshot_operation_output
 from .operation_cache import write_operation
-from .shared_lock import aldis_operation_lock
+from .shared_lock import aldis_operation_lock, wait_for_lock
 
 
 def aldis_request(component, method, arguments=None):
@@ -117,7 +117,7 @@ async def run_bulk(component, operation, snapshot):
                 result = await update_with_aldis(component, target, operation)
                 output.extend({'device': target['id'], 'message': item.get('message', '')} for item in result.get('messages', [])[-20:] if isinstance(item, dict))
             else:
-                with aldis_operation_lock():
+                async with wait_for_lock(aldis_operation_lock):
                     token = _operation_lock_owned.set(True)
                     try:
                         current = await component._validate_legacy_device(target['id'], True)

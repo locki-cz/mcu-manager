@@ -40,9 +40,9 @@ bash ~/mcu-manager/uninstall.sh            # preview
 bash ~/mcu-manager/uninstall.sh --execute  # remove our backend integration
 ```
 
-Dependencies and user data remain. Owned UI files are restored from the verified
-installation receipt. Fluidd users pass `--frontend-dir ~/fluidd`.
-[Full instructions](docs/installation.md#removal).
+Dependencies and user data remain. The uninstaller archives the owned project
+configuration under `~/mcu-manager-backups/`.
+[Full instructions](docs/installation.md#uninstall).
 
 <details>
 <summary>Replacing the old MCU Update Manager?</summary>
@@ -96,22 +96,22 @@ reviewing settings, building and flashing are available in Mainsail/Fluidd. Init
 installation uses SSH; physical BOOT/jumper/cable steps are still yours, and recovery
 or unsupported paths may require console access. Follow the [workflow coverage](docs/workflow.md).
 
-Open **Advanced** for setup, profiles and firmware-version controls. Machine opens
-with configured devices only; a full Scan also finds new devices. In Fluidd, normal
-Aldis updates stay in its native Firmware panel and our Settings panel adds setup
-and advanced tools. Firmware operations require an idle printer.
+Open **MCU Manager** from the Mainsail or Fluidd sidebar. In **Devices**, use
+**Scan** for new hardware and **Add device** for setup. Choose host versions in
+**Klipper**, inspect past operations in **History** and **Log**, and browse
+boards in **Hardware profiles**. Firmware operations require an idle printer.
 
 ## Updates through Moonraker
 
 Installation automatically adds **mcu-manager** to the software Update
-Manager. It updates the **backend and hardware catalog** from main, not the
-compiled Mainsail panel. Apply updates only while idle.
+Manager. One update installs the backend, hardware catalog and prebuilt
+standalone interface together. Apply updates only while idle.
 
-[Existing-install configuration](docs/installation.md#moonraker-updates)
+[Existing-install configuration](docs/installation.md#one-moonraker-update)
 
 ## Hardware and confirmation
 
-[181 catalog records](docs/hardware.md) | [Request hardware / submit a PR](CONTRIBUTING.md)
+[164 catalog choices / 181 source IDs](docs/hardware.md) | [Request hardware / submit a PR](CONTRIBUTING.md)
 
 Profiles are intended to work with the board variants they describe. Many use
 settings from manufacturer documentation, Esoterical guides and EZFlash references;

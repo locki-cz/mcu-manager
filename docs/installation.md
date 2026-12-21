@@ -129,6 +129,9 @@ The project-only uninstaller removes owned navigation/nginx integration, its
 static service, worker, component link/include and project updater. It keeps
 Aldis, Cartographer, Katapult, printer.cfg, user profiles, device mappings,
 artifacts, backups and the checkout. It does not reinstall the old Machine panel.
+When both the component and worker belong to this checkout, the included project
+configuration is moved to `~/mcu-manager-backups/uninstall-*/mcu-manager.cfg`.
+Review any custom settings there before reapplying them after a clean install.
 
 ## Checks
 

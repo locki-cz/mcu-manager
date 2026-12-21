@@ -10,6 +10,12 @@ from .io_utils import atomic_write_json
 
 
 TERMINAL_STATUSES = {"ok", "failed", "blocked", "interrupted", "cancelled"}
+WRITE_ACTIONS = {
+    'flash': 'flash-firmware', 'legacy_update': 'build-firmware', 'bulk_update': 'bulk-update',
+    'dfu_flash': 'dfu-flash', 'cartographer_flash': 'cartographer-flash',
+    'cartographer_dfu_flash': 'cartographer-dfu-flash', 'cartographer_usb_to_can': 'cartographer-usb-to-can',
+}
+JOB_COMMANDS = {**WRITE_ACTIONS, 'build': 'build-firmware', 'switch_firmware_ref': 'switch-firmware-ref'}
 
 
 def now_iso() -> str:
@@ -32,14 +38,27 @@ def new_operation(action: str, device_id: str | None = None) -> dict[str, Any]:
     }
 
 
-def read_operation(path: str | Path) -> dict[str, Any] | None:
+def public_job(operation):
+    return {key: value for key, value in operation.items()
+            if key not in {'worker_command', 'worker_settings', 'confirmed_plan', 'history_output'}}
+
+
+def read_operation(path: str | Path, *, strict=False) -> dict[str, Any] | None:
     source = Path(path)
-    if not source.exists():
-        return None
     try:
         data = json.loads(source.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except FileNotFoundError:
+        if strict and source.is_symlink():
+            raise ValueError("Broken operation journal link.")
         return None
+    except (OSError, ValueError) as exc:
+        if strict:
+            raise ValueError("Cannot read operation journal; inspect it before starting another job.") from exc
+        return None
+    if strict and (not isinstance(data, dict) or not data.get('job_id') or not data.get('action')
+                   or not isinstance(data.get('status'), str)
+                   or data['status'] not in TERMINAL_STATUSES | {'queued', 'running'}):
+        raise ValueError("Invalid operation journal; inspect it before starting another job.")
     return data if isinstance(data, dict) else None
 
 

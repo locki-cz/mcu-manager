@@ -17,6 +17,7 @@ import time
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 from install_safety import request, report_cartographer
+from install_safety import install_interrupt_handlers, recover_step
 from mcu_manager.web_installation import unit_dependency, project_alias
 
 
@@ -159,25 +160,26 @@ def main():
             time.sleep(1)
         else:
             raise ValueError('The backend did not become ready; restoring the previous working Moonraker configuration.')
-    except Exception:
+    except BaseException:
         if new_worker:
-            run('sudo', 'systemctl', 'disable', '--now', 'mcu-manager-worker')
+            recover_step(run, 'sudo', 'systemctl', 'disable', '--now', 'mcu-manager-worker')
         if linked:
-            component.unlink(missing_ok=True)
-        changes.rollback()
+            recover_step(component.unlink, missing_ok=True)
+        recover_step(changes.rollback)
         if not alias_existed and alias.is_symlink():
-            project_alias(alias, worker)
-            run('sudo', 'rm', '--', alias)
-        run('sudo', 'systemctl', 'daemon-reload')
+            if recover_step(project_alias, alias, worker):
+                recover_step(run, 'sudo', 'rm', '--', alias)
+        recover_step(run, 'sudo', 'systemctl', 'daemon-reload')
         if not new_worker:
-            run('sudo', 'systemctl', 'enable' if was_enabled else 'disable', 'mcu-manager-worker')
-            run('sudo', 'systemctl', 'start' if was_active else 'stop', 'mcu-manager-worker')
-        run('sudo', 'systemctl', 'restart', 'moonraker')
+            recover_step(run, 'sudo', 'systemctl', 'enable' if was_enabled else 'disable', 'mcu-manager-worker')
+            recover_step(run, 'sudo', 'systemctl', 'start' if was_active else 'stop', 'mcu-manager-worker')
+        recover_step(run, 'sudo', 'systemctl', 'restart', 'moonraker')
         raise
     print('Backend ready. Existing hardware settings/data were preserved; no firmware was flashed.')
 
 
 if __name__ == '__main__':
+    install_interrupt_handlers()
     try:
         main()
     except Exception as error:

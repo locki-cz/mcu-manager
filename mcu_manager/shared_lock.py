@@ -1,6 +1,7 @@
 """Coordinate firmware operations with the local aldis agent."""
 
-from contextlib import contextmanager
+import asyncio
+from contextlib import asynccontextmanager, contextmanager, ExitStack
 import os
 import stat
 from pathlib import Path
@@ -8,6 +9,22 @@ from pathlib import Path
 
 class OperationLockError(RuntimeError):
     pass
+
+
+@asynccontextmanager
+async def wait_for_lock(acquire, timeout=30):
+    """Wait only for contention, never retry exceptions from the protected job."""
+    deadline = asyncio.get_running_loop().time() + timeout
+    with ExitStack() as stack:
+        while True:
+            try:
+                stack.enter_context(acquire())
+                break
+            except OperationLockError as exc:
+                if not isinstance(exc.__cause__, BlockingIOError) or asyncio.get_running_loop().time() >= deadline:
+                    raise
+                await asyncio.sleep(0.2)
+        yield
 
 
 @contextmanager

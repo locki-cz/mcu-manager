@@ -47,9 +47,14 @@ def operation_event(operation):
                           (key.endswith('channel') and value in {'klipper', 'kalico', 'kalico-bleeding-edge-v2'})):
                 host[key] = value
     return {'id': identifier, 'source': 'manager', 'action': 'update_all' if operation.get('action') == 'bulk_update' else text(operation.get('action'), 80),
-            'device_id': text(operation.get('device_id'), 128), 'status': operation['status'],
-            'started_at': text(operation.get('started_at'), 80), 'completed_at': text(operation.get('completed_at'), 80),
-            'error': text(operation.get('error')), 'before_version': text(context.get('before_version') or repository.get('current_version'), 200),
+            'device_id': text(operation.get('device_id'), 128),
+            'status': 'interrupted' if operation.get('recovery_acknowledged') else operation['status'],
+            'started_at': text(operation.get('started_at'), 80),
+            'completed_at': text(operation.get('interrupted_at') or operation.get('completed_at'), 80),
+            'recovery_acknowledged_at': text(operation.get('completed_at'), 80) if operation.get('recovery_acknowledged') else '',
+            'error': text(operation.get('error') or operation.get('interruption_error')),
+            'recovery_acknowledged': operation.get('recovery_acknowledged') is True,
+            'before_version': text(context.get('before_version') or repository.get('current_version'), 200),
             'target_ref': text(context.get('target_ref'), 200), 'profile_id': text(context.get('profile_id'), 200),
             'messages': messages, 'host': host,
             'installed_version': text(after.get('version'), 200),

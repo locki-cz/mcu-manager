@@ -182,6 +182,8 @@ export default class WorkspaceStore extends Vue {
     })
     this.refreshTimer = setInterval(() => {
       if (!this.state.connected || !this.core) return
+      // Configured-only polling cannot replace a live discovery in the wizard.
+      if (this.core.setupOpen || this.core.scanning || Date.now() - this.core.lastDiscoveryAt < 60000) return
       if (!this.busy && !this.core.loading) void this.core.refresh()
       if (['history', 'logs'].includes(this.view)) void this.loadHistory()
     }, 10000)
