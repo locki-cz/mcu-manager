@@ -993,15 +993,8 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     }
 
     selectedHardwareProfile(device: McuManagerDevice): string {
-        if (this.isDfuDevice(device)) {
-            return this.selectedHardwareProfileIds[device.id] ?? device.confirmed_profile ?? ''
-        }
-        return (
-            this.selectedHardwareProfileIds[device.id] ??
-            device.confirmed_profile ??
-            this.recommendedProfile(device)?.id ??
-            ''
-        )
+        return this.selectedHardwareProfileIds[device.id] ??
+            (device.confirmed_by_user ? device.confirmed_profile ?? '' : '')
     }
 
     setSelectedHardwareProfile(device: McuManagerDevice, profileId: string) {

@@ -21,7 +21,9 @@ describe('Cartographer hardware identity', () => {
     it(`allows explicit ${transport} identity confirmation without Klipper build settings`, () => {
       const { engine, device } = setup(transport)
       expect(engine.hardwareProfileOptions(device).map(option => option.value)).toEqual([`cartographer_${transport}`])
-      expect(engine.selectedHardwareProfile(device)).toBe(`cartographer_${transport}`)
+      expect(engine.selectedHardwareProfile(device)).toBe('')
+      expect(engine.selectedHardwareProfile({ ...device, confirmed_by_user: true, confirmed_profile: `cartographer_${transport}` })).toBe(`cartographer_${transport}`)
+      engine.setSelectedHardwareProfile(device, `cartographer_${transport}`)
       expect(engine.canConfirmHardwareProfile(device)).toBe(false)
       engine.setCartographerRevision(device, 'v4.1')
       expect(engine.canConfirmHardwareProfile(device)).toBe(true)
@@ -38,6 +40,7 @@ describe('Cartographer hardware identity', () => {
   })
   it('keeps every physical revision distinct and rejects an unknown selection', () => {
     const { engine, device } = setup('can')
+    engine.setSelectedHardwareProfile(device, 'cartographer_can')
     for (const revision of ['v2', 'v3', 'v4.0', 'v4.1', 'v4.2']) {
       engine.setCartographerRevision(device, revision)
       expect(engine.cartographerRevision(device)).toBe(revision)

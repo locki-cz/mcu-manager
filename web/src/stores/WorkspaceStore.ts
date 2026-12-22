@@ -204,8 +204,7 @@ export default class WorkspaceStore extends Vue {
   updateDevice(device: Device) { if (this.blocked || this.busy) return; if (this.core?.aldisCanUpdate(device)) void this.core.updateWithAldis(device); else void this.core?.updateLegacy(device) }
   openSettings(device: Device) {
     this.selectDevice(device.id)
-    const options = this.core?.hardwareProfileOptions(device) || []
-    if (!this.core?.selectedHardwareProfile(device) && options.length === 1) this.core?.setSelectedHardwareProfile(device, options[0].value)
+    if (!device.confirmed_by_user) this.core?.setSelectedHardwareProfile(device, '')
     this.hardwareChecked = false
     this.deviceTab('hardware')
   }
