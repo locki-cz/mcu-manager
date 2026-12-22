@@ -140,14 +140,39 @@ class ProfileCatalogAuditTest(unittest.TestCase):
                         self.assertNotIn("CONFIG_FLASH_APPLICATION_ADDRESS=", config)
                         if profile.bootloader.get("architecture") == "stm32":
                             self.assertIn("CONFIG_STM32_APP_START_", config)
-        self.assertEqual(ready, 98)
+        self.assertEqual(ready, 100)
+
+    def test_btt_accelerometers_use_generic_flash_without_katapult(self):
+        from mcu_manager.build_firmware import validate_resolved_config
+        profiles = {p.id: p for p in load_profiles([CATALOG])}
+        catalog = {p['id']: p for p in profile_catalog([CATALOG])}
+        with TemporaryDirectory() as temp:
+            path = Path(temp) / '.config'
+            for key in ('btt_adxl345_v20_usb', 'btt_lis2dw_v10_usb'):
+                profile = profiles[key]
+                self.assertEqual(profile.initial_flash['boot_vid_pid'], '2e8a:0003')
+                custom = Path(temp) / key
+                fields = dict(profile_fields(profile), name=f'Copy {key}')
+                save_custom_profile([CATALOG, custom], custom, fields, template_id=key)
+                self.assertEqual(load_profiles([custom])[0].build['flash_chip'], 'GENERIC_03H with CLKDIV 4')
+                self.assertEqual([t['kind'] for t in catalog[key]['targets']], ['klipper'])
+                generated = generate_klipper_dot_config(profile.build)
+                for symbol in ('LOW_LEVEL_OPTIONS', 'MACH_RP2040', 'RPXXXX_USB',
+                               'RPXXXX_FLASH_START_0100', 'RP2040_FLASH_GENERIC_03'):
+                    self.assertIn(f'CONFIG_{symbol}=y', generated.splitlines())
+                resolved = generated + '\nCONFIG_USB=y\nCONFIG_USBSERIAL=y\nCONFIG_RP2040_STAGE2_CLKDIV=4\n'
+                path.write_text(resolved)
+                validate_resolved_config(path, profile.build)
+                path.write_text(resolved.replace('CLKDIV=4', 'CLKDIV=8'))
+                with self.assertRaisesRegex(RuntimeError, 'CLKDIV'):
+                    validate_resolved_config(path, profile.build)
 
     def test_catalog_exposes_incomplete_templates_without_offering_dfu_for_sdcard(self) -> None:
         with TemporaryDirectory() as temp:
             catalog = profile_catalog([CATALOG], temp)
-        self.assertEqual(len(catalog), 181)
-        self.assertEqual(sum(bool(item["supports_klipper"]) for item in catalog), 113)
-        self.assertEqual(sum(bool(item["custom_template"]) for item in catalog), 112)
+        self.assertEqual(len(catalog), 183)
+        self.assertEqual(sum(bool(item["supports_klipper"]) for item in catalog), 115)
+        self.assertEqual(sum(bool(item["custom_template"]) for item in catalog), 114)
         sdcard = next(item for item in catalog if item["id"] == "mellow_fly_super8_can")
         self.assertFalse(sdcard["supports_dfu"])
         self.assertEqual(sdcard["targets"], [])

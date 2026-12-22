@@ -882,6 +882,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             ['clock_reference', 'Clock reference'], ['bootloader_offset', 'Bootloader offset'],
             ['application_start_offset', 'Application offset'], ['communication', 'Communication'],
             ['usb_pins', 'USB pins'], ['can_bitrate', 'CAN bitrate (build setting)'],
+            ['flash_chip', 'Flash chip'],
             ['gpio_pins_on_startup', 'Startup GPIO'], ['status_led_pin', 'Status LED'],
             ['support_double_click_reset', 'Double-click reset'],
         ]

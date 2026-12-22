@@ -117,7 +117,7 @@ def catalog_firmware_targets(profile: HardwareProfile, can_bitrate: str | None) 
 
 def profile_settings(config: dict[str, Any], *, can_bitrate: str | None = None) -> dict[str, Any]:
     fields = (
-        "architecture", "processor", "clock_reference", "bootloader_offset",
+        "architecture", "processor", "clock_reference", "bootloader_offset", "flash_chip",
         "application_start_offset", "communication", "can_rx_pin", "can_tx_pin",
         "can_rx_gpio", "can_tx_gpio", "usb_pins", "can_bitrate",
         "gpio_pins_on_startup", "status_led_pin", "support_double_click_reset",

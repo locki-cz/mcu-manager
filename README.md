@@ -111,7 +111,7 @@ standalone interface together. Apply updates only while idle.
 
 ## Hardware and confirmation
 
-[162 catalog choices / 181 source IDs](docs/hardware.md) | [Request hardware / submit a PR](CONTRIBUTING.md)
+[164 catalog choices / 183 source IDs](docs/hardware.md) | [Request hardware / submit a PR](CONTRIBUTING.md)
 
 Profiles are intended to work with the board variants they describe. Many use
 settings from manufacturer documentation, Esoterical guides and EZFlash references;

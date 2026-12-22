@@ -439,6 +439,8 @@ def validate_resolved_config(config_path: Path, build: dict[str, Any]) -> None:
         "RP2040": "CONFIG_MACH_RP2040=y",
     }
     processor = build.get("processor")
+    if processor == "RP2040" and build.get("flash_chip") == "GENERIC_03H with CLKDIV 4":
+        expected.extend(["CONFIG_RP2040_FLASH_GENERIC_03=y", "CONFIG_RP2040_STAGE2_CLKDIV=4"])
     if processor in processor_symbols:
         expected.append(processor_symbols[processor])
 

@@ -31,7 +31,7 @@ confirmed assignments do not change. Read the profile's `family` field as well
 as its directory. Profiles are not interchangeable merely because
 they share a directory.
 
-Hardware profiles shows 162 catalog choices for 181 source IDs, including
+Hardware profiles shows 164 catalog choices for 183 source IDs, including
 references. Reviewed duplicates remain available as aliases so saved profile
 IDs continue to work. Filter
 by hardware type or manufacturer. Esoterical and EZFlash are documentation

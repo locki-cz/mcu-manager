@@ -122,6 +122,9 @@ def generate_klipper_dot_config(build: dict[str, Any]) -> str:
             ]
         )
 
+    if architecture == "rp2040" and build.get("flash_chip") == "GENERIC_03H with CLKDIV 4":
+        lines.extend(["CONFIG_LOW_LEVEL_OPTIONS=y", "CONFIG_RP2040_FLASH_GENERIC_03=y"])
+
     processor_symbols = {
         "STM32F072": "CONFIG_MACH_STM32F072=y",
         "STM32F103": "CONFIG_MACH_STM32F103=y",

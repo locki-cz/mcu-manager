@@ -14,7 +14,7 @@ def test_fallback_yaml_preserves_usb_ids_and_quoted_colons_in_instructions():
 
 def test_all_catalog_instruction_items_are_readable_strings():
     catalog = profile_catalog([ROOT / 'profiles'])
-    assert len(catalog) == 181
+    assert len(catalog) == 183
     for item in catalog:
         for key in ('physical_steps', 'after_katapult_steps'):
             assert all(isinstance(step, str) and step.strip()

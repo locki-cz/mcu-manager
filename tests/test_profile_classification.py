@@ -16,13 +16,13 @@ ROOT = Path(__file__).resolve().parents[1]
 class ProfileClassificationTest(unittest.TestCase):
     def test_entire_catalog_has_correct_roles_and_manufacturers(self):
         profiles = load_profiles([ROOT / 'profiles'])
-        self.assertEqual(len(profiles), 181)
+        self.assertEqual(len(profiles), 183)
         self.assertFalse(any(p.vendor == 'Esoterical' for p in profiles))
         signatures = [signature(p) for p in profiles if not p.alias_of]
         self.assertEqual(len(signatures), len(set(signatures)))
         catalog = {p['id']: p for p in profile_catalog([ROOT / 'profiles'])}
         self.assertEqual(len(catalog), len(profiles))
-        self.assertEqual(sum(not p.get('alias_of') for p in catalog.values()), 162)
+        self.assertEqual(sum(not p.get('alias_of') for p in catalog.values()), 164)
         for board in ('ebb36', 'ebb42'):
             prefix = f'btt_{board}_gen2_'
             visible = {key for key, row in catalog.items() if key.startswith(prefix) and not row.get('alias_of')}

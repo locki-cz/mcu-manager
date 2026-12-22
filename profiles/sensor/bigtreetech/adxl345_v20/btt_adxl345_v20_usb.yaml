@@ -1,0 +1,39 @@
+{
+  "id": "btt_adxl345_v20_usb",
+  "name": "BigTreeTech ADXL345 V2.0 USB",
+  "vendor": "BigTreeTech",
+  "family": "expansion",
+  "source": [
+    "https://github.com/bigtreetech/ADXL345/blob/master/BIGTREETECH%20ADXL345%20V2.0%20User%20Manual_20250507.pdf",
+    "https://github.com/bigtreetech/ADXL345/blob/master/Firmware/sample-bigtreetech-adxl345-v2.0.cfg"
+  ],
+  "match": {
+    "chips": ["rp2040"],
+    "mcu_name_hints": ["btt_adxl345", "adxl345", "adxl"],
+    "transports": ["usb"]
+  },
+  "fingerprint": {
+    "printer_cfg_pins": {"strong": ["gpio9", "gpio8", "gpio11", "gpio10"]}
+  },
+  "build": {
+    "firmware": "klipper",
+    "architecture": "rp2040",
+    "processor": "RP2040",
+    "communication": "usb",
+    "bootloader_offset": "No bootloader",
+    "flash_chip": "GENERIC_03H with CLKDIV 4",
+    "gpio_pins_on_startup": ""
+  },
+  "initial_flash": {
+    "method": "rp2040_bootsel_make_flash",
+    "boot_vid_pid": "2e8a:0003",
+    "physical_steps": [
+      "Disconnect the ADXL345 V2.0 USB cable.",
+      "Hold BOOT, connect USB-C to the printer host with a data cable, then release BOOT.",
+      "Use Scan for devices and check that the RP2040 BOOTSEL device (2e8a:0003) is the intended board.",
+      "Flash Klipper directly without Katapult. After reboot, scan again for the USB serial path."
+    ]
+  },
+  "flash": {"method": "klipper_make_flash_usb"},
+  "notes": {"config_sample": "examples/btt-adxl345-v2.cfg"}
+}
