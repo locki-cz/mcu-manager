@@ -209,7 +209,7 @@ def old_panel(root):
         if len(seen) > 10000 or total > 160 * 1024 * 1024:
             raise ValueError('Unexpected frontend module graph size.')
         source = path.read_text(encoding='utf-8')
-        if 'mcu-manager-list' in source:
+        if 'mcu-manager-list' in source or 'mcu-update-manager-list' in source:
             return True
         # Supported Vite bundles contain literal imports and dependency-map names.
         # Follow their module graph, not stale/unreferenced assets from older builds.
@@ -237,7 +237,7 @@ def stage_original_ui(name, root, temporary):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--nginx-site', action='append', type=Path, help='One reviewed single-server nginx site; repeat for Fluidd.')
+    parser.add_argument('--nginx-site', action='append', type=Path, help='One reviewed nginx site with optional HTTP-to-HTTPS redirect; repeat for Fluidd.')
     parser.add_argument('--replace-embedded', action='store_true', help='Back up and replace a detected old patched UI with the same official version.')
     parser.add_argument('--dry-run', action='store_true')
     args = parser.parse_args()

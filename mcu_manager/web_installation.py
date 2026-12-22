@@ -124,6 +124,25 @@ def _panel_block(fluidd):
     return block + f'    {END}\n'
 
 
+def _server_directives(tokens):
+    """Only direct server directives count, never returns inside locations or ifs."""
+    depth = 0
+    fields = []
+    for token, _ in tokens:
+        if token == '{':
+            depth += 1
+            fields = []
+        elif token == '}':
+            depth -= 1
+        elif not depth:
+            if token == ';':
+                if fields:
+                    yield fields
+                fields = []
+            else:
+                fields.append(token)
+
+
 def nginx_site(text, remove=False, *, fluidd=False):
     if text.count(BEGIN) != text.count(END) or text.count(BEGIN) > 1:
         raise ValueError('Incomplete or duplicate nginx ownership markers.')
@@ -152,17 +171,26 @@ def nginx_site(text, remove=False, *, fluidd=False):
                 if depth != 0:
                     raise ValueError('Expected a standalone nginx site, not a nested server block.')
                 server_depth = depth
+                start = index + 1
             depth += 1
         elif token == '}':
             depth -= 1
             if depth < 0:
                 raise ValueError('Unbalanced nginx braces.')
             if server_depth == depth:
-                servers.append(offset)
+                servers.append((offset, list(_server_directives(tokens[start:index]))))
                 server_depth = None
+    if not depth and len(servers) == 2:
+        # A redirect-only HTTP vhost must not gain a separate panel route.
+        secure = [s for s in servers if any(d[0] == 'listen' and 'ssl' in d[1:] for d in s[1])]
+        redirects = [s for s in servers if any(
+            len(d) == 3 and d[0] == 'return' and d[1] in {'301', '302', '307', '308'}
+            and (d[2] or '').startswith('https://') for d in s[1])]
+        if len(secure) == len(redirects) == 1 and secure != redirects:
+            servers = secure
     if depth or len(servers) != 1:
-        raise ValueError('Exactly one nginx server block per site is supported; specify a reviewed site.')
-    offset = servers[0]
+        raise ValueError('Expected one frontend server, optionally with a separate HTTP-to-HTTPS redirect. Review the nginx site.')
+    offset = servers[0][0]
     line_start = text.rfind('\n', 0, offset) + 1
     if not text[line_start:offset].strip():
         offset = line_start

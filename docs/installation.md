@@ -42,8 +42,11 @@ without removing Wobblescope, Phase Correction or other entries.
 
 The address is `/server/mcu-manager/` on the frontend's existing host and
 port. This avoids Mainsail's PWA page-navigation fallback. The installer configures
-enabled standard nginx sites named `mainsail` and `fluidd`. For a custom, reviewed
-single-server site:
+enabled standard nginx sites named `mainsail` and `fluidd`. HTTPS keeps the same
+origin and uses WSS. A site may contain one server, or one TLS server with
+`listen ... ssl` and a separate HTTP server with a direct `return 301 https://...`
+redirect. External reverse proxies must forward `/server/mcu-manager/` to the
+frontend nginx, not directly to Moonraker. For a custom, reviewed site:
 
 ```bash
 bash ~/mcu-manager/install.sh --nginx-site /etc/nginx/sites-available/mainsail --replace-embedded

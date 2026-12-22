@@ -7,8 +7,8 @@ import glob
 import re
 
 
-SECTION_RE = re.compile(r"^\s*\[(?P<name>[^\]]+)\]\s*(?:[#;].*)?$")
-OPTION_RE = re.compile(r"^\s*(?P<key>[A-Za-z0-9_.-]+)\s*:\s*(?P<value>.*?)\s*(?:[#;].*)?$")
+SECTION_RE = re.compile(r"^\s*\[(?P<name>[^#;]+)\]\s*(?:[#;].*)?$")
+OPTION_RE = re.compile(r"^\s*(?P<key>[A-Za-z0-9_.-]+)\s*[:=]\s*(?P<value>.*?)\s*(?:[#;].*)?$")
 
 
 @dataclass
@@ -53,14 +53,14 @@ class KlipperConfigParser:
         if resolved in self._visited:
             return
 
-        if not resolved.exists():
+        if not resolved.is_file():
             self._warnings.append(f"Missing config file: {path}")
             return
 
         self._visited.add(resolved)
         current: ConfigSection | None = None
 
-        for line_number, raw_line in enumerate(resolved.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+        for line_number, raw_line in enumerate(resolved.read_text(encoding="utf-8-sig", errors="replace").splitlines(), 1):
             line = raw_line.strip()
             if not line or line.startswith("#") or line.startswith(";"):
                 continue
@@ -68,12 +68,18 @@ class KlipperConfigParser:
             section_match = SECTION_RE.match(raw_line)
             if section_match:
                 section_name = section_match.group("name").strip()
-                if section_name.startswith("include "):
-                    include_pattern = section_name.removeprefix("include ").strip()
-                    self._parse_includes(resolved.parent, include_pattern)
+                parts = section_name.split(None, 1)
+                if len(parts) == 2 and parts[0].lower() == "include":
+                    # Nested paths are relative to the including filename, even for symlinks.
+                    self._parse_includes(path.parent, parts[1])
                     current = None
                     continue
 
+                if parts and parts[0].lower() == "mcu":
+                    section_name = "mcu" + (" " + parts[1] if len(parts) == 2 else "")
+                    current = next((s for s in self._sections if s.name == section_name), None)
+                    if current is not None:
+                        continue
                 current = ConfigSection(name=section_name, source=str(resolved), line=line_number)
                 self._sections.append(current)
                 continue

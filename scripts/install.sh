@@ -96,7 +96,19 @@ shift 2
 mkdir "$root_tmp/release"
 tar -xJf "$root_tmp/release.tar.xz" --strip-components=1 -C "$root_tmp/release"
 test -f "$root_tmp/release/aldis" && test ! -L "$root_tmp/release/aldis"
+# Aldis checks this file as the printer user. A retry skips rewriting
+# identical rules, so changing umask alone cannot repair a previous 0600 file.
+rules=/etc/udev/rules.d/80-aldis.rules
+if [[ -L "$rules" || ( -e "$rules" && ( ! -f "$rules" || "$(stat -c '%u:%h' -- "$rules")" != 0:1 ) ) ]]; then
+    echo "Refusing to overwrite an unexpected Aldis rules file: $rules" >&2
+    exit 1
+fi
 "$root_tmp/release/aldis" setup "$@"
+if [[ ! -f "$rules" || -L "$rules" || "$(stat -c '%u:%h' -- "$rules")" != 0:1 ]]; then
+    echo "Expected a regular root-owned Aldis rules file: $rules" >&2
+    exit 1
+fi
+chmod 0644 -- "$rules"
 ROOT_SETUP
 }
 new_aldis=false
@@ -208,7 +220,6 @@ elif ! systemctl is-active --quiet aldis.service; then
     sudo systemctl start aldis.service
 fi
 systemctl is-active --quiet aldis.service || { echo 'Aldis service is not active.' >&2; exit 1; }
-echo 'Existing Aldis binaries are preserved. Aldis 0.4.0 predates the USB-CAN bridge fix in 0.5.0; verify the installed binary before updating a bridge.'
 
 python3 "$REPO_DIR/scripts/install_safety.py" >/dev/null
 stamp=$(date +%Y%m%d-%H%M%S)

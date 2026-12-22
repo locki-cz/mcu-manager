@@ -89,6 +89,9 @@ if [[ "$installed" == no && ! -e "$HOME/moonraker/moonraker/components/mcu_manag
     fi
     MCU_BACKEND_ONLY=1 bash "$repo/scripts/install.sh"
 fi
+if [[ -x "$HOME/aldis/aldis" && -f "$repo/scripts/check_aldis.py" ]]; then
+    python3 "$repo/scripts/check_aldis.py" "${dry_run}"
+fi
 if "$dry_run"; then
     python3 "$repo/scripts/ensure-backend.py" --dry-run
     if [[ "$installed" == no ]]; then exit 0; fi

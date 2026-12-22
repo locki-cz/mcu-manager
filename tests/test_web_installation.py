@@ -107,6 +107,22 @@ def test_ambiguous_nginx_is_rejected(bad):
         nginx_site(bad)
 
 
+@pytest.mark.parametrize('tls_first', [True, False])
+def test_https_site_preserves_http_redirect(tls_first):
+    redirect = 'server { listen 80; return 301 https://$host$request_uri; }\n'
+    tls = 'server {\n    listen [::]:443 ssl http2;\n    root /home/pi/mainsail;\n}\n'
+    original = tls + redirect if tls_first else redirect + tls
+    result = nginx_site(original)
+    assert redirect in result and result.count(SNIPPET) == 1
+    assert nginx_site(result) == result
+    assert nginx_site(result, remove=True) == original
+
+
+def test_redirect_inside_location_does_not_authorize_another_vhost():
+    with pytest.raises(ValueError):
+        nginx_site('server { location / { return 301 https://$host; } } server { listen 443 ssl; }')
+
+
 def test_fluidd_sidebar_upgrade_and_removal():
     original = 'server {\n    root /home/pi/fluidd;\n}\n'
     previous = nginx_site(original)
@@ -277,7 +293,8 @@ def test_restore_continues_after_one_file_fails(tmp_path, monkeypatch, capsys):
     assert 'Recovery failed' in capsys.readouterr().err
 
 
-def test_embedded_detection_follows_lazy_routes_not_stale_assets(tmp_path, monkeypatch):
+@pytest.mark.parametrize('marker', ['mcu-manager-list', 'mcu-update-manager-list'])
+def test_embedded_detection_follows_lazy_routes_not_stale_assets(tmp_path, monkeypatch, marker):
     repo = Path(__file__).parents[1]
     monkeypatch.syspath_prepend(str(repo / 'scripts'))
     installer = runpy.run_path(str(repo / 'scripts/install-panel.py'))
@@ -285,7 +302,7 @@ def test_embedded_detection_follows_lazy_routes_not_stale_assets(tmp_path, monke
     (tmp_path / 'index.html').write_text('<script type="module" src="/assets/index.js"></script>')
     main = tmp_path / 'assets/index.js'
     main.write_text('const Machine = () => import("./Machine.js")')
-    (tmp_path / 'assets/Machine.js').write_text('const css = "mcu-manager-list"')
+    (tmp_path / 'assets/Machine.js').write_text(f'const css = "{marker}"')
     assert installer['old_panel'](tmp_path)
     main.write_text('const app = "official upstream"')
     assert not installer['old_panel'](tmp_path)

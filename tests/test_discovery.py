@@ -29,6 +29,29 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DiscoveryTest(unittest.TestCase):
+    def test_configured_inventory_reads_nested_includes(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            boards = root / 'boards'
+            boards.mkdir()
+            cfg = root / 'printer.cfg'
+            cfg.write_text('[include boards/index.cfg]\n# [include spare.cfg]\n[mcu ebb]\nrestart_method: command\n')
+            (root / 'spare.cfg').write_text('[mcu disconnected]\nserial: /dev/spare\n')
+            (boards / 'index.cfg').write_text('[Include\tboard[12].cfg]\n[include ../printer.cfg]\n')
+            (boards / 'board1.cfg').write_text('[mcu]\nserial = /dev/test\n', encoding='utf-8-sig')
+            (boards / 'board2.cfg').write_text('[mcu ebb]\ncanbus_uuid: abcdef123456\ncanbus_interface: can1\n')
+            opts = DiscoverOptions(str(cfg), configured_only=True, moonraker_url=None,
+                                   devices_path=str(root / 'devices.yaml'))
+            with mock.patch('mcu_manager.discovery.inspect_firmware_sources', return_value={}), \
+                 mock.patch('mcu_manager.discovery.check_katapult', return_value={}):
+                result = discover(opts, [])
+            main, ebb = result['devices']
+            self.assertEqual(main['serial'], '/dev/test')
+            self.assertEqual(ebb['id'], 'ebb')
+            self.assertEqual(ebb['canbus_uuid'], 'abcdef123456')
+            self.assertEqual(ebb['can_interface'], 'can1')
+            self.assertEqual(Path(ebb['config_source']['file']).name, 'board2.cfg')
+
     def test_new_kalico_on_can1_is_discovered_with_its_interface(self):
         devices = discover_unconfigured_cartographer_can_candidates(
             can_nodes=[{"uuid": "c953db55a9bc", "application": "Kalico", "interface": "can1"}],
