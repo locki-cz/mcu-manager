@@ -91,8 +91,7 @@ async def bulk_snapshot(component, command):
     return snapshot
 
 
-async def update_with_aldis(component, target, operation):
-    before = await asyncio.to_thread(aldis_request, component, 'status')
+async def check_aldis_target(component, target, before):
     row = aldis_row(before, target['id'])
     if target.get('identity') == HOST_SERIAL:
         current = await asyncio.to_thread(linux_target, component, target['id'], row)
@@ -103,8 +102,16 @@ async def update_with_aldis(component, target, operation):
     eligible = aldis_downgrade(row) if downgrade else row.get('state') == 'update_available' and 'update' in row.get('actions', [])
     if before.get('blocker') or run.get('state') == 'running' or not eligible:
         raise ValueError('Aldis eligibility changed after confirmation; no fallback retry was started')
-    previous_id = run.get('run_id')
-    arguments = {'mcus': [target['aldis_name']]}
+
+
+async def update_with_aldis(component, target, operation, others=()):
+    targets = [target, *others]
+    before = await asyncio.to_thread(aldis_request, component, 'status')
+    for item in targets:
+        await check_aldis_target(component, item, before)
+    downgrade = target.get('allow_downgrade') is True
+    previous_id = (before.get('run') or {}).get('run_id')
+    arguments = {'mcus': [item['aldis_name'] for item in targets]}
     if downgrade:
         arguments['allow_downgrade'] = True
     await asyncio.to_thread(aldis_request, component, 'update', arguments)
@@ -113,59 +120,150 @@ async def update_with_aldis(component, target, operation):
         status = await asyncio.to_thread(aldis_request, component, 'status')
         run = status.get('run') or {}
         if run.get('run_id') and run.get('run_id') != previous_id:
-            operation['phase'] = f"{target['id']}: Aldis {run.get('state', 'updating')}"
+            operation['phase'] = f"{', '.join(arguments['mcus'])}: Aldis {run.get('state', 'updating')}"
             from .history import text
             operation['bulk_log'] = '\n'.join(text(item.get('message')) for item in run.get('messages', [])[-50:] if isinstance(item, dict))[-16000:]
             write_operation(component.cache_path, operation)
             if run.get('state') == 'finished':
                 result = run.get('result') or {}
-                rows = result.get('mcus', [])
-                row = next((item for item in rows if normalize(item.get('name')) == normalize(target['id'])), {})
-                if result.get('outcome') == 'failed' or row.get('outcome', row.get('status')) not in {'updated', 'downgraded', 'current', 'ok', 'success'}:
+                failed = []
+                for item in targets:
+                    row = aldis_row(result, item['id'])
+                    ok = row.get('outcome', row.get('status')) in {'updated', 'downgraded', 'current', 'ok', 'success'}
+                    if not ok:
+                        failed.append(item['id'])
+                    for entry in operation.get('result', {}).get('mcus', []):
+                        if entry['name'] == item['id']:
+                            entry.update(status='ok' if ok else 'failed', message=str(row.get('message') or ''))
+                if failed:
+                    operation['device_id'] = failed[0]
+                if result.get('outcome') == 'failed' or failed:
                     raise ValueError('Aldis did not report a successful update for this MCU; inspect its log')
                 return {'status': 'ok', 'messages': run.get('messages', [])}
         await asyncio.sleep(2)
     raise ValueError('Aldis update timed out. Inspect the active Aldis run; it was not retried.')
 
 
-async def run_bulk(component, operation, snapshot):
-    from .moonraker_component import _operation_lock_owned, operation_result_status, operation_result_error
-    rows, output = [], []
-    targets = snapshot['targets']
-    for index, target in enumerate(targets):
-        operation['device_id'] = target['id']
-        operation['phase'] = f"{target['id']}: checking ({index + 1}/{len(targets)})"
-        write_operation(component.cache_path, operation)
+def progress(component, operation, phase):
+    operation['phase'] = phase
+    operation['bulk_log'] = (operation.get('bulk_log', '') + '\n' + phase).strip()[-16000:]
+    write_operation(component.cache_path, operation)
+
+
+async def klipper_service(action):
+    import subprocess
+    from .flash_firmware import service_was_active
+    await asyncio.to_thread(subprocess.run, ['sudo', '-n', 'systemctl', action, 'klipper'],
+                            check=True, timeout=60, capture_output=True)
+    if await asyncio.to_thread(service_was_active) != (action == 'start'):
+        raise RuntimeError(f'Klipper did not {action}')
+
+
+async def profile_batch(component, operation, group, rows):
+    from .flash_firmware import service_was_active
+    from .moonraker_component import operation_result_status, operation_result_error
+
+    def select(index, phase):
+        operation['device_id'] = group[index]['id']
+        operation['bulk_prefix'] = f"{index + 1}/{len(rows)} · {group[index]['id']}: "
+        progress(component, operation, operation['bulk_prefix'] + phase)
+
+    async def validate(target):
+        current = await component._validate_legacy_device(target['id'], True)
+        if any(value != target.get(key) for key, value in current.items()):
+            raise ValueError('Device/profile changed after confirmation')
+
+    commands = {}
+    for index, target in group.items():
+        select(index, 'Preparing firmware')
+        await validate(target)
+        command = await component._prepare_legacy_update(
+            operation, component._profile_update_command(target['id']), profile_update=True)
+        if isinstance(command, dict):
+            raise ValueError(operation_result_error(command) or 'Firmware build failed')
+        commands[index] = command
+        rows[index]['status'] = 'built'
+
+    # Complete all live checks before the single offline window.
+    for index, target in group.items():
+        select(index, 'Checking hardware before shutdown')
+        await validate(target)
+    if not await asyncio.to_thread(service_was_active):
+        raise ValueError('Klipper is not active')
+    await component._ensure_not_printing()
+    operation['prior_klipper_state'] = 'active'
+    progress(component, operation, 'Stopping Klipper')
+    try:
+        await klipper_service('stop')
+        for index, command in commands.items():
+            select(index, 'Flashing and verifying firmware')
+            if await asyncio.to_thread(service_was_active):
+                raise ValueError('Klipper restarted unexpectedly; stopping batch')
+            result = await component._run_json(command)
+            output = snapshot_operation_output(result, build_root=component.repo_path / component.build_root,
+                                               device_id=group[index]['id'])
+            operation['history_output'] = (operation.get('history_output', []) +
+                [dict(item, device=group[index]['id']) for item in output])[-4:]
+            if operation_result_status(result) != 'ok':
+                raise ValueError(operation_result_error(result) or 'Firmware flash failed')
+            rows[index]['status'] = 'flashed'
+            select(index, 'Transfer complete · device detected')
+    finally:
         try:
-            await component._ensure_not_printing()
-            if target['engine'] == 'aldis':
-                result = await update_with_aldis(component, target, operation)
-                output.extend({'device': target['id'], 'message': item.get('message', '')} for item in result.get('messages', [])[-20:] if isinstance(item, dict))
+            progress(component, operation, 'Starting Klipper')
+        finally:
+            await klipper_service('start')
+    progress(component, operation, 'Waiting for Moonraker to reconnect')
+    await component._ensure_not_printing(reconnect_timeout=60)
+    for index, target in group.items():
+        select(index, 'Checking running firmware')
+        current = await component._validate_legacy_device(target['id'], True)
+        if current['identity'] != target['identity'] or current['version'] != target['target_version']:
+            raise ValueError(f"Expected {target['target_version']}, reported {current['version']}")
+        rows[index]['status'] = 'ok'
+        select(index, 'Verified ' + current['version'])
+
+
+async def run_bulk(component, operation, snapshot):
+    from itertools import groupby
+    from .moonraker_component import _operation_lock_owned
+    targets = snapshot['targets']
+    rows = [{'name': t['id'], 'engine': t['engine'], 'status': 'pending', 'message': '',
+             'before_version': t['version'], 'target_version': t['target_version']} for t in targets]
+    operation['result'] = {'status': 'running', 'mcus': rows}
+    try:
+        # Never move a bridge ahead of a dependent device or mix downgrade permissions.
+        for (engine, _), items in groupby(enumerate(targets), lambda pair: (
+                pair[1]['engine'], pair[1].get('allow_downgrade') if pair[1]['engine'] == 'aldis' else None)):
+            group = dict(items)
+            first = next(iter(group))
+            operation['device_id'] = group[first]['id']
+            progress(component, operation, f"{first + 1}/{len(rows)} · Checking printer state")
+            await component._ensure_not_printing(reconnect_timeout=60 if first else 0)
+            if engine == 'aldis':
+                names = ', '.join(t['id'] for t in group.values())
+                progress(component, operation, 'Aldis · ' + names)
+                result = await update_with_aldis(component, group[first], operation, list(group.values())[1:])
+                operation['history_output'] = [dict(item, device=names) for item in result['messages'][-20:] if isinstance(item, dict)]
+                for index in group:
+                    rows[index]['status'] = 'ok'
             else:
                 async with wait_for_lock(aldis_operation_lock):
                     token = _operation_lock_owned.set(True)
                     try:
-                        current = await component._validate_legacy_device(target['id'], True)
-                        if any(current.get(key) != target.get(key) for key in current):
-                            raise ValueError('Device/profile changed after confirmation')
-                        result = await component._run_legacy_update(operation, component._profile_update_command(target['id']), profile_update=True)
+                        await profile_batch(component, operation, group, rows)
                     finally:
                         _operation_lock_owned.reset(token)
-                output.extend({'device': target['id'], **message} for message in snapshot_operation_output(result,
-                    build_root=component.repo_path / component.build_root, device_id=target['id']))
-            status = operation_result_status(result)
-            message = operation_result_error(result) or ''
-        except Exception as exc:
-            status, message = 'failed', str(exc)
-        rows.append({'name': target['id'], 'status': status, 'message': message, 'engine': target['engine'],
-                     'before_version': target['version'], 'target_version': target['target_version']})
-        operation['result'] = {'status': status, 'mcus': rows}
+        progress(component, operation, 'All firmware updates complete')
+        return {'status': 'ok', 'mcus': rows}
+    except Exception as exc:
+        failed = operation.get('device_id')
+        for row in rows:
+            if row['name'] == failed and row['status'] != 'ok':
+                row.update(status='failed', message=str(exc))
+            elif row['status'] in ('pending', 'built'):
+                row.update(status='skipped', message='Bulk update stopped after a failure')
+        return {'status': 'failed', 'error': f'{failed}: {exc}', 'mcus': rows}
+    finally:
         operation['device_id'] = None
-        operation['history_output'] = output[-4:]
-        from .history import text
-        operation['bulk_log'] = '\n\n'.join(f"{item.get('device', '')}: {text(item.get('message'), 16000)}" for item in output[-4:])[-16000:]
-        write_operation(component.cache_path, operation)
-        if status != 'ok':
-            rows.extend({'name': row['id'], 'status': 'skipped', 'message': 'Bulk update stopped after a failure', 'engine': row['engine']} for row in targets[index + 1:])
-            return {'status': 'failed', 'error': f"{target['id']}: {message}", 'mcus': rows}
-    return {'status': 'ok', 'mcus': rows}
+        operation.pop('bulk_prefix', None)

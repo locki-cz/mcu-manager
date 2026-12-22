@@ -37,6 +37,12 @@ export default class OperationState extends Vue {
   }
   get operationText(): string {
     if (this.operationKind === 'aldis') return this.aldisRunMessages.join('\n')
+    if (this.operationKind === 'bulk' && this.latestJob?.job_id === this.operationJobId) {
+      return [this.latestJob?.bulk_log, this.latestJob?.device_id &&
+        this.latestOperation?.started_at && this.latestJob?.started_at &&
+        Date.parse(this.latestOperation.started_at) >= Date.parse(this.latestJob.started_at) && this.latestOperation.log_tail]
+        .filter(Boolean).join('\n\n')
+    }
     return [this.operationBuildLog && `Build log:\n${this.operationBuildLog}`, this.operationFlashLog && `Flash log:\n${this.operationFlashLog}`].filter(Boolean).join('\n\n')
   }
 }

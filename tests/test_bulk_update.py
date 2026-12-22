@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
 from mcu_manager.bulk_update import bulk_snapshot, run_bulk, update_with_aldis
+from mcu_manager.moonraker_component import MCUManagerComponent
 
 
 def target(name, bridge=False):
@@ -72,20 +73,85 @@ class BulkUpdateTest(unittest.IsolatedAsyncioTestCase):
             with self.assertRaisesRegex(ValueError, 'safety blocker'):
                 await bulk_snapshot(self.component, ['bulk-update', '["ebb"]'])
 
-    async def test_stops_on_first_failure_and_does_not_retry_other_engine(self):
+    async def profile_run(self, failure=None):
         rows = [{**target(name), 'engine': 'profile', 'target_version': 'new'} for name in ['ebb', 'mcu']]
+        events = []
+        async def service(action):
+            events.append(action)
+        async def prepare(operation, command, profile_update):
+            events.append('build ' + command)
+            if failure == 'build' and command == 'mcu':
+                return {'build': {'status': 'failed', 'error': 'build failed'}}
+            return ['flash', command]
+        async def flash(command):
+            events.append(' '.join(command))
+            if failure == 'flash':
+                return {'flash': {'status': 'failed', 'error': 'write failed'}}
+            return {'flash': {'status': 'ok'}}
+        async def validate(name, profile):
+            return {**target(name), 'version': 'new' if 'start' in events else 'old'}
         component = SimpleNamespace(repo_path=self.root, build_root='builds', cache_path=self.root/'job.json',
-            _ensure_not_printing=AsyncMock(), _validate_legacy_device=AsyncMock(return_value=target('ebb')),
-            _profile_update_command=Mock(return_value=['build']),
-            _run_legacy_update=AsyncMock(return_value={'flash': {'status': 'failed', 'error': 'write failed'}}))
+            _query_print_state=Mock(side_effect=['standby', 'standby', 'unknown', 'unknown', 'standby']),
+            _validate_legacy_device=validate, _profile_update_command=str,
+            _prepare_legacy_update=prepare, _run_json=flash)
+        component._ensure_not_printing = MCUManagerComponent._ensure_not_printing.__get__(component)
         operation = {'job_id': 'a' * 32, 'action': 'bulk_update'}
         with patch('mcu_manager.bulk_update.aldis_operation_lock', return_value=nullcontext()), patch(
-            'mcu_manager.bulk_update.snapshot_operation_output', return_value=[]):
+                'mcu_manager.bulk_update.snapshot_operation_output', return_value=[]), patch('asyncio.sleep'), patch(
+                'mcu_manager.bulk_update.klipper_service', service), patch(
+                'mcu_manager.flash_firmware.service_was_active', side_effect=lambda: 'stop' not in events):
             result = await run_bulk(component, operation, {'targets': rows})
+        self.assertIsNone(operation['device_id'])
+        return result, events, operation['bulk_log']
+
+    async def test_profile_batch_reconnects_once(self):
+        result, events, log = await self.profile_run()
+        self.assertEqual(result['status'], 'ok', result)
+        self.assertEqual(events, ['build ebb', 'build mcu', 'stop', 'flash ebb', 'flash mcu', 'start'])
+        self.assertIn('2/2 · mcu: Verified new', log)
+
+    async def test_failed_build_does_not_stop_or_flash(self):
+        result, events, _ = await self.profile_run('build')
+        self.assertEqual(result['status'], 'failed')
+        self.assertEqual(events, ['build ebb', 'build mcu'])
+
+    async def test_unavailable_state_blocks_initial_check_and_reconnect_timeout(self):
+        for timeout in (0, 60):
+            component = SimpleNamespace(server=SimpleNamespace(error=ValueError),
+                                        _query_print_state=Mock(return_value='unknown'))
+            clock = Mock()
+            clock.time.side_effect = [0, 0, 0, 61]
+            with patch('mcu_manager.moonraker_component.asyncio') as aio:
+                aio.get_running_loop.return_value = clock
+                aio.to_thread = AsyncMock(return_value='unknown')
+                aio.sleep = AsyncMock()
+                with self.assertRaisesRegex(ValueError, 'Cannot verify printer state'):
+                    await MCUManagerComponent._ensure_not_printing(component, reconnect_timeout=timeout)
+                self.assertEqual(aio.sleep.await_count, 1 if timeout else 0)
+
+    async def test_reconnect_never_waits_out_a_print_or_pause(self):
+        for state in ('printing', 'paused'):
+            component = SimpleNamespace(server=SimpleNamespace(error=ValueError),
+                                        _query_print_state=Mock(side_effect=['unknown', state, 'standby']))
+            with patch('asyncio.sleep'), self.assertRaisesRegex(ValueError, 'printing or paused'):
+                await MCUManagerComponent._ensure_not_printing(component, reconnect_timeout=60)
+            self.assertEqual(component._query_print_state.call_count, 2)
+
+    async def test_stops_on_first_failure_and_does_not_retry_other_engine(self):
+        result, events, _ = await self.profile_run('flash')
         self.assertEqual(result['status'], 'failed')
         self.assertEqual([row['status'] for row in result['mcus']], ['failed', 'skipped'])
-        component._run_legacy_update.assert_awaited_once()
-        self.assertIsNone(operation['device_id'])
+        self.assertEqual(events, ['build ebb', 'build mcu', 'stop', 'flash ebb', 'start'])
+
+    async def test_aldis_group_uses_one_request(self):
+        targets = [{**target(name), 'aldis_name': name} for name in ('ebb', 'mcu')]
+        before = {'mcus': [{'name': t['id'], 'state': 'update_available', 'actions': ['update']} for t in targets]}
+        after = {'run': {'run_id': 'new', 'state': 'finished', 'result': {'outcome': 'success',
+                 'mcus': [{'name': t['id'], 'outcome': 'updated'} for t in targets]}}}
+        with patch('mcu_manager.bulk_update.aldis_request', side_effect=[before, {}, after]) as request:
+            await update_with_aldis(SimpleNamespace(cache_path=self.root/'job.json'), targets[0],
+                                    {'job_id': 'a' * 32}, targets[1:])
+        self.assertEqual(request.call_args_list[1].args[1:], ('update', {'mcus': ['ebb', 'mcu']}))
 
     async def test_aldis_completion_must_belong_to_new_run(self):
         row = {**target('ebb'), 'aldis_name': 'mcu ebb'}

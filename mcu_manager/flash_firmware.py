@@ -100,16 +100,11 @@ def flash_firmware(
         was_active = service_was_active()
         stopped_klipper = was_active
         result["flash"]["prior_klipper_state"] = "active" if was_active else "inactive"
-        result["flash"]["service_stop_requested"] = True
+        result["flash"]["service_stop_requested"] = was_active
         write_result(flash_result, result)
-        run_step(
-            result,
-            flash_result,
-            "stop_klipper",
-            ["sudo", "-n", "systemctl", "stop", "klipper"],
-            flash_log,
-            timeout=60,
-        )
+        if was_active:
+            run_step(result, flash_result, "stop_klipper",
+                     ["sudo", "-n", "systemctl", "stop", "klipper"], flash_log, timeout=60)
         require_service_state("klipper", "inactive", flash_log)
 
         flash_method = str(plan.get("profile", {}).get("flash_method") or "")

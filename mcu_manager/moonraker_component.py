@@ -798,8 +798,14 @@ class MCUManagerComponent:
                 return  # Host-only recovery; the CLI still checks source path and service PID.
         await self._ensure_not_printing()
 
-    async def _ensure_not_printing(self) -> None:
+    async def _ensure_not_printing(self, *, reconnect_timeout: float = 0) -> None:
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + reconnect_timeout
         state = await asyncio.to_thread(self._query_print_state)
+        # systemd can report active before Moonraker has reconnected to Klipper.
+        while state == "unknown" and loop.time() < deadline:
+            await asyncio.sleep(min(1, deadline - loop.time()))
+            state = await asyncio.to_thread(self._query_print_state)
         if state in {"printing", "paused"}:
             raise self.server.error("MCU firmware changes are blocked while the printer is printing or paused.")
         if state == "unknown":
@@ -1142,11 +1148,20 @@ class MCUManagerComponent:
                 _operation_lock_owned.reset(lock_context)
 
     async def _run_legacy_update(self, operation: dict[str, Any], command: list[str], profile_update=False) -> dict[str, Any]:
+        flash_command = await self._prepare_legacy_update(operation, command, profile_update)
+        if isinstance(flash_command, dict):
+            return flash_command
+        operation["phase"] = "flashing"
+        write_operation(self.cache_path, operation)
+        return await self._run_json(flash_command)
+
+    async def _prepare_legacy_update(self, operation, command, profile_update=False):
         device_id = str(operation["device_id"])
-        operation["phase"] = "checking"
+        prefix = operation.get("bulk_prefix", "")
+        operation["phase"] = prefix + "checking"
         write_operation(self.cache_path, operation)
         before = await self._validate_legacy_device(device_id, True) if profile_update else await self._validate_legacy_device(device_id)
-        operation["phase"] = "building"
+        operation["phase"] = prefix + "building"
         write_operation(self.cache_path, operation)
         result = await self._run_json(command)
         build = result.get("build") or {}
@@ -1168,13 +1183,11 @@ class MCUManagerComponent:
         after = await self._validate_legacy_device(device_id, True) if profile_update else await self._validate_legacy_device(device_id)
         if before != after:
             raise RuntimeError("The device or confirmed profile changed during the build; flash was not started.")
-        operation["phase"] = "flashing"
-        write_operation(self.cache_path, operation)
         flash_command = [*self._base_command(), "flash-firmware", "--device", device_id,
                          "--devices-path", self.devices_path, "--discovery-json", str(self.repo_path / "discovery.json"),
                          *self._profile_args(), "--katapult-path", self.katapult_path,
                          "--artifact-manifest", str(manifest), "--moonraker-url", self.moonraker_url, "--execute", *self._flash_location_args()]
-        return await self._run_json(flash_command)
+        return flash_command
 
     async def close(self) -> None:
         if not self.active_task or self.active_task.done():
