@@ -88,7 +88,6 @@ def report_cartographer():
     configured = ("cartographer" in settings or
                   str(settings.get("scanner", {}).get("sensor", "")).lower() == "cartographer")
     if not devices and not configured:
-        print("Cartographer: not detected in the active MCU inventory; disconnected devices may not be reported.")
         return
     print("Cartographer detected:", ", ".join(str(device.get("name") or "unknown") for device in devices))
     config = request("/server/config")["config"]

@@ -1,4 +1,6 @@
 import io
+from types import SimpleNamespace
+from unittest.mock import Mock
 import hashlib
 import runpy
 import json
@@ -17,6 +19,50 @@ from mcu_manager.web_installation import (
     navigation, nginx_site, snippet, updater, verify_embedded_ownership, unit_dependency, project_alias,
 )
 from mcu_manager.web_server import PublicUIHandler, public_file
+
+
+@pytest.mark.parametrize('name', ['mainsail', 'fluidd'])
+def test_site_permission_repair(name, monkeypatch, tmp_path):
+    scripts = Path(__file__).parents[1] / 'scripts'
+    monkeypatch.syspath_prepend(str(scripts))
+    panel = runpy.run_path(str(scripts / 'install-panel.py'))
+    env = panel['site_repair'].__globals__
+    monkeypatch.setattr(env['os'], 'getuid', lambda: 1000, raising=False)
+    site = Mock(name='site')
+    site.name = name
+    site.parent = Path('/etc/nginx/sites-available')
+    site.resolve.return_value = site
+    site.is_symlink.return_value = False
+    site.read_bytes.return_value = b'server {}'
+    info = SimpleNamespace(st_mode=0o100664, st_uid=1000, st_gid=1000, st_nlink=1)
+    site.lstat.return_value = info
+    def check(path):
+        if path == site:
+            raise ValueError('not root-controlled')
+    env.update(safe_root_file=check, idle=Mock(), run=Mock())
+    metadata = panel['site_repair'](site)
+    assert metadata == (1000, 1000, 0o664)
+    with pytest.raises(ValueError, match='changed'):
+        panel['repair_sites']({site: metadata}, {site: b'old'}, tmp_path)
+    env['run'].assert_not_called()
+    for info.st_uid, info.st_mode, info.st_nlink in [(999, 0o100644, 1), (1000, 0o100666, 1), (1000, 0o100644, 2)]:
+        with pytest.raises(ValueError):
+            panel['site_repair'](site)
+    env.update(safe_root_file=Mock())
+    info.st_nlink = 1
+    info.st_mode = 0o100664
+    panel['repair_sites']({site: metadata}, {site: b'server {}'}, tmp_path)
+    assert (tmp_path / f'{name}.original').read_bytes() == b'server {}'
+    assert env['run'].call_args_list[1].kwargs['input'] == b'server {}'
+    assert env['run'].call_args.args[-1] == site
+
+
+def test_no_cartographer_is_silent(capsys):
+    report = runpy.run_path(str(Path(__file__).parents[1] / 'scripts/install_safety.py'))['report_cartographer']
+    report.__globals__.update(request=Mock(side_effect=[{}, {'status': {'configfile': {'settings': {}}}}]),
+                              cartographer_devices=lambda _: [])
+    report()
+    assert not capsys.readouterr().out
 
 
 def test_navigation_is_idempotent_and_preserves_other_projects():

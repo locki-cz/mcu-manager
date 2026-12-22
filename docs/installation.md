@@ -56,6 +56,11 @@ Stock Fluidd does not expose Mainsail's custom navigation hook. Open the same
 address directly or bookmark it; this does not add a patched Fluidd Settings
 panel. Installing Fluidd itself is separate from installing this application.
 
+For standard Mainsail and Fluidd sites owned by the installing user or writable
+by their group, the installer offers to back up the file and set it to
+`root:root 0644`. Approve only trusted configurations suitable for public
+read access. The permission fix persists even if a later step fails.
+
 The static UI service runs as the normal user on **127.0.0.1:7143**, behind nginx.
 It serves only the public `ui/` directory, with no directory listing, writes,
 hidden files or escaping symlinks. Moonraker still authorizes API requests and

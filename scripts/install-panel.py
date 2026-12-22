@@ -13,6 +13,7 @@ import re
 import shutil
 import socket
 import subprocess
+import stat
 import sys
 import tarfile
 import tempfile
@@ -63,6 +64,42 @@ def safe_root_file(path):
         info = candidate.stat()
         if info.st_uid != 0 or info.st_mode & 0o022:
             raise ValueError(f'Privileged destination is not root-controlled: {candidate}')
+
+
+def site_repair(path):
+    directory = Path('/etc/nginx/sites-available')
+    if path.parent != directory or path.resolve() != path or path.is_symlink():
+        raise ValueError(f'Unsupported nginx site path: {path}')
+    safe_root_file(directory)
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ValueError(f'Expected a regular, unlinked nginx configuration: {path}')
+    if (path.name in ('mainsail', 'fluidd') and info.st_uid in (0, os.getuid())
+            and not info.st_mode & 0o7002 and (info.st_uid or info.st_mode & 0o020)):
+        return (info.st_uid, info.st_gid, stat.S_IMODE(info.st_mode))
+    safe_root_file(path)
+    return None
+
+
+def repair_sites(repairs, originals, backup):
+    idle()
+    for path, metadata in repairs.items():
+        if site_repair(path) != metadata or path.read_bytes() != originals[path]:
+            raise ValueError(f'Configuration changed before permission repair: {path}')
+        (backup / f'{path.name}.original').write_bytes(originals[path])
+        (backup / f'{path.name}.permissions.json').write_text(json.dumps(metadata))
+    for path in repairs:
+        # Replace the inode so existing writable descriptors cannot modify the secured file.
+        temp = run('sudo', 'mktemp', '/etc/nginx/.mcu-manager-XXXXXXXX',
+                   capture_output=True, text=True).stdout.strip()
+        try:
+            run('sudo', 'install', '-o', 'root', '-g', 'root', '-m', '0644',
+                '/dev/stdin', temp, input=originals[path])
+            run('sudo', 'mv', '-fT', '--', temp, path)
+        except BaseException:
+            recover_step(run, 'sudo', 'rm', '-f', '--', temp)
+            raise
+        safe_root_file(path)
 
 
 class Changes:
@@ -278,14 +315,17 @@ def main():
     if not sites:
         raise ValueError('No enabled Mainsail/Fluidd nginx site found; use --nginx-site explicitly.')
     site_updates = {}
+    originals = {}
+    repairs = {}
     fluidd_nav = False
     for site in sites:
         is_fluidd = site.stem == 'fluidd'
-        site = site.resolve()
-        if site.parent != Path('/etc/nginx/sites-available'):
-            raise ValueError('Only root-controlled /etc/nginx/sites-available files are supported.')
-        safe_root_file(site)
-        content = site.read_text()
+        metadata = site_repair(site)
+        if metadata:
+            repairs[site] = metadata
+            print(f'Permission repair: {site} ({metadata[0]}:{metadata[1]} {metadata[2]:04o} -> root:root 0644)')
+        originals[site] = site.read_bytes()
+        content = originals[site].decode()
         if is_fluidd:
             version = run(shutil.which('nginx') or '/usr/sbin/nginx', '-V', capture_output=True, text=True)
             fluidd_nav = '--with-http_sub_module' in version.stderr + version.stdout
@@ -333,20 +373,29 @@ def main():
     if 'mcu-manager-web' not in service_lines:
         service_lines.append('mcu-manager-web')
     watched = {path: path.read_bytes() if path.exists() else None
-               for path in [*site_updates, Path(SNIPPET), web_unit, services, unit]}
+               for path in [Path(SNIPPET), web_unit, services, unit]}
+    watched.update(originals)
     watched.update({conf: original_conf, navi: original_navi})
     print('Plan: standalone sidebar entry; one Git updater for backend, profiles and bundled UI.')
     print('Old embedded frontends to back up and restore to official:', ', '.join(name for name, _ in legacy) or 'none')
     if args.dry_run:
         print('Dry run. No files or services changed.')
         return
+    if repairs:
+        print('Trust the listed nginx configs, back up and secure them as root:root 0644? [y/N] ',
+              file=sys.stderr, end='', flush=True)
+        with open('/dev/tty', encoding='utf-8') as terminal:
+            if terminal.readline().strip().lower() not in ('y', 'yes'):
+                raise ValueError('Nginx permission repair declined.')
     run('sudo', '-v')
-    run('sudo', 'nginx', '-t')
     # Serve as the normal user on loopback. Git updates under umask 077 remain readable
     # without changing permissions on the user's home, checkout or private configuration.
     backup = home / 'mcu-manager-backups' / ('standalone-' + datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
     backup.mkdir(parents=True)
     print('Backup:', backup)
+    if repairs:
+        repair_sites(repairs, originals, backup)
+    run('sudo', 'nginx', '-t')
     changes = Changes(backup)
     web_existed = web_unit.exists()
     web_was_active = web_existed and subprocess.run(['systemctl', 'is-active', '--quiet', 'mcu-manager-web'], check=False).returncode == 0
