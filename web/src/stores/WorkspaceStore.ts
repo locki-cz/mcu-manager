@@ -3,6 +3,7 @@ import McuEngine from '../services/FirmwareController'
 
 
 import { connection } from '../connection'
+import { copyText } from '../clipboard'
 import { HashRouter, devicePath, operationPath, type DeviceTab } from '../router'
 import { setupDraft } from './setup-draft'
 import { logDayHeading } from '../log-presentation'
@@ -219,15 +220,7 @@ export default class WorkspaceStore extends Vue {
     if (!this.selectedDevice) return
     const text = this.selectedDevice.printer_cfg_snippet || this.connectionSnippet(this.selectedDevice)
     try {
-      try { await navigator.clipboard.writeText(text) }
-      catch {
-        const previous = document.activeElement as HTMLElement | null
-        const input = document.createElement('textarea')
-        input.value = text; input.style.position = 'fixed'; input.style.opacity = '0'
-        document.body.appendChild(input)
-        try { input.select(); if (!document.execCommand('copy')) throw new Error('Clipboard unavailable') }
-        finally { input.remove(); previous?.focus() }
-      }
+      await copyText(text)
       this.state.notice = 'Connection block copied.'
     } catch { this.state.notice = 'Clipboard unavailable; select and copy the connection block.' }
   }

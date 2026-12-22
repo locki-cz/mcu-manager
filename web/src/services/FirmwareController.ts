@@ -1324,7 +1324,8 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             },
             {
                 key: 'confirm_can',
-                label: this.$t('Machine.McuManagerPanel.CartographerStepConfirmCan').toString(),
+                label: device.workflow?.matched_can_uuid || (can && device.confirmation_status === 'confirmed')
+                    ? 'CAN UUID matched' : this.$t('Machine.McuManagerPanel.CartographerStepConfirmCan').toString(),
                 state:
                     can && device.confirmation_status === 'confirmed'
                         ? 'done'
@@ -1473,7 +1474,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
 
     async flashCartographerUsbToCanFirmware(device: McuManagerDevice) {
         if (!device.workflow?.conversion_id || !device.canbus_uuid) return
-        const confirmed = await this.confirmAction(
+        const confirmed = device.workflow.matched_can_uuid === device.canbus_uuid || await this.confirmAction(
             'Confirm this is the probe you physically reconnected. A new CAN UUID alone cannot identify a Cartographer.\n\n' + this.$t('Machine.McuManagerPanel.CartographerFlashCanAfterReconnectQuestion', {
                 uuid: device.canbus_uuid,
                 version: this.selectedCartographerVersion(device),

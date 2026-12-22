@@ -3,7 +3,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 from datetime import datetime, timezone
+import codecs
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -510,18 +512,23 @@ def run_logged(command: list[str], log_path: Path, *, timeout: int, allow_nonzer
             command,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
-            text=True,
-            bufsize=1,
+            env={**os.environ, "PYTHONUNBUFFERED": "1"},
             cwd=cwd,
         )
 
         def pump_output() -> None:
             if process.stdout is None:
                 return
-            for line in process.stdout:
-                output_lines.append(line)
-                log.write(line)
+            # Katapult prints progress without newlines. Publish partial bars immediately.
+            decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+            while True:
+                chunk = process.stdout.read1(4096)
+                part = decoder.decode(chunk, final=not chunk)
+                output_lines.append(part)
+                log.write(part)
                 log.flush()
+                if not chunk:
+                    break
 
         reader = threading.Thread(target=pump_output, daemon=True)
         reader.start()

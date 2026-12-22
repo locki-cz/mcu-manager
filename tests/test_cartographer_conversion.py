@@ -76,6 +76,25 @@ class ConversionTests(unittest.TestCase):
                     canbus_uuid="bbbbbbbbbbbb", execute=True)
             run.assert_not_called()
 
+    def test_only_unique_confirmed_probe_can_skip_uuid_prompt(self):
+        from mcu_manager.status import append_pending_usb_to_can_device
+        saved = dict(canbus_uuid='BB:BB:BB:BB:BB:BB', can_interface='can1', transport='can',
+                     confirmed_by_user=True, confirmed_profile='cartographer_can', cartographer_revision='v4.1')
+        node = dict(uuid='bbbbbbbbbbbb', interface='can1', application='Katapult')
+        with patch('mcu_manager.status.read_usb_to_can_state', return_value=dict(self.state(), hardware_revision='v4.1')), patch(
+                'mcu_manager.status.inspect_cartographer_device', return_value=None):
+            for change in ({}, dict(can_interface='can0'), dict(canbus_uuid='cccccccccccc'),
+                           dict(confirmed_by_user=False), dict(cartographer_revision='v4.2'),
+                           dict(confirmed_profile='other'), dict(duplicate=True)):
+                discovery = {'devices': [], 'can_nodes': [node]}
+                confirmed = {'probe': {**saved, **change}}
+                if change.get('duplicate'):
+                    confirmed['second'] = saved
+                append_pending_usb_to_can_device(discovery, confirmed, cartographer_firmware_path=None,
+                                                 can_bitrate='1000000', build_root='builds')
+                self.assertEqual(discovery['devices'][0]['workflow']['matched_can_uuid'],
+                                 None if change else node['uuid'], change)
+
     def test_status_never_confirms_or_infers_chip_for_a_candidate(self):
         from mcu_manager.status import append_pending_usb_to_can_device
         discovery = {"devices": [], "can_nodes": [

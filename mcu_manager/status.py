@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 import json
 
-from .cartographer import inspect_cartographer_device, read_usb_to_can_state, conversion_candidate
+from .cartographer import inspect_cartographer_device, read_usb_to_can_state, conversion_candidate, normalize_can_uuid
 from .devices import devices_by_id, load_devices
 from .discovery import DiscoverOptions, discover
 from .dfu_flash import profile_catalog
@@ -404,6 +404,15 @@ def append_pending_usb_to_can_device(
         return
 
     uuid = conversion_candidate(state, discovery.get("can_nodes", []))
+    # A retry candidate alone is not proof of a previously confirmed probe.
+    matches = [saved for saved in confirmed.values()
+               if uuid and normalize_can_uuid(str(saved.get("canbus_uuid") or "")) == uuid
+               and saved.get("can_interface") == state.get("can_interface")]
+    known = (len(matches) == 1 and matches[0].get("transport") == "can"
+             and matches[0].get("confirmed_by_user") is True
+             and matches[0].get("confirmed_profile") == "cartographer_can"
+             and bool(state.get("hardware_revision"))
+             and matches[0].get("cartographer_revision") == state["hardware_revision"])
     device = {
         "id": "cartographer_usb_to_can_pending",
         "mcu_section": None,
@@ -423,10 +432,11 @@ def append_pending_usb_to_can_device(
         "cartographer_revision": state.get("hardware_revision"),
         "workflow": {
             "conversion_id": state["conversion_id"],
+            "matched_can_uuid": uuid if known else None,
             "probe_version": "v4",
             "type": "cartographer_usb_to_can",
             "status": "can_uuid_detected" if uuid else "awaiting_can_reconnect",
-            "message": state.get("message"),
+            "message": f"CAN UUID {uuid} matches the confirmed probe on {state['can_interface']}." if known else state.get("message"),
             "updated_at": state.get("updated_at"),
         },
         "likely_profiles": [],

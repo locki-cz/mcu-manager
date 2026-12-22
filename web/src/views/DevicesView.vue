@@ -26,7 +26,7 @@
             </footer>
             <discovery-progress v-if="workspace.view !== 'add-device' || workspace.core.wizardStage !== 2" :active="workspace.core.scanning || (workspace.core.loading && !workspace.core.loaded)" />
             <p v-if="workspace.bulkBlockedReason" role="status">{{ workspace.bulkBlockedReason }}</p>
-            <section v-if="workspace.liveBulk" ref="progress" class="device-operation" aria-label="Bulk firmware progress">
+            <section v-if="workspace.core.operationRunning" ref="progress" class="device-operation" aria-label="Firmware progress">
               <header class="device-operation-heading"><h2>Firmware progress</h2><span role="status">{{ workspace.core.operationPhase }}</span></header>
               <operation-view :core="workspace.core" inline />
             </section>
@@ -43,8 +43,8 @@ import OperationView from './workflows/OperationView.vue'
 export default class DevicesView extends Vue {
   @Prop({ required: true }) readonly workspace!: InstanceType<typeof WorkspaceStore>
   mounted() { this.revealSetup(); this.revealProgress() }
-  @Watch('workspace.liveBulk') revealProgress() {
-    if (this.workspace.liveBulk) this.$nextTick(() => (this.$refs.progress as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest' }))
+  @Watch('workspace.core.operationRunning') revealProgress() {
+    if (this.workspace.core?.operationRunning) this.$nextTick(() => (this.$refs.progress as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest' }))
   }
   @Watch('workspace.view') revealSetup() {
     if (this.workspace.view === 'add-device') this.$nextTick(() => (this.$refs.setup as HTMLElement | undefined)?.focus())

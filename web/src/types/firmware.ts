@@ -125,6 +125,7 @@ export interface McuManagerDevice {
     }
     workflow?: {
         conversion_id?: string
+        matched_can_uuid?: string | null
         message?: string
         status?: string
         type?: string

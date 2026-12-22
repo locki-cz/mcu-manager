@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import McuEngine from './services/FirmwareController'
 
 const engines: InstanceType<typeof McuEngine>[] = []
@@ -17,6 +17,20 @@ describe('Cartographer hardware identity', () => {
       likely_profiles: [{ id: `cartographer_${transport}`, name: 'Cartographer', score: 90 }] }
     return { engine, device }
   }
+  it('only skips the extra identity prompt for a matched CAN UUID', async () => {
+    const { engine, device } = setup('pending_can')
+    Object.assign(engine, { $t: (key: string) => key })
+    const probe = { ...device, canbus_uuid: 'bbbbbbbbbbbb', workflow: { conversion_id: 'test', matched_can_uuid: 'bbbbbbbbbbbb' } }
+    const confirm = vi.spyOn(engine, 'confirmAction').mockResolvedValue(false)
+    const request = vi.spyOn(engine, 'runRequest').mockResolvedValue(undefined)
+    await engine.flashCartographerUsbToCanFirmware(probe)
+    expect(confirm).not.toHaveBeenCalled()
+    expect(request).toHaveBeenCalledOnce()
+    await engine.flashCartographerUsbToCanFirmware({ ...probe, canbus_uuid: 'aaaaaaaaaaaa' })
+    expect(confirm).toHaveBeenCalledOnce()
+    expect(request).toHaveBeenCalledOnce()
+  })
+
   for (const transport of ['can', 'usb']) {
     it(`allows explicit ${transport} identity confirmation without Klipper build settings`, () => {
       const { engine, device } = setup(transport)

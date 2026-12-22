@@ -48,6 +48,14 @@ test('host rollback offers a reviewed bulk downgrade without including Cartograp
   await expect(action).toBeDisabled()
   await expect(page.locator('.inventory .device-operation pre')).toHaveText(/Programming ebb/)
   await expect(page.locator('main pre')).toHaveCount(1)
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async (value: string) => { (window as any).copiedLog = value },
+    } })
+  })
+  await page.getByRole('button', { name: 'Copy log' }).click()
+  await expect(page.getByText('Copied', { exact: true })).toBeVisible()
+  expect(await page.evaluate(() => (window as any).copiedLog)).toBe('Programming ebb')
   await page.evaluate(() => (window as any).finishBatch())
   await expect(page.locator('.device-operation')).toHaveCount(0)
   await expect(action).toBeEnabled()
