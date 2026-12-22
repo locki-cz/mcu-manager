@@ -122,7 +122,7 @@ def status_summary(devices: list[dict[str, Any]]) -> dict[str, int]:
     return {
         "total": len(devices),
         "ready": sum(1 for item in devices if item.get("confirmation_status") == "confirmed" and not item.get("recovery", {}).get("active")),
-        "needs_confirmation": sum(1 for item in devices if item.get("confirmation_status") != "confirmed"),
+        "needs_confirmation": sum(1 for item in devices if item.get("confirmation_status") not in {"confirmed", "not_required"}),
         "dfu": sum(1 for item in devices if str(item.get("transport") or "").lower() == "dfu"),
         "issues": sum(1 for item in devices if item.get("recovery", {}).get("active")),
     }
@@ -258,6 +258,9 @@ def device_actions(
     profile: Any | None = None,
     firmware_state_data: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    if device.get("transport") == "linux":
+        return {"needs_confirmation": False, "can_build": False, "can_flash": False,
+                "can_verify": False, "needs_build": False, "needs_flash": False}
     has_profile = bool(device.get("confirmed_profile") or (confirmed or {}).get("confirmed_profile"))
     has_uuid_or_serial = bool(device.get("canbus_uuid") or device.get("serial"))
     katapult_can = bool(

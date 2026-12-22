@@ -13,7 +13,7 @@
                   <span v-else-if="workspace.core.aldisDevice(device)?.state === 'current' && !workspace.core.canUpdateLegacy(device)" class="current-status"><v-icon small color="success">{{ workspace.icons.check }}</v-icon>Up to date</span>
                   <v-btn v-else-if="workspace.isUpdate(device)" small outlined color="primary" :disabled="workspace.blocked || workspace.busy" @click="workspace.updateDevice(device)"><v-icon small left>{{ workspace.icons.update }}</v-icon>Update</v-btn>
                   <v-btn v-else-if="workspace.core.isDfuDevice(device)" small outlined color="primary" :disabled="workspace.busy" @click="workspace.core.openSetup(device.id)">Set up</v-btn>
-                  <v-btn v-else-if="!device.confirmed_by_user" small text color="warning" @click="workspace.openSettings(device)">Review hardware</v-btn>
+                  <v-btn v-else-if="device.transport !== 'linux' && !device.confirmed_by_user" small text color="warning" @click="workspace.openSettings(device)">Review hardware</v-btn>
                   <span v-else class="muted">{{ device.firmware_version ? 'View details' : 'Not connected' }}</span>
                 </div>
               </div>

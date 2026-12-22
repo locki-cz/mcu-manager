@@ -1640,11 +1640,13 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     }
 
     aldisCanUpdate(device: McuManagerDevice): boolean {
+        if (device.transport === 'linux' && !this.aldisConnected) return false
         const mcu = this.aldisDevice(device)
         return !device.actions?.manual_flash_only && !this.hasSeparateFirmware(device) && !this.isCartographer(device) && !device.actions?.vendor_managed && !this.aldisBlocker && mcu?.state === 'update_available' && Array.isArray(mcu.actions) && mcu.actions.includes('update')
     }
 
     aldisFirmwareNewer(device: McuManagerDevice): boolean {
+        if (device.transport === 'linux' && !this.aldisConnected) return false
         const mcu = this.aldisDevice(device)
         return !device.actions?.manual_flash_only && !this.hasSeparateFirmware(device) && !this.isCartographer(device) && !device.actions?.vendor_managed && mcu?.state === 'current' &&
             typeof mcu.message === 'string' && mcu.message.includes('newer than')
@@ -1675,6 +1677,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         return !!device.actions?.separate_firmware || profile?.category === 'adapter' || profile?.category === 'vendor'
     }
     canUpdateLegacy(device: McuManagerDevice): boolean {
+        if (device.transport === 'linux') return false
         const target = this.currentHostVersion
         return !device.actions?.manual_flash_only && !this.hasSeparateFirmware(device) && this.hardwareConfirmed(device) && !!device.firmware_version && !!target && device.firmware_version !== target &&
             (this.aldisDevice(device)?.state !== 'current' || this.aldisFirmwareNewer(device)) &&
@@ -1682,6 +1685,10 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     }
 
     aldisSupportLabel(device: McuManagerDevice): string {
+        if (device.transport === 'linux') {
+            if (!this.aldisConnected) return 'Linux MCU update requires Aldis'
+            return this.aldisSupported(device) ? 'Aldis supported' : this.aldisDevice(device)?.message || 'Linux MCU not identified by Aldis'
+        }
         if (this.isCartographer(device)) return 'Vendor firmware · Cartographer'
         if (this.hasSeparateFirmware(device)) return 'Separate firmware · Not included in Update all'
         if (device.actions?.manual_flash_only) return 'Manual flashing required · See board documentation'
@@ -1699,7 +1706,13 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         return 0
     }
     deviceNeedsDowngrade(device: McuManagerDevice): boolean { return this.aldisFirmwareNewer(device) || this.firmwareDirection(device.firmware_version || '', this.currentHostVersion) < 0 }
-    get bulkUpdateCandidates(): McuManagerDevice[] { return this.devices.filter(device => this.hardwareConfirmed(device) && (this.aldisCanUpdate(device) || this.aldisCanDowngrade(device) || this.canUpdateLegacy(device))) }
+    get bulkUpdateCandidates(): McuManagerDevice[] {
+        return this.devices.filter(device => {
+            const aldis = this.aldisCanUpdate(device) || this.aldisCanDowngrade(device)
+            if (device.transport === 'linux') return device.serial === '/tmp/klipper_host_mcu' && aldis
+            return this.hardwareConfirmed(device) && (aldis || this.canUpdateLegacy(device))
+        })
+    }
     get bulkActionLabel(): string {
         const rows = this.bulkUpdateCandidates
         const downgrades = rows.filter(device => this.deviceNeedsDowngrade(device)).length
@@ -1749,6 +1762,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     }
 
     basicHardwareName(device: McuManagerDevice): string {
+        if (device.transport === 'linux') return ['Linux host MCU', ...(device.host_accelerometers || [])].join(' · ')
         return this.selectedCatalogProfile(device)?.name || this.deviceProfileName(device) || device.detected_chip || 'Unknown hardware'
     }
 

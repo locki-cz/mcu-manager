@@ -5,6 +5,26 @@ const engines: InstanceType<typeof McuEngine>[] = []
 afterEach(() => { engines.splice(0).forEach(engine => engine.$destroy()); vi.restoreAllMocks() })
 
 describe('bulk updater preference and profile fallback', () => {
+  it('updates only the selected Linux host MCU through Aldis without a board profile', async () => {
+    const { engine } = setup()
+    const host = { id: 'sensor_pi', transport: 'linux', serial: '/tmp/klipper_host_mcu', host_accelerometers: ['adxl345 bed'] }
+    engine.status = { devices: [host] }
+    engine.aldisMcus = [{ name: 'mcu sensor_pi', state: 'update_available', actions: ['update'] }]
+    engine.aldisConnected = false
+    expect(engine.aldisCanUpdate(host)).toBe(false)
+    expect(engine.bulkUpdateCandidates).toEqual([])
+    expect(engine.canUpdateLegacy(host)).toBe(false)
+    engine.aldisConnected = true
+    expect(engine.basicHardwareName(host)).toContain('adxl345 bed')
+    expect(engine.bulkUpdateCandidates.map(row => row.id)).toEqual(['sensor_pi'])
+    const agent = vi.spyOn(engine, 'mcuAgentRequest').mockResolvedValue({})
+    vi.spyOn(engine, 'refreshAldisStatus').mockResolvedValue(undefined)
+    await engine.updateWithAldis(host)
+    expect(agent).not.toHaveBeenCalled()
+    engine.singleUpdateConfirmed = true
+    await engine.confirmSingleUpdate()
+    expect(agent).toHaveBeenCalledWith({ agent: 'aldis', method: 'update', arguments: { mcus: ['mcu sensor_pi'] } })
+  })
   it('offers bulk downgrade with Aldis and with profile fallback after host rollback', () => {
     const { engine, device } = setup()
     device.firmware_version = 'v2026.12.00-3-gabcdef12'

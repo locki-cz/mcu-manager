@@ -5,6 +5,7 @@ import time
 from urllib.request import Request, urlopen
 
 from .devices import devices_by_id, load_devices
+from .cfg_parser import KlipperConfigParser, mcu_name_from_section, option_value
 from .history import snapshot_operation_output
 from .operation_cache import write_operation
 from .shared_lock import aldis_operation_lock, wait_for_lock
@@ -27,6 +28,23 @@ def normalize(name):
 
 def aldis_row(status, device_id):
     return next((row for row in status.get('mcus', []) if isinstance(row, dict) and normalize(row.get('name')) == normalize(device_id)), {})
+
+
+HOST_SERIAL = '/tmp/klipper_host_mcu'
+
+
+def linux_target(component, device_id, row):
+    transport = row.get('transport')
+    if not isinstance(transport, dict) or transport.get('device') != HOST_SERIAL:
+        return None
+    sections = KlipperConfigParser(component.printer_cfg).parse().sections_by_prefix('mcu')
+    matches = [s for s in sections if option_value(s, 'serial') == HOST_SERIAL]
+    if (len(matches) != 1 or option_value(matches[0], 'canbus_uuid')
+            or mcu_name_from_section(matches[0].name) != device_id
+            or transport.get('type') != 'serial' or not row.get('running_version')):
+        raise ValueError(f'{device_id}: Linux MCU identity or running version could not be verified')
+    return {'id': device_id, 'identity': HOST_SERIAL, 'chip': 'linux',
+            'version': row['running_version'], 'bridge': False}
 
 
 def aldis_downgrade(row):
@@ -55,15 +73,18 @@ async def bulk_snapshot(component, command):
     targets = []
     for device_id in ids:
         device = saved.get(device_id, {})
-        if device.get('confirmed_by_user') is not True:
-            raise ValueError(f'{device_id}: hardware confirmation is required')
-        # This also excludes vendor firmware and checks transport/chip/profile/identity.
-        checked = await component._validate_legacy_device(device_id, True)
+        row = aldis_row(status, device_id)
+        checked = await asyncio.to_thread(linux_target, component, device_id, row)
+        if checked is None:
+            if device.get('confirmed_by_user') is not True:
+                raise ValueError(f'{device_id}: hardware confirmation is required')
+            checked = await component._validate_legacy_device(device_id, True)
         if checked['version'] == target_version:
             raise ValueError(f'{device_id}: firmware is already current; review a fresh device list')
-        row = aldis_row(status, device_id)
         downgrade = aldis_downgrade(row)
         engine = 'aldis' if downgrade or (row.get('state') == 'update_available' and 'update' in row.get('actions', [])) else 'profile'
+        if checked['identity'] == HOST_SERIAL and engine != 'aldis':
+            raise ValueError(f'{device_id}: Linux MCU requires an eligible Aldis update')
         targets.append({**checked, 'engine': engine, 'aldis_name': row.get('name', '') if engine == 'aldis' else '',
                         'target_version': target_version, 'allow_downgrade': downgrade})
     snapshot['targets'] = sorted(targets, key=lambda row: (row['bridge'], row['id']))
@@ -73,6 +94,10 @@ async def bulk_snapshot(component, command):
 async def update_with_aldis(component, target, operation):
     before = await asyncio.to_thread(aldis_request, component, 'status')
     row = aldis_row(before, target['id'])
+    if target.get('identity') == HOST_SERIAL:
+        current = await asyncio.to_thread(linux_target, component, target['id'], row)
+        if not current or current['version'] != target['version'] or row.get('name') != target['aldis_name']:
+            raise ValueError('Linux MCU changed after confirmation')
     run = before.get('run') or {}
     downgrade = target.get('allow_downgrade') is True
     eligible = aldis_downgrade(row) if downgrade else row.get('state') == 'update_available' and 'update' in row.get('actions', [])

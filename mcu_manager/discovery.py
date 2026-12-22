@@ -75,7 +75,8 @@ def discover(options: DiscoverOptions, profiles: list[HardwareProfile]) -> dict[
         mcu_name = mcu_name_from_section(section.name)
         serial = option_value(section, "serial")
         canbus_uuid = option_value(section, "canbus_uuid")
-        transport = "can" if canbus_uuid else "usb" if serial else "unknown"
+        host_mcu = serial == "/tmp/klipper_host_mcu" and not canbus_uuid
+        transport = "linux" if host_mcu else "can" if canbus_uuid else "usb" if serial else "unknown"
         if serial:
             used_serials.add(serial)
             used_serials.add(Path(serial).name)
@@ -103,7 +104,7 @@ def discover(options: DiscoverOptions, profiles: list[HardwareProfile]) -> dict[
             "config_source": {"file": section.source, "line": section.line},
             "matching_serial_devices": match_serial_devices(serial_devices, serial),
             "can_node": match_can_node(can_nodes, canbus_uuid),
-            "likely_profiles": best_profile_matches(
+            "likely_profiles": [] if host_mcu else best_profile_matches(
                 profiles,
                 chip=chip,
                 transport=transport,
@@ -111,6 +112,16 @@ def discover(options: DiscoverOptions, profiles: list[HardwareProfile]) -> dict[
                 referenced_pins=referenced_pins,
             ),
         }
+        if host_mcu:
+            device["confirmation_status"] = "not_required"
+            device["host_accelerometers"] = [
+                sensor.name for sensor in parsed_config.sections
+                if sensor.name.split(" ", 1)[0] in {"adxl345", "lis2dw", "lis3dh", "mpu9250"}
+                and ((option_value(sensor, "cs_pin") or "").lstrip("!^~").startswith(mcu_name + ":")
+                     or option_value(sensor, "i2c_mcu") == mcu_name)
+            ]
+            devices.append(device)
+            continue
         apply_confirmed_device(device, confirmed_devices.get(device["id"]))
         cartographer = inspect_cartographer_device(
             device,

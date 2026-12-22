@@ -60,6 +60,7 @@ export interface McuManagerOperation {
 }
 
 export interface McuManagerDevice {
+    host_accelerometers?: string[]
     actions?: {
         can_build?: boolean
         can_flash?: boolean

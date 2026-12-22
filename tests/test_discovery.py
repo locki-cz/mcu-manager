@@ -29,6 +29,25 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DiscoveryTest(unittest.TestCase):
+    def test_linux_host_mcu_in_include_does_not_use_usb_profile(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            cfg = root / 'printer.cfg'
+            cfg.write_text('[include sensors.cfg]\n[adxl345 other]\ncs_pin: ebb:PA1\n')
+            (root / 'sensors.cfg').write_text('[mcu sensor_pi]\nserial: /tmp/klipper_host_mcu\n'
+                                               '[adxl345 bed]\ncs_pin: sensor_pi:None\n')
+            opts = DiscoverOptions(str(cfg), configured_only=True, moonraker_url=None,
+                                   devices_path=str(root / 'devices.yaml'))
+            with mock.patch('mcu_manager.discovery.inspect_firmware_sources', return_value={}), \
+                 mock.patch('mcu_manager.discovery.check_katapult', return_value={}):
+                host, = discover(opts, [])['devices']
+            self.assertEqual(host['transport'], 'linux')
+            self.assertEqual(host['host_accelerometers'], ['adxl345 bed'])
+            self.assertEqual(host['likely_profiles'], [])
+            self.assertEqual(status_summary([host])['needs_confirmation'], 0)
+            self.assertFalse(device_actions(host, {'confirmed_profile': 'board'})['can_flash'])
+            self.assertEqual(printer_cfg_snippet(host), '[mcu sensor_pi]\nserial: /tmp/klipper_host_mcu')
+
     def test_configured_inventory_reads_nested_includes(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

@@ -25,6 +25,33 @@ class BulkUpdateTest(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self):
         self.directory.cleanup()
 
+    async def test_linux_host_uses_only_aldis_and_rechecks_included_config(self):
+        cfg = self.root / 'printer.cfg'
+        cfg.write_text('[include pi.cfg]\n')
+        include = self.root / 'pi.cfg'
+        include.write_text('[mcu rpi]\nserial: /tmp/klipper_host_mcu\n')
+        self.component.printer_cfg = str(cfg)
+        row = {'name': 'mcu rpi', 'state': 'update_available', 'actions': ['update'],
+               'running_version': 'old', 'transport': {'type': 'serial', 'device': '/tmp/klipper_host_mcu'}}
+        status = {'api_version': 1, 'mcus': [row]}
+        command = ['bulk-update', '["rpi"]']
+        with patch('mcu_manager.bulk_update.aldis_request', return_value=status) as request, patch(
+                'mcu_manager.moonraker_component.query_running_host_version', return_value='new'):
+            plan = await bulk_snapshot(self.component, command)
+            host, = plan['targets']
+            self.assertEqual(host['engine'], 'aldis')
+            self.assertEqual(host['aldis_name'], 'mcu rpi')
+            row['actions'] = []
+            with self.assertRaisesRegex(ValueError, 'requires an eligible'):
+                await bulk_snapshot(self.component, command)
+            row['actions'] = ['update']
+            include.write_text('[mcu rpi]\nserial: /dev/ttyACM0\n')
+            request.reset_mock()
+            with self.assertRaisesRegex(ValueError, 'identity'):
+                await update_with_aldis(self.component, host, {})
+            request.assert_called_once_with(self.component, 'status')
+            self.component._validate_legacy_device.assert_not_awaited()
+
     async def test_without_aldis_uses_confirmed_profiles_and_bridge_last(self):
         saved = {'devices': [{'id': name, 'confirmed_by_user': True} for name in ['mcu', 'ebb']]}
         with patch('mcu_manager.bulk_update.load_devices', return_value=saved), patch(

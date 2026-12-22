@@ -138,6 +138,13 @@ Review any custom settings there before reapplying them after a clean install.
 
 ## Checks
 
+For a [Linux host MCU](https://www.klipper3d.org/RPi_microcontroller.html),
+configure `serial: /tmp/klipper_host_mcu` in the relevant MCU section. Included
+files are supported. Devices shows linked accelerometers such as an ADXL345
+using `cs_pin: rpi:None` with `[mcu rpi]`. Both **Update** and **Update All**
+use Aldis when eligible. This updates the host executable, not the accelerometer.
+Initial host MCU setup and custom socket paths are not handled by this action.
+
 ```bash
 systemctl is-active moonraker aldis mcu-manager-worker mcu-manager-web
 curl -fsS http://127.0.0.1:7143/ >/dev/null

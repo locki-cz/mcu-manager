@@ -198,7 +198,7 @@ export default class WorkspaceStore extends Vue {
     else this.core.openSetup()
   }
   selectDevice(id: string) { this.selectedDeviceId = id; this.navigate(devicePath(id)); this.hardwareChecked = false }
-  connectionLabel(device: Device): string { return `${(device.transport || 'unknown').toUpperCase()}${device.can_interface ? ` · ${device.can_interface}` : ''}` }
+  connectionLabel(device: Device): string { if (device.transport === 'linux') return 'Linux · Local host'; return `${(device.transport || 'unknown').toUpperCase()}${device.can_interface ? ` · ${device.can_interface}` : ''}` }
   modeLabel(value: unknown): string { const labels: Record<string, string> = { usb: 'USB', canbus: 'CAN', usb_to_canbus_bridge: 'USB-CAN bridge' }; return typeof value === 'string' ? labels[value] || value : '' }
   isUpdate(device: Device): boolean { return !!this.core && (this.core.aldisCanUpdate(device) || this.core.canUpdateLegacy(device)) }
   updateDevice(device: Device) { if (this.blocked || this.busy) return; if (this.core?.aldisCanUpdate(device)) void this.core.updateWithAldis(device); else void this.core?.updateLegacy(device) }
