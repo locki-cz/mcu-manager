@@ -1,6 +1,6 @@
 # Profile Duplicate Audit
 
-181 unique IDs; 164 catalog choices; 17 retained compatibility aliases.
+181 unique IDs; 162 catalog choices; 19 retained compatibility aliases.
 
 Exact duplicate check: manufacturer + normalized board name + transport + complete build and bootloader settings.
 CPU/revision, USB, CAN and USB-CAN bridge variants are not interchangeable. Name similarity alone never merges profiles.
@@ -22,6 +22,8 @@ CPU/revision, USB, CAN and USB-CAN bridge variants are not interchangeable. Name
 - `esoterical_can_mainboard_mellow_fly_super8_pro_h723` → `mellow_fly_super8_pro_h723_usb_can_bridge`
 - `esoterical_can_toolhead_bigtreetech_mmb_v10` → `btt_mmb_can_v10`
 - `esoterical_can_toolhead_bigtreetech_mmb_v20` → `btt_mmb_can_v20`
+- `btt_ebb36_gen2_catalog` → `btt_ebb36_gen2_can`
+- `btt_ebb42_gen2_catalog` → `btt_ebb42_gen2_can`
 - `btt_ebb_sb2209_can_rp2040` → `esoterical_can_toolhead_bigtreetech_sb2209_rp2040`
 - `esoterical_usb_toolhead_bigtreetech_sb2209_usb` → `btt_ebb_sb2209_usb_v10`
 

@@ -1,6 +1,6 @@
 # Hardware catalog
 
-**164 catalog choices / 181 source IDs**, including USB/CAN/CPU variants and retained aliases.
+**162 catalog choices / 181 source IDs**, including USB/CAN/CPU variants and retained aliases.
 A complete configuration does not guarantee hardware validation. Check the exact
 revision, processor, pins and offsets before confirming. Vendor firmware is separate.
 
@@ -12,13 +12,11 @@ revision, processor, pins and offsets before confirming. Vendor firmware is sepa
 | BigTreeTech | BigTreeTech EBB 36 CAN | mcu | Additional build settings required | Not offered |
 | BigTreeTech | BigTreeTech EBB 42 CAN | mcu | Additional build settings required | Not offered |
 | BigTreeTech | BigTreeTech EBB SB2209 USB V1.0; aliases: esoterical_usb_toolhead_bigtreetech_sb2209_usb | mcu | Complete | Katapult (usb) |
-| BigTreeTech | BigTreeTech EBB36 GEN2 V1.0 | mcu | Additional build settings required | Not offered |
-| BigTreeTech | BigTreeTech EBB36 Gen2 | mcu | Complete | Katapult (canbus) |
-| BigTreeTech | BigTreeTech EBB36 Gen2 USB | mcu | Complete | Katapult (usb) |
+| BigTreeTech | BigTreeTech EBB36 Gen2 V1.0 CAN; aliases: btt_ebb36_gen2_catalog | mcu | Complete | Katapult (canbus) |
+| BigTreeTech | BigTreeTech EBB36 Gen2 V1.0 USB | mcu | Complete | Katapult (usb) |
 | BigTreeTech | BigTreeTech EBB36 V1.2 | mcu | Complete | Katapult (canbus) |
-| BigTreeTech | BigTreeTech EBB42 GEN2 V1.0 | mcu | Additional build settings required | Not offered |
-| BigTreeTech | BigTreeTech EBB42 Gen2 | mcu | Complete | Katapult (canbus) |
-| BigTreeTech | BigTreeTech EBB42 Gen2 USB | mcu | Complete | Katapult (usb) |
+| BigTreeTech | BigTreeTech EBB42 Gen2 V1.0 CAN; aliases: btt_ebb42_gen2_catalog | mcu | Complete | Katapult (canbus) |
+| BigTreeTech | BigTreeTech EBB42 Gen2 V1.0 USB | mcu | Complete | Katapult (usb) |
 | BigTreeTech | BigTreeTech EBB42 V1.2 | mcu | Complete | Katapult (canbus) |
 | BigTreeTech | BigTreeTech Eddy Duo | mcu | Complete | Katapult (canbus) |
 | BigTreeTech | BigTreeTech Eddy USB | mcu | Complete | Katapult (usb) |

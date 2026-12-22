@@ -22,7 +22,12 @@ class ProfileClassificationTest(unittest.TestCase):
         self.assertEqual(len(signatures), len(set(signatures)))
         catalog = {p['id']: p for p in profile_catalog([ROOT / 'profiles'])}
         self.assertEqual(len(catalog), len(profiles))
-        self.assertEqual(sum(not p.get('alias_of') for p in catalog.values()), 164)
+        self.assertEqual(sum(not p.get('alias_of') for p in catalog.values()), 162)
+        for board in ('ebb36', 'ebb42'):
+            prefix = f'btt_{board}_gen2_'
+            visible = {key for key, row in catalog.items() if key.startswith(prefix) and not row.get('alias_of')}
+            self.assertEqual(visible, {prefix + 'can', prefix + 'usb'})
+            self.assertEqual(catalog[prefix + 'catalog']['alias_of'], prefix + 'can')
         self.assertEqual(catalog['esoterical_can_toolhead_bigtreetech_mmb_v20']['alias_of'], 'btt_mmb_can_v20')
         self.assertIn('esoterical', ' '.join(catalog['btt_mmb_can_v20']['settings']['sources']))
         self.assertEqual({p.id for p in profiles if p.category == 'adapter'}, {'btt_u2c', 'fysetc_ucan'})

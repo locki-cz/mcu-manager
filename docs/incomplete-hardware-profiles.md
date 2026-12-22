@@ -1,6 +1,6 @@
 # Neuplne profily pro Klipper / Kalico
 
-Celkem 61 zaznamu; podle kategorie: {'mainboard': 37, 'mmu': 2, 'toolhead': 22}.
+Celkem 59 zaznamu; podle kategorie: {'mainboard': 37, 'mmu': 2, 'toolhead': 20}.
 Jde o zaznamy v katalogu, nikoliv pocet jedinecnych desek. USB, CAN a obecne zaznamy se mohou opakovat.
 Chybejici pole jsou zjistena ze souboru, nikoliv dukaz, ze informace neexistuje. Uvedene hodnoty nejsou timto reportem overene.
 U RP2040 muze byt offset urcovan jinak; vyzadovani offsetu nize je jen voditko k posouzeni, nikoliv validace.
@@ -47,9 +47,7 @@ U RP2040 muze byt offset urcovan jinak; vyzadovani offsetu nize je jen voditko k
 | BigTreeTech MMB CAN V2.0 | `btt_mmb_can_v20` | architecture, processor, clock_reference, communication, bootloader_offset | neuveden | neuveden | [odkaz](https://global.bttwiki.com/MMB%20CAN%20V2.0.html) |
 | BigTreeTech EBB 2240/2209 CAN | `btt_ebb2240_2209_can` | architecture, processor, clock_reference, communication, bootloader_offset | neuveden | neuveden | [odkaz](https://global.bttwiki.com/EBB%202240%202209%20CAN.html) |
 | BigTreeTech EBB 36 CAN | `btt_ebb36_can_catalog` | architecture, processor, clock_reference, communication, bootloader_offset | neuveden | neuveden | [odkaz](https://global.bttwiki.com/EBB%2036%20CAN.html) |
-| BigTreeTech EBB36 GEN2 V1.0 | `btt_ebb36_gen2_catalog` | architecture, processor, clock_reference, communication, bootloader_offset | neuveden | neuveden | [odkaz](https://canbus.esoterical.online/toolhead_flashing/common_hardware/BigTreeTech%20EBB36%20Gen2/README.html) |
 | BigTreeTech EBB 42 CAN | `btt_ebb42_can_catalog` | architecture, processor, clock_reference, communication, bootloader_offset | neuveden | neuveden | [odkaz](https://global.bttwiki.com/EBB%2042%20CAN.html) |
-| BigTreeTech EBB42 GEN2 V1.0 | `btt_ebb42_gen2_catalog` | architecture, processor, clock_reference, communication, bootloader_offset | neuveden | neuveden | [odkaz](https://canbus.esoterical.online/toolhead_flashing/common_hardware/BigTreeTech%20EBB42%20Gen2/README.html) |
 | BigTreeTech MMB USB | `esoterical_usb_toolhead_bigtreetech_mmb` | architecture, processor, clock_reference, communication, bootloader_offset | neuveden | neuveden | [odkaz](https://usb.esoterical.online/hardware_config/BigTreeTech%20MMB.html) |
 | BigTreeTech SB2209 and SB2240 | `esoterical_can_toolhead_bigtreetech_sb2209_and_sb2240` | architecture, processor, clock_reference, communication, bootloader_offset | neuveden | neuveden | [odkaz](https://canbus.esoterical.online/toolhead_flashing/common_hardware/BigTreeTech%20SB2209%20and%20SB2240/README.html) |
 | BigTreeTech ViViD | `btt_vivid` | architecture, processor, clock_reference, communication, bootloader_offset | neuveden | neuveden | [odkaz](https://global.bttwiki.com/BIGTREETECH_ViViD.html) |

@@ -36,7 +36,7 @@ class CustomProfilesTest(unittest.TestCase):
         self.assertEqual(saved.build["can_rx_pin"], "PB12")
         self.assertEqual(saved.bootloader["application_start_offset"], "8KiB")
         self.assertNotIn("update", load_simple_yaml(saved.path))
-        self.assertEqual(self.base.name, "BigTreeTech EBB36 Gen2")
+        self.assertEqual(self.base.name, "BigTreeTech EBB36 Gen2 V1.0 CAN")
         item = next(item for item in profile_catalog(self.paths, self.custom) if item["id"] == result["id"])
         self.assertTrue(item["custom"])
         self.assertEqual(item["chips"], ["stm32g0b1xx"])
@@ -46,7 +46,7 @@ class CustomProfilesTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ID already exists"):
             save_custom_profile(self.paths, self.custom, self.fields(), template_id=self.base.id)
         with self.assertRaisesRegex(ValueError, "name already exists"):
-            save_custom_profile(self.paths, self.custom, self.fields("BIGTREETECH EBB36 GEN2"), template_id=self.base.id)
+            save_custom_profile(self.paths, self.custom, self.fields(self.base.name.upper()), template_id=self.base.id)
 
     def test_custom_copy_drops_import_alias_and_reference_evidence(self) -> None:
         source = self.custom / 'source.yaml'
