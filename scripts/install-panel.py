@@ -349,8 +349,8 @@ def main():
     print('Backup:', backup)
     changes = Changes(backup)
     web_existed = web_unit.exists()
-    web_was_active = subprocess.run(['systemctl', 'is-active', '--quiet', 'mcu-manager-web'], check=False).returncode == 0
-    web_was_enabled = subprocess.run(['systemctl', 'is-enabled', '--quiet', 'mcu-manager-web'], check=False).returncode == 0
+    web_was_active = web_existed and subprocess.run(['systemctl', 'is-active', '--quiet', 'mcu-manager-web'], check=False).returncode == 0
+    web_was_enabled = web_existed and subprocess.run(['systemctl', 'is-enabled', '--quiet', 'mcu-manager-web'], check=False).returncode == 0
     worker_was_active = subprocess.run(['systemctl', 'is-active', '--quiet', 'mcu-manager-worker'], check=False).returncode == 0
     with tempfile.TemporaryDirectory() as temporary:
         stages = [(name, root, stage_original_ui(name, root, Path(temporary))) for name, root in legacy]
