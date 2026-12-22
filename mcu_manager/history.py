@@ -46,6 +46,7 @@ def operation_event(operation):
             if value and ((key.endswith('commit') and re.fullmatch(r'[a-f0-9]{40}', str(value))) or
                           (key.endswith('channel') and value in {'klipper', 'kalico', 'kalico-bleeding-edge-v2'})):
                 host[key] = value
+    linked = operation.get('aldis_event_ids')
     return {'id': identifier, 'source': 'manager', 'action': 'update_all' if operation.get('action') == 'bulk_update' else text(operation.get('action'), 80),
             'device_id': text(operation.get('device_id'), 128),
             'status': 'interrupted' if operation.get('recovery_acknowledged') else operation['status'],
@@ -57,6 +58,8 @@ def operation_event(operation):
             'before_version': text(context.get('before_version') or repository.get('current_version'), 200),
             'target_ref': text(context.get('target_ref'), 200), 'profile_id': text(context.get('profile_id'), 200),
             'messages': messages, 'host': host,
+            'aldis_event_ids': [key for key in (linked if isinstance(linked, list) else [])
+                                if isinstance(key, str) and re.fullmatch(r'aldis-[a-f0-9]{32}', key)][:64],
             'installed_version': text(after.get('version'), 200),
             'devices': [{'name': text(row.get('name'), 128), 'status': text(row.get('status'), 40),
                          'message': text(row.get('message')), 'before_version': text(row.get('before_version'), 200),
@@ -106,6 +109,10 @@ def record_operation(journal, operation):
         save_event(journal, event)
 
 
+def aldis_event_id(run_id):
+    return 'aldis-' + hashlib.sha256(run_id.encode()).hexdigest()[:32]
+
+
 def record_aldis(journal, status):
     run = status.get('run') if isinstance(status, dict) else None
     if not isinstance(run, dict) or run.get('state') != 'finished' or not isinstance(run.get('result'), dict):
@@ -141,10 +148,70 @@ def record_aldis(journal, status):
             started = datetime.fromtimestamp(int(run_id) / 1000, timezone.utc).isoformat()
         except (ValueError, OverflowError, OSError):
             pass
-    save_event(journal, {'id': 'aldis-' + hashlib.sha256(run_id.encode()).hexdigest()[:32], 'source': 'aldis',
+    save_event(journal, {'id': aldis_event_id(run_id), 'source': 'aldis',
         'action': 'update_all' if len(devices) > 1 else 'update', 'device_id': devices[0]['name'] if len(devices) == 1 else '',
         'status': 'ok' if result['outcome'] == 'success' else 'failed', 'started_at': started, 'completed_at': '',
         'devices': devices, 'messages': messages, 'error': '' if result['outcome'] == 'success' else 'Aldis reported a failed update.'})
+
+
+def legacy_batch_key(event):
+    rows = event.get('devices')
+    if not isinstance(rows, list) or len(rows) < 2:
+        return None
+    key = []
+    for row in rows:
+        if not isinstance(row, dict) or (event['source'] == 'manager' and row.get('engine') != 'aldis'):
+            return None
+        name = text(row.get('name')).strip().lower().removeprefix('mcu ')
+        pair = (name, text(row.get('before_version')), text(row.get('target_version')))
+        if not all(pair):
+            return None
+        key.append(pair)
+    return text(event.get('status')), tuple(sorted(key))
+
+
+def merge_bulk_history(events):
+    batches = [event for event in events.values()
+               if event.get('source') == 'manager' and event.get('action') == 'update_all']
+    legacy = {}
+    for batch in batches:
+        if not batch.get('aldis_event_ids'):
+            key = legacy_batch_key(batch)
+            if key:
+                legacy.setdefault(key, []).append(batch)
+    # Older journals lack run IDs. Only merge an unambiguous match in both directions.
+    candidates = {}
+    for event in events.values():
+        if event.get('source') != 'aldis' or event.get('action') != 'update_all':
+            continue
+        matches = []
+        for batch in legacy.get(legacy_batch_key(event), []):
+            try:
+                start = datetime.fromisoformat(batch['started_at'])
+                end = datetime.fromisoformat(batch['completed_at'])
+                if start <= datetime.fromisoformat(event['started_at']) <= end:
+                    matches.append(batch)
+            except (TypeError, ValueError, KeyError):
+                continue
+        if len(matches) == 1:
+            candidates.setdefault(matches[0]['id'], []).append(event['id'])
+    for batch in batches:
+        ids = batch.get('aldis_event_ids') or []
+        if not isinstance(ids, list):
+            continue
+        if not ids and len(candidates.get(batch['id'], [])) == 1:
+            ids = candidates[batch['id']]
+        for key in ids:
+            if not isinstance(key, str) or events.get(key, {}).get('source') != 'aldis':
+                continue
+            child = events[key]
+            messages = batch.setdefault('messages', [])
+            if not isinstance(messages, list) or not isinstance(child.get('messages', []), list):
+                continue
+            events.pop(key)
+            seen = {text(item.get('message'), 64000) for item in messages if isinstance(item, dict)}
+            messages.extend(item for item in child.get('messages', [])
+                            if isinstance(item, dict) and isinstance(item.get('message'), str) and item['message'] not in seen)
 
 
 def collect_history(journal, limit=250):
@@ -167,5 +234,6 @@ def collect_history(journal, limit=250):
             events.setdefault(event['id'], event)
     except (OSError, ValueError):
         pass
+    merge_bulk_history(events)
     return {'events': sorted(events.values(), key=lambda event: text(event.get('completed_at') or event.get('started_at'), 80), reverse=True)[:limit],
             'scope': 'Recorded MCU Manager operations and observed finished Aldis runs. Earlier operations may not be available.'}

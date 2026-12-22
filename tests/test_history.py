@@ -74,6 +74,36 @@ class HistoryTests(unittest.TestCase):
             self.assertEqual(events[0]['devices'][0]['target_version'], 'v2')
             self.assertEqual(events[0]['completed_at'], '')
 
+    def test_bulk_history_merges_only_related_aldis_runs(self):
+        names = ['ebb', 'rpi', 'mcu']
+        for mode, count in [('linked', 1), ('legacy', 1), ('different', 2), ('outside', 2), ('ambiguous', 3)]:
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
+                journal = Path(directory) / 'operation.json'
+                run = {'run_id': '1704067201000', 'state': 'finished',
+                       'messages': [{'mcu': name, 'message': 'updating from v2 to v1'} for name in names],
+                       'result': {'outcome': 'success', 'mcus': [{'name': name, 'outcome': 'updated'} for name in names]}}
+                record_aldis(journal, {'run': run})
+                event = collect_history(journal)['events'][0]
+                job = {'job_id': 'a' * 32, 'action': 'bulk_update', 'status': 'ok',
+                       'started_at': '2024-01-01T00:00:00+00:00', 'completed_at': '2024-01-01T00:01:00+00:00',
+                       'result': {'mcus': [dict(name=name, engine='aldis', status='ok', before_version='v2',
+                                                target_version='v1') for name in reversed(names)]}}
+                if mode == 'linked':
+                    job['aldis_event_ids'] = [event['id']]
+                    job['result']['mcus'][0]['before_version'] = ''
+                if mode == 'different':
+                    job['result']['mcus'][0]['target_version'] = 'v3'
+                if mode == 'outside':
+                    job['started_at'] = '2024-01-01T00:00:10+00:00'
+                if mode == 'ambiguous':
+                    record_aldis(journal, {'run': dict(run, run_id='1704067202000')})
+                record_operation(journal, job)
+                events = collect_history(journal)['events']
+                self.assertEqual(len(events), count)
+                if count == 1:
+                    self.assertEqual(events[0]['id'], job['job_id'])
+                    self.assertEqual(len(events[0]['messages']), 3)
+
     def test_malformed_agent_collections_do_not_break_history(self):
         with tempfile.TemporaryDirectory() as directory:
             journal = Path(directory) / 'operation.json'

@@ -125,6 +125,9 @@ async def update_with_aldis(component, target, operation, others=()):
             operation['bulk_log'] = '\n'.join(text(item.get('message')) for item in run.get('messages', [])[-50:] if isinstance(item, dict))[-16000:]
             write_operation(component.cache_path, operation)
             if run.get('state') == 'finished':
+                from .history import aldis_event_id
+                if isinstance(run['run_id'], str):
+                    operation.setdefault('aldis_event_ids', []).append(aldis_event_id(run['run_id']))
                 result = run.get('result') or {}
                 failed = []
                 for item in targets:
