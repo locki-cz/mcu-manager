@@ -8,8 +8,7 @@ revision, processor, pins and offsets before confirming. Vendor firmware is sepa
 | --- | --- | --- | --- | --- |
 | BigTreeTech | BigTreeTech U2C | adapter | Separate firmware | Not offered |
 | FYSETC | FYSETC UCAN | adapter | Separate firmware | Not offered |
-| BigTreeTech | [BigTreeTech ADXL345 V2.0 USB](../examples/btt-adxl345-v2.cfg) | mcu | Complete | Klipper (USB BOOTSEL) |
-| BigTreeTech | [BigTreeTech S2DW V1.0 USB (LIS2DW)](../examples/btt-lis2dw-v1.cfg) | mcu | Complete | Klipper (USB BOOTSEL) |
+| BigTreeTech | [BigTreeTech ADXL345 V2.0 USB](../examples/btt-adxl345-v2.cfg) | mcu | Complete | Klipper (usb) |
 | BigTreeTech | BigTreeTech EBB 2240/2209 CAN | mcu | Additional build settings required | Not offered |
 | BigTreeTech | BigTreeTech EBB 36 CAN | mcu | Additional build settings required | Not offered |
 | BigTreeTech | BigTreeTech EBB 42 CAN | mcu | Additional build settings required | Not offered |
@@ -54,6 +53,7 @@ revision, processor, pins and offsets before confirming. Vendor firmware is sepa
 | BigTreeTech | BigTreeTech Octopus USB | mcu | Additional build settings required | Not offered |
 | BigTreeTech | BigTreeTech Octopus X7 (Troodon) USB | mcu | Complete | Katapult (usb) |
 | BigTreeTech | BigTreeTech Octopus X7 USB-CAN bridge; aliases: esoterical_can_mainboard_bigtreetech_octopus_x7_troodon | mcu | Complete | Katapult (usb) |
+| BigTreeTech | [BigTreeTech S2DW V1.0 USB (LIS2DW)](../examples/btt-lis2dw-v1.cfg) | mcu | Complete | Klipper (usb) |
 | BigTreeTech | BigTreeTech SB2209 (RP2040); aliases: btt_ebb_sb2209_can_rp2040 | mcu | Complete | Katapult (canbus) |
 | BigTreeTech | BigTreeTech SB2209 and SB2240 | mcu | Additional build settings required | Not offered |
 | BigTreeTech | BigTreeTech SKR 3 | mcu | Additional build settings required | Not offered |

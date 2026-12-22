@@ -1,6 +1,6 @@
 # Profile Duplicate Audit
 
-181 unique IDs; 162 catalog choices; 19 retained compatibility aliases.
+183 unique IDs; 164 catalog choices; 19 retained compatibility aliases.
 
 Exact duplicate check: manufacturer + normalized board name + transport + complete build and bootloader settings.
 CPU/revision, USB, CAN and USB-CAN bridge variants are not interchangeable. Name similarity alone never merges profiles.
