@@ -74,6 +74,16 @@ class HistoryTests(unittest.TestCase):
             self.assertEqual(events[0]['devices'][0]['target_version'], 'v2')
             self.assertEqual(events[0]['completed_at'], '')
 
+    def test_aldis_history_retains_detailed_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            journal = Path(directory) / 'operation.json'
+            status = {'run': {'run_id': '123', 'state': 'finished', 'messages': [{'message': 'compiled'}],
+                              'result': {'outcome': 'success', 'mcus': []}}}
+            record_aldis(journal, status, 'CC main.o\nLinking firmware')
+            record_aldis(journal, status)
+            messages = collect_history(journal)['events'][0]['messages']
+            self.assertTrue(any('CC main.o' in item['message'] for item in messages))
+
     def test_bulk_history_merges_only_related_aldis_runs(self):
         names = ['ebb', 'rpi', 'mcu']
         for mode, count in [('linked', 1), ('legacy', 1), ('different', 2), ('outside', 2), ('ambiguous', 3)]:

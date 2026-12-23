@@ -5,6 +5,7 @@ import time
 from urllib.request import Request, urlopen
 
 from .devices import devices_by_id, load_devices
+from .aldis_log import read_aldis_log
 from .cfg_parser import KlipperConfigParser, mcu_name_from_section, option_value
 from .history import snapshot_operation_output
 from .operation_cache import write_operation
@@ -122,7 +123,9 @@ async def update_with_aldis(component, target, operation, others=()):
         if run.get('run_id') and run.get('run_id') != previous_id:
             operation['phase'] = f"{', '.join(arguments['mcus'])}: Aldis {run.get('state', 'updating')}"
             from .history import text
-            operation['bulk_log'] = '\n'.join(text(item.get('message')) for item in run.get('messages', [])[-50:] if isinstance(item, dict))[-16000:]
+            summary = '\n'.join(text(item.get('message')) for item in run.get('messages', [])[-50:] if isinstance(item, dict))
+            detail = await asyncio.to_thread(read_aldis_log, getattr(component, 'moonraker_url', ''), run['run_id'])
+            operation['bulk_log'] = '\n\n'.join(part for part in (summary, detail) if part)
             write_operation(component.cache_path, operation)
             if run.get('state') == 'finished':
                 from .history import aldis_event_id
@@ -149,7 +152,7 @@ async def update_with_aldis(component, target, operation, others=()):
 
 def progress(component, operation, phase):
     operation['phase'] = phase
-    operation['bulk_log'] = (operation.get('bulk_log', '') + '\n' + phase).strip()[-16000:]
+    operation['bulk_log'] = (operation.get('bulk_log', '') + '\n' + phase).strip()[-1_100_000:]
     write_operation(component.cache_path, operation)
 
 

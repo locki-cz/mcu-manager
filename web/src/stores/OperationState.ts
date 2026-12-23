@@ -20,6 +20,7 @@ export default class OperationState extends Vue {
   recoveryJobId = ''
   operationLogFollow = true
   aldisRunMessages: string[] = []
+  aldisDetailedLog = ''
   aldisRunResult: Record<string, unknown> | null = null
   aldisRunId = ''
   get activeOperationId(): string { return this.operationKind === 'aldis' ? (this.aldisRunId ? 'aldis-run-' + this.aldisRunId : 'current') : this.operationJobId || 'current' }
@@ -36,7 +37,7 @@ export default class OperationState extends Vue {
     return operation.steps || []
   }
   get operationText(): string {
-    if (this.operationKind === 'aldis') return this.aldisRunMessages.join('\n')
+    if (this.operationKind === 'aldis') return [this.aldisRunMessages.join('\n'), this.aldisDetailedLog].filter(Boolean).join('\n\n')
     if (this.operationKind === 'bulk' && this.latestJob?.job_id === this.operationJobId) {
       return [this.latestJob?.bulk_log, this.latestJob?.device_id &&
         this.latestOperation?.started_at && this.latestJob?.started_at &&

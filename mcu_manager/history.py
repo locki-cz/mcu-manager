@@ -113,7 +113,7 @@ def aldis_event_id(run_id):
     return 'aldis-' + hashlib.sha256(run_id.encode()).hexdigest()[:32]
 
 
-def record_aldis(journal, status):
+def record_aldis(journal, status, detailed_log=''):
     run = status.get('run') if isinstance(status, dict) else None
     if not isinstance(run, dict) or run.get('state') != 'finished' or not isinstance(run.get('result'), dict):
         return
@@ -134,6 +134,16 @@ def record_aldis(journal, status):
         match = re.fullmatch(r'updating from (\S+) to (\S+)', message)
         if match and item.get('mcu'):
             versions[str(item['mcu'])] = {'before_version': match[1], 'target_version': match[2]}
+    if not detailed_log:
+        try:
+            path = contained_path(history_root(journal), history_root(journal) / (aldis_event_id(run_id) + '.json'))
+            previous = json.loads(path.read_text(encoding='utf-8'))
+            if isinstance(previous, dict) and previous.get('has_detailed_log') and previous.get('messages'):
+                detailed_log = previous['messages'][-1].get('message', '')
+        except (OSError, ValueError, AttributeError, TypeError):
+            pass
+    if detailed_log:
+        messages.append({'message': text(detailed_log, 1_100_000)})
     devices = []
     raw_devices = result.get('mcus')
     for item in (raw_devices if isinstance(raw_devices, list) else [])[:100]:
@@ -151,7 +161,8 @@ def record_aldis(journal, status):
     save_event(journal, {'id': aldis_event_id(run_id), 'source': 'aldis',
         'action': 'update_all' if len(devices) > 1 else 'update', 'device_id': devices[0]['name'] if len(devices) == 1 else '',
         'status': 'ok' if result['outcome'] == 'success' else 'failed', 'started_at': started, 'completed_at': '',
-        'devices': devices, 'messages': messages, 'error': '' if result['outcome'] == 'success' else 'Aldis reported a failed update.'})
+        'devices': devices, 'messages': messages, 'has_detailed_log': bool(detailed_log),
+        'error': '' if result['outcome'] == 'success' else 'Aldis reported a failed update.'})
 
 
 def legacy_batch_key(event):
@@ -209,7 +220,7 @@ def merge_bulk_history(events):
             if not isinstance(messages, list) or not isinstance(child.get('messages', []), list):
                 continue
             events.pop(key)
-            seen = {text(item.get('message'), 64000) for item in messages if isinstance(item, dict)}
+            seen = {item.get('message') for item in messages if isinstance(item, dict) and isinstance(item.get('message'), str)}
             messages.extend(item for item in child.get('messages', [])
                             if isinstance(item, dict) and isinstance(item.get('message'), str) and item['message'] not in seen)
 

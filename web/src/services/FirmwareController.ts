@@ -1606,9 +1606,18 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             this.aldisHostVersion = result.host?.software_version || ''
             this.aldisBlocker = result.blocker?.message || ''
             this.aldisRunning = result.run?.state === 'running'
+            const previousRunId = this.aldisRunId
             this.aldisRunId = result.run?.run_id || ''
+            if (previousRunId !== this.aldisRunId) this.aldisDetailedLog = ''
             this.aldisRunResult = result.run?.result || null
             this.aldisRunMessages = (result.run?.messages || []).map((item) => `${item.mcu ? `${item.mcu}: ` : ''}${item.message || ''}`)
+            const runId = this.aldisRunId
+            if (/^\d{1,20}$/.test(runId)) {
+                try {
+                    const log = await connection.json<{ content: string }>(`/machine/mcu-manager/aldis_log?run_id=${runId}`)
+                    if (this.aldisRunId === runId && log.content) this.aldisDetailedLog = log.content
+                } catch (_error) { /* The log can be unavailable while the run starts. */ }
+            }
             if (this.aldisRunning && !['aldis', 'bulk'].includes(this.operationKind)) this.openOperation('Aldis', 'aldis')
             if (this.operationKind === 'aldis' && result.run) {
                 this.operationRunning = this.aldisRunning

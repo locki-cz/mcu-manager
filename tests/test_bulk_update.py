@@ -162,6 +162,19 @@ class BulkUpdateTest(unittest.IsolatedAsyncioTestCase):
             result = await update_with_aldis(component, row, {'job_id': 'a' * 32})
         self.assertEqual(result['status'], 'ok')
 
+    async def test_aldis_bulk_retains_detailed_log(self):
+        row = {**target('ebb'), 'aldis_name': 'ebb'}
+        before = {'mcus': [{'name': 'ebb', 'state': 'update_available', 'actions': ['update']}]}
+        after = {'run': {'run_id': '123', 'state': 'finished', 'messages': [{'message': 'compiled'}],
+                         'result': {'outcome': 'success', 'mcus': [{'name': 'ebb', 'outcome': 'updated'}]}}}
+        operation = {'job_id': 'a' * 32}
+        self.component.cache_path = self.root / 'job.json'
+        with patch('mcu_manager.bulk_update.aldis_request', side_effect=[before, {}, after]), patch(
+                'mcu_manager.bulk_update.read_aldis_log', return_value='CC main.o\nLinking firmware'):
+            await update_with_aldis(self.component, row, operation)
+        self.assertIn('CC main.o', operation['bulk_log'])
+        self.assertIn('compiled', operation['bulk_log'])
+
     async def test_unconfirmed_or_vendor_device_cannot_enter_bulk(self):
         with patch('mcu_manager.bulk_update.load_devices', return_value={'devices': [{'id': 'cartographer', 'confirmed_by_user': True}]}), patch(
             'mcu_manager.bulk_update.aldis_request', side_effect=OSError()), patch(

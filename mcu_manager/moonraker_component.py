@@ -121,6 +121,11 @@ class MCUManagerComponent:
             self._handle_log,
         )
         self.server.register_endpoint(
+            "/machine/mcu-manager/aldis_log",
+            ["GET"],
+            self._handle_aldis_log,
+        )
+        self.server.register_endpoint(
             "/machine/mcu-manager/confirm",
             ["POST"],
             self._write_handler(self._handle_confirm),
@@ -206,7 +211,11 @@ class MCUManagerComponent:
                 request = Request(self.moonraker_url.rstrip('/') + '/server/extensions/request',
                                   data=body, headers={'Content-Type': 'application/json'})
                 with urlopen(request, timeout=3) as response:
-                    record_aldis(self.cache_path, json.load(response).get('result', {}))
+                    status = json.load(response).get('result', {})
+                from .aldis_log import read_aldis_log
+                run = status.get('run') or {} if isinstance(status, dict) else {}
+                detail = read_aldis_log(self.moonraker_url, run.get('run_id')) if isinstance(run, dict) and run.get('state') == 'finished' else ''
+                record_aldis(self.cache_path, status, detail)
             except Exception:
                 warning = 'The latest Aldis run could not be collected; recorded history is still available.'
             result = collect_history(self.cache_path)
@@ -294,6 +303,12 @@ class MCUManagerComponent:
                 build_root=str(self.repo_path / self.build_root),
             )
         return {"status": cached.get("status", "unknown"), "job": public_job(cached), "operation": operation}
+
+    async def _handle_aldis_log(self, web_request: Any) -> dict[str, Any]:
+        from .aldis_log import read_aldis_log
+        run_id = web_request.get_str('run_id', '')
+        content = await asyncio.to_thread(read_aldis_log, self.moonraker_url, run_id)
+        return {'content': content}
 
     async def _handle_log(self, web_request: Any) -> dict[str, Any]:
         device_id = web_request.get_str("device_id")
