@@ -38,6 +38,12 @@ def operation_event(operation):
     result = operation.get('result') if isinstance(operation.get('result'), dict) else {}
     repository = result.get('repository') if isinstance(result.get('repository'), dict) else {}
     target = result.get('target') if isinstance(result.get('target'), dict) else {}
+    vendor = result.get('vendor_firmware') if isinstance(result.get('vendor_firmware'), dict) else {}
+    target_ref = context.get('target_ref')
+    if not target_ref and operation.get('action') == 'cartographer_flash':
+        target_ref = vendor.get('version')
+    elif not target_ref and operation.get('action') == 'cartographer_dfu_flash':
+        target_ref = target.get('firmware_version')
     after = result.get('repository_after') if isinstance(result.get('repository_after'), dict) else {}
     host = {}
     if operation.get('action') == 'switch_firmware_ref':
@@ -56,7 +62,7 @@ def operation_event(operation):
             'error': text(operation.get('error') or operation.get('interruption_error')),
             'recovery_acknowledged': operation.get('recovery_acknowledged') is True,
             'before_version': text(context.get('before_version') or repository.get('current_version'), 200),
-            'target_ref': text(context.get('target_ref'), 200), 'profile_id': text(context.get('profile_id'), 200),
+            'target_ref': text(target_ref, 200), 'profile_id': text(context.get('profile_id'), 200),
             'messages': messages, 'host': host,
             'aldis_event_ids': [key for key in (linked if isinstance(linked, list) else [])
                                 if isinstance(key, str) and re.fullmatch(r'aldis-[a-f0-9]{32}', key)][:64],
@@ -242,7 +248,9 @@ def collect_history(journal, limit=250):
     try:
         event = operation_event(json.loads(Path(journal).read_text()))
         if event:
-            events.setdefault(event['id'], event)
+            saved = events.setdefault(event['id'], event)
+            if not saved.get('target_ref') and event.get('target_ref') and saved.get('action') == event.get('action'):
+                saved['target_ref'] = event['target_ref']
     except (OSError, ValueError):
         pass
     merge_bulk_history(events)

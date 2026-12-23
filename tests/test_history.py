@@ -61,6 +61,24 @@ class HistoryTests(unittest.TestCase):
         event = operation_event({'job_id': 'b' * 32, 'status': 'failed', 'history_context': []})
         self.assertEqual(event['before_version'], '')
 
+    def test_cartographer_old_operation_uses_recorded_result_version(self):
+        for action, result in [('cartographer_flash', {'vendor_firmware': {'version': '6.3.0'}}),
+                               ('cartographer_dfu_flash', {'target': {'firmware_version': '6.3.0'}})]:
+            with self.subTest(action=action):
+                operation = {'job_id': 'a' * 32, 'action': action, 'status': 'ok', 'result': result}
+                self.assertEqual(operation_event(operation)['target_ref'], '6.3.0')
+                operation['history_context'] = {'target_ref': '6.4.0'}
+                self.assertEqual(operation_event(operation)['target_ref'], '6.4.0')
+
+    def test_existing_history_recovers_target_from_matching_operation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            journal = Path(directory) / 'operation.json'
+            operation = {'job_id': 'a' * 32, 'action': 'cartographer_flash', 'status': 'ok'}
+            record_operation(journal, operation)
+            operation['result'] = {'vendor_firmware': {'version': '6.3.0'}}
+            journal.write_text(json.dumps(operation))
+            self.assertEqual(collect_history(journal)['events'][0]['target_ref'], '6.3.0')
+
     def test_aldis_run_is_idempotent_and_does_not_invent_completion_time(self):
         with tempfile.TemporaryDirectory() as directory:
             journal = Path(directory) / 'operation.json'

@@ -1008,7 +1008,8 @@ class MCUManagerComponent:
         devices = inventory.get('devices', [])
         device = next((item for item in (devices if isinstance(devices, list) else [])
                        if isinstance(item, dict) and item.get('id') == device_id), {})
-        ref_index = command.index('--firmware-ref') + 1 if '--firmware-ref' in command else 0
+        version_flag = '--firmware-version' if action in {'cartographer_flash', 'cartographer_dfu_flash', 'cartographer_usb_to_can'} else '--firmware-ref'
+        ref_index = command.index(version_flag) + 1 if version_flag in command else 0
         operation['history_context'] = {'before_version': device.get('firmware_version', ''),
                                         'profile_id': device.get('confirmed_profile', ''),
                                         'target_ref': command[ref_index] if ref_index and ref_index < len(command) else ''}
