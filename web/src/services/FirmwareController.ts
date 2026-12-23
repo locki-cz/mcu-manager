@@ -2056,12 +2056,6 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
                 this.serverJobActive = true
                 this.busy = false
                 this.startProgressRefresh()
-                this.mcuToast('info',
-                    this.$t('Machine.McuManagerPanel.ActionStarted', {
-                        action: this.$t(`Machine.McuManagerPanel.${this.actionKey(action)}`),
-                        name: escapeToast(device.name || device.id),
-                    }).toString()
-                )
                 await this.refreshOperation()
                 return
             }
@@ -2078,7 +2072,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             }
             if (action === 'cartographer_usb_to_can' && result.status === 'awaiting_can_reconnect') {
                 this.mcuToast('info', this.$t('Machine.McuManagerPanel.CartographerReconnectCan').toString())
-            } else {
+            } else if (!tracksOperation) {
                 this.mcuToast('success',
                     this.$t('Machine.McuManagerPanel.ActionStarted', {
                         action: this.$t(`Machine.McuManagerPanel.${this.actionKey(action)}`),

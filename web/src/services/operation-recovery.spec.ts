@@ -13,6 +13,16 @@ function engine(snapshot: McuManagerOperationStatus) {
 }
 const job = { job_id: 'job-1', action: 'flash', device_id: 'ebb', started_at: '2026-12-11T00:00:00Z' }
 describe('operation restoration and recovery boundary', () => {
+  it('does not leave a started notification after a flash job', async () => {
+    const { core, api } = engine({})
+    api.mockResolvedValueOnce({ status: 'queued', job_id: 'job-1' })
+    vi.spyOn(core, 'startProgressRefresh').mockImplementation(() => {})
+    vi.spyOn(core, 'refreshOperation').mockResolvedValue()
+    const toast = vi.spyOn(core, 'mcuToast')
+    await core.runRequest('cartographer_flash', { id: 'cartographer' }, { firmware_version: '6.3.0' })
+    expect(core.operationJobId).toBe('job-1')
+    expect(toast).not.toHaveBeenCalled()
+  })
   it('clears a restored busy state only after the server reports idle', async () => {
     const { core, api } = engine({ job: { ...job, status: 'running' } })
     await core.refreshOperation()
