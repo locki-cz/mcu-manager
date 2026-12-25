@@ -17,18 +17,17 @@ describe('Cartographer hardware identity', () => {
       likely_profiles: [{ id: `cartographer_${transport}`, name: 'Cartographer', score: 90 }] }
     return { engine, device }
   }
-  it('only skips the extra identity prompt for a matched CAN UUID', async () => {
+  it('includes physical identity in the single backend confirmation review', async () => {
     const { engine, device } = setup('pending_can')
     Object.assign(engine, { $t: (key: string) => key })
     const probe = { ...device, canbus_uuid: 'bbbbbbbbbbbb', workflow: { conversion_id: 'test', matched_can_uuid: 'bbbbbbbbbbbb' } }
-    const confirm = vi.spyOn(engine, 'confirmAction').mockResolvedValue(false)
     const request = vi.spyOn(engine, 'runRequest').mockResolvedValue(undefined)
     await engine.flashCartographerUsbToCanFirmware(probe)
-    expect(confirm).not.toHaveBeenCalled()
     expect(request).toHaveBeenCalledOnce()
     await engine.flashCartographerUsbToCanFirmware({ ...probe, canbus_uuid: 'aaaaaaaaaaaa' })
-    expect(confirm).toHaveBeenCalledOnce()
-    expect(request).toHaveBeenCalledOnce()
+    expect(request).toHaveBeenCalledTimes(2)
+    const review = engine.requestReview('/cartographer_usb_to_can', { phase: 'flash_can', canbus_uuid: 'aaaaaaaaaaaa' })
+    expect(review.fields).toContainEqual({ label: 'Physical device', value: expect.stringContaining('probe you reconnected') })
   })
 
   for (const transport of ['can', 'usb']) {

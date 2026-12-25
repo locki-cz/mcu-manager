@@ -144,10 +144,8 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     async flashUsbApplication() {
         const serial = this.wizardUsbSerial
         const profile = this.wizardProfile
-        if (!this.wizardConfirmed || !this.wizardScanned || !profile?.verification?.ready || !this.wizardUsbCandidates.includes(serial) || this.busy || this.loading || this.printerIsPrinting) return
+        if (!this.wizardScanned || !profile?.verification?.ready || !this.wizardUsbCandidates.includes(serial) || this.busy || this.loading || this.printerIsPrinting) return
         const settings = profile.settings?.klipper
-        const summary = this.profileSettingsRows(settings).map(row => row.label + ': ' + row.value).join('\n')
-        if (!await this.confirmAction('Flash ' + profile.name + ' via USB Katapult?\n' + serial + '\n\n' + summary)) return
         if (profile.id !== this.wizardProfileId || serial !== this.wizardUsbSerial || !this.wizardUsbCandidates.includes(serial) || this.busy || this.printerIsPrinting) return
         this.cancelSetup()
         await this.runRequest('dfu_flash', { id: serial }, { profile_id: profile.id, firmware_kind: 'klipper', communication: settings?.communication, usb_bootloader: serial })
@@ -235,7 +233,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     }
 
     get wizardCanFlash(): boolean {
-        return !!this.wizardProfile?.supports_dfu && this.wizardProfile.verification?.ready === true && !!this.wizardProcessor && this.wizardConfirmed &&
+        return !!this.wizardProfile?.supports_dfu && this.wizardProfile.verification?.ready === true && !!this.wizardProcessor &&
             this.wizardDfuDevices.some((device) => device.value === this.wizardDeviceId) &&
             this.wizardTargets.some((target) => target.value === this.wizardTarget) &&
             !this.busy && !this.loading && !this.printerIsPrinting
@@ -346,8 +344,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         const profileId = this.wizardProfileId
         const target = this.wizardTarget.split(':')
         if (!device || target.length !== 2) return
-        const confirmed = await this.confirmAction(`Flash ${this.wizardProfile?.name || profileId} (processor: ${this.wizardProcessor}, ${target[0]}, ${target[1]}) to ${device.display_id || device.id}?`, this.requestReview('/dfu_flash', { device_id: device.id, profile_id: profileId, firmware_kind: target[0], communication: target[1] }))
-        if (!confirmed || !this.wizardCanFlash || this.wizardProfileId !== profileId || this.wizardTarget !== target.join(':')) return
+        if (!this.wizardCanFlash || this.wizardProfileId !== profileId || this.wizardTarget !== target.join(':')) return
         this.wizardKatapultJobId = ''
         this.wizardKatapultFlashed = false
         this.setupOpen = false
@@ -729,7 +726,6 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     async flashSelectedArtifact(device: McuManagerDevice) {
         const firmwareRef = this.selectedArtifactRef(device)
         if (!firmwareRef) return
-        if (!(await this.confirmAction(this.flashConfirmationText(device, firmwareRef)))) return
         await this.runRequest('flash', device, { firmware_ref: firmwareRef })
     }
 
@@ -1051,14 +1047,6 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     async flashDfu(device: McuManagerDevice) {
         const target = this.selectedDfuTarget(device)
         if (!target || !device.confirmed_profile) return
-        const confirmed = await this.confirmAction(
-            this.$t('Machine.McuManagerPanel.DfuFlashQuestion', {
-                target: this.dfuTargetOptions(device).find(
-                    (item) => item.value === `${target.kind}:${target.communication}`
-                )?.label,
-            }).toString()
-        )
-        if (!confirmed) return
         await this.runRequest('dfu_flash', device, {
             communication: target.communication,
             firmware_kind: target.kind,
@@ -1450,18 +1438,10 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             return
         }
 
-        if (!(await this.confirmAction(this.flashConfirmationText(device)))) return
         await this.runDeviceAction('flash', device)
     }
 
     async updateCartographerUsbFirmware(device: McuManagerDevice) {
-        const confirmed = await this.confirmAction(
-            this.$t('Machine.McuManagerPanel.CartographerUsbUpdateQuestion', {
-                version: this.selectedCartographerVersion(device),
-            }).toString()
-        )
-        if (!confirmed) return
-
         await this.runRequest('cartographer_flash', device, {
             firmware_version: this.selectedCartographerVersion(device),
             flavour: this.selectedCartographerFlavour(device),
@@ -1469,11 +1449,6 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     }
 
     async switchCartographerUsbToCan(device: McuManagerDevice) {
-        const confirmed = await this.confirmAction(
-            this.$t('Machine.McuManagerPanel.CartographerUsbToCanQuestion').toString()
-        )
-        if (!confirmed) return
-
         await this.runRequest('cartographer_usb_to_can', device, {
             phase: 'deploy_katapult',
             device_serial: device.serial,
@@ -1482,14 +1457,6 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
 
     async flashCartographerUsbToCanFirmware(device: McuManagerDevice) {
         if (!device.workflow?.conversion_id || !device.canbus_uuid) return
-        const confirmed = device.workflow.matched_can_uuid === device.canbus_uuid || await this.confirmAction(
-            'Confirm this is the probe you physically reconnected. A new CAN UUID alone cannot identify a Cartographer.\n\n' + this.$t('Machine.McuManagerPanel.CartographerFlashCanAfterReconnectQuestion', {
-                uuid: device.canbus_uuid,
-                version: this.selectedCartographerVersion(device),
-            }).toString()
-        )
-        if (!confirmed) return
-
         await this.runRequest('cartographer_usb_to_can', device, {
             phase: 'flash_can',
             conversion_id: device.workflow.conversion_id,
@@ -1513,14 +1480,6 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
 
     async flashCartographerCanToUsb(device: McuManagerDevice) {
         const version = this.cartographerCanToUsbVersion(device)
-        const confirmed = await this.confirmAction(
-            this.$t('Machine.McuManagerPanel.CartographerCanToUsbQuestion', {
-                version,
-                uuid: device.canbus_uuid,
-            }).toString()
-        )
-        if (!confirmed) return
-
         await this.runRequest('cartographer_flash', device, {
             firmware_version: version,
             flavour: 'full',
@@ -1535,14 +1494,6 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             this.errorMessage = 'Select the exact Cartographer revision and firmware before flashing.'
             return
         }
-        const confirmed = await this.confirmAction(
-            this.$t('Machine.McuManagerPanel.CartographerDfuQuestion', {
-                target: targetProtocol,
-                version,
-            }).toString()
-        )
-        if (!confirmed) return
-
         await this.runRequest('cartographer_dfu_flash', device, {
             firmware_version: version,
             target_protocol: targetProtocol,
@@ -2281,9 +2232,11 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         const device = this.devices.find(item => item.id === body.device_id)
         const titles: Record<string, string> = { dfu_flash: body.firmware_kind === 'katapult' ? 'Review bootloader installation' : 'Review initial application flash', flash: device?.artifact_history?.some(item => item.ref === body.firmware_ref) ? 'Review saved-image rollback' : 'Review firmware flash', cartographer_flash: 'Review Cartographer firmware', cartographer_dfu_flash: 'Review Cartographer DFU installation', cartographer_usb_to_can: 'Review Cartographer connection change', update_legacy: 'Review legacy firmware update' }
         const fields: Array<{ label: string; value: string }> = [{ label: 'Operation', value: action.replaceAll('_', ' ') }]
-        const labels: Record<string, string> = { device_id: 'Device', profile_id: 'Hardware profile', firmware_kind: 'Firmware kind', firmware_ref: 'Firmware revision', firmware_version: 'Target version', communication: 'Connection', target_protocol: 'Target connection', probe_version: 'Probe generation', usb_bootloader: 'USB Katapult serial', flavour: 'Firmware variant', canbus_uuid: 'CAN UUID' }
+        const labels: Record<string, string> = { device_id: 'Device', profile_id: 'Hardware profile', firmware_kind: 'Firmware kind', firmware_ref: 'Firmware revision', firmware_version: 'Target version', communication: 'Connection', target_protocol: 'Target connection', probe_version: 'Probe generation', hardware_revision: 'Hardware revision', phase: 'Phase', device_serial: 'USB serial', usb_bootloader: 'USB Katapult serial', flavour: 'Firmware variant', canbus_uuid: 'CAN UUID' }
         for (const [key, label] of Object.entries(labels)) if (typeof body[key] === 'string') fields.push({ label, value: body[key] as string })
         if (device) fields.push({ label: 'Installed firmware', value: device.firmware_version || 'Unknown' })
+        if (action === 'cartographer_usb_to_can' && body.phase === 'flash_can') fields.push({ label: 'Physical device', value: 'Confirm this is the probe you reconnected. A new CAN UUID alone cannot identify a Cartographer.' })
+        if (action === 'cartographer_usb_to_can' && body.phase === 'deploy_katapult') fields.push({ label: 'Next step', value: 'After installing the Katapult deployer, reconnect the probe to CAN and confirm the detected UUID before installing CAN firmware.' })
         if (body.firmware_kind === 'katapult' || body.firmware_kind === 'klipper') {
             const profile = this.status?.profile_catalog?.find(item => item.id === body.profile_id)
             const target = profile?.targets?.find(item => item.kind === body.firmware_kind && item.communication === body.communication)
