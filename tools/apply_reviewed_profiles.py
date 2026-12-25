@@ -85,15 +85,16 @@ def records():
     erb_steps = ['Power the board with 24V as specified by FYSETC and connect USB-C to the host.',
                  'Hold BOOTSEL, press RST for 0.5 seconds, release RST, wait 3 seconds, then release BOOTSEL.',
                  'Use Scan for devices in MCU Manager and select the RP2040 BOOTSEL device.']
+    erb_v20_steps = ['With power disconnected, either leave JP2 (marked U5V and 5V on the back) open and supply 24V, or close JP2 to power the board from USB 5V. Do not connect 24V with JP2 closed. Connect USB-C to the host using a data cable.', *erb_steps[1:]]
     add(['fysetc_erb_v10_usb'], rp('usb', offset='No bootloader'), ERB + 'V1.0',
         ['https://user-images.githubusercontent.com/46523240/250621155-6161226d-e69b-42d0-9d05-fd7bc45cc3c5.png'],
         katapult=False, steps=erb_steps, note='Manufacturer documents direct USB firmware without Katapult.')
     add(['fysetc_erb_v20_usb'], rp('usb'), ERB + 'V2.0', [
         'https://raw.githubusercontent.com/FYSETC/FYSETC-ERB/main/V2.0/images/ERBv2_menuconfig_16kb_USB.png',
-        'https://raw.githubusercontent.com/FYSETC/FYSETC-ERB/main/V2.0/images/ERBv2_katakulpt_menuconfig_USB.png'], led='gpio20', steps=erb_steps)
+        'https://raw.githubusercontent.com/FYSETC/FYSETC-ERB/main/V2.0/images/ERBv2_katakulpt_menuconfig_USB.png'], led='gpio20', steps=erb_v20_steps)
     add(['fysetc_erb_v20_can'], rp('canbus', 'gpio0', 'gpio1'), ERB + 'V2.0', [
         'https://raw.githubusercontent.com/FYSETC/FYSETC-ERB/main/V2.0/images/ERBv2_menuconfig_16kb_CAN.png',
-        'https://raw.githubusercontent.com/FYSETC/FYSETC-ERB/main/V2.0/images/ERBv2_katakulpt_menuconfig_CAN.png'], led='gpio20', steps=erb_steps)
+        'https://raw.githubusercontent.com/FYSETC/FYSETC-ERB/main/V2.0/images/ERBv2_katakulpt_menuconfig_CAN.png'], led='gpio20', steps=erb_v20_steps)
     add(['esoterical_can_toolhead_fysetc_pitb_v10'], rp('canbus', 'gpio14', 'gpio13', offset='No bootloader'),
         'https://github.com/FYSETC/FYSETC-PITB/tree/main/V1.0',
         ['https://raw.githubusercontent.com/FYSETC/FYSETC-PITB/main/V1.0/menu_config.png'], katapult=False,

@@ -50,7 +50,7 @@
     "boot_vid_pid": "2e8a:0003",
     "command": "make flash FLASH_DEVICE=2e8a:0003",
     "physical_steps": [
-      "Power the board with 24V as specified by FYSETC and connect USB-C to the host.",
+      "With power disconnected, either leave JP2 (marked U5V and 5V on the back) open and supply 24V, or close JP2 to power the board from USB 5V. Do not connect 24V with JP2 closed. Connect USB-C to the host using a data cable.",
       "Hold BOOTSEL, press RST for 0.5 seconds, release RST, wait 3 seconds, then release BOOTSEL.",
       "Use Scan for devices in MCU Manager and select the RP2040 BOOTSEL device."
     ],
