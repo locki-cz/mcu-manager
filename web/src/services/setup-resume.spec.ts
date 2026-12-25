@@ -41,6 +41,18 @@ describe('backend-verified setup continuation', () => {
     core.wizardDeviceId = 'dfu'; core.wizardScanned = true; core.nextWizardStage(); expect(core.wizardStage).toBe(3)
     core.wizardConfirmed = true; core.previousWizardStage(); expect(core.wizardConfirmed).toBe(false)
   })
+  it('only offers discovered CAN Katapult nodes for explicit selection', () => {
+    const core = engine()
+    core.status = { ...core.status, can_nodes: [
+      { uuid: 'abcdef123456', application: 'Katapult' },
+      { uuid: '111111111111', application: 'Klipper' },
+    ], devices: [
+      { id: 'katapult_can_abcdef123456', transport: 'can', canbus_uuid: 'abcdef123456', can_interface: 'can0', runtime_app: 'Katapult' },
+      { id: 'mcu_can_111111111111', transport: 'can', canbus_uuid: '111111111111', runtime_app: 'Klipper' },
+    ] }
+    expect(core.wizardCanCandidates).toEqual([{ label: 'abcdef123456 · can0', value: 'katapult_can_abcdef123456' }])
+    expect(core.wizardCanDeviceId).toBe('')
+  })
   it('drafts never restore a review stage or device identity', () => {
     expect(setupDraft({ vendor: 'Vendor', profileId: 'board', target: 'katapult:usb', stage: 3, resumeJobId: id, wizardConfirmed: true, wizardDeviceId: 'dfu' })).toEqual({ vendor: 'Vendor', profileId: 'board', target: 'katapult:usb', stage: 2, resumeJobId: id })
   })

@@ -277,6 +277,9 @@ def apply():
                  'Reconnect USB and board power as required by the guide, then run Scan for devices to find USB Katapult.'),
                 'Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup.',
             ]
+            if profile.id == 'fysetc_erb_v20_can':
+                initial['after_katapult_steps'][1] = 'For 24V operation, open JP2 (marked U5V and 5V) with power disconnected. Close JP1 (120R) only if the board needs CAN termination at the end of the bus.'
+                initial['after_katapult_steps'][3] = "Select the reconnected board's CAN UUID, confirm the hardware, then build and flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
         else:
             initial.pop('after_katapult_steps', None)
         communication = build['communication']

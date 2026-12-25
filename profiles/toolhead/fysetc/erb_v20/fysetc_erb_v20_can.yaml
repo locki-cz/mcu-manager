@@ -44,9 +44,9 @@
     ],
     "after_katapult_steps": [
       "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
-      "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
+      "For 24V operation, open JP2 (marked U5V and 5V) with power disconnected. Close JP1 (120R) only if the board needs CAN termination at the end of the bus.",
       "Disconnect USB, reconnect CAN and board power, then run Scan for devices to find CAN Katapult.",
-      "Continue in the wizard to flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
+      "Select the reconnected board's CAN UUID, confirm the hardware, then build and flash Klipper/Kalico; installing Katapult alone does not complete the firmware setup."
     ]
   },
   "flash": {

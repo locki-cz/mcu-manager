@@ -7,6 +7,11 @@
       <p class="device-updater-status" :class="{ good: core.aldisSupported(device) }"><v-icon small :color="core.aldisSupported(device) ? 'success' : undefined">{{ core.aldisSupported(device) ? workspace.icons.check : workspace.icons.chip }}</v-icon>{{ core.aldisSupportLabel(device) }}</p>
       <p v-if="updaterMessage">{{ updaterMessage }}</p>
       <v-btn v-if="workspace.isUpdate(device)" outlined color="primary" :disabled="workspace.blocked || workspace.busy" @click="workspace.updateDevice(device)">Review update</v-btn>
+      <template v-if="device.transport === 'can' && ['katapult', 'canboot'].includes((device.runtime_app || '').toLowerCase()) && device.confirmed_by_user">
+        <p>Katapult is running. Build Klipper / Kalico for the confirmed board, then review and flash it to this CAN UUID.</p>
+        <v-btn outlined color="primary" :disabled="workspace.blocked || workspace.busy || !device.actions?.can_build" @click="core.runDeviceAction('build', device)">Build Klipper / Kalico</v-btn>
+        <v-btn outlined color="warning" :disabled="workspace.blocked || workspace.busy || !device.actions?.can_flash || !device.firmware_state?.artifact_ready" @click="core.runDeviceAction('flash', device)">Review and flash Klipper / Kalico</v-btn>
+      </template>
       <v-btn text @click="workspace.deviceHistory(device.id)">Device history</v-btn>
       <cartographer-controls v-if="core.isCartographer(device)" :engine="core" :device="device" />
       <template v-else-if="device.transport !== 'linux'"><h3>Saved firmware images</h3><v-select :value="core.selectedArtifactRef(device)" :items="core.artifactHistoryOptions(device)" item-text="text" item-value="value" label="Firmware image" outlined dense @change="core.setSelectedArtifactRef(device, $event)" /><p v-if="!device.artifact_history?.length">No retained image is available for this device.</p><v-btn outlined color="primary" :disabled="workspace.blocked || workspace.busy || !device.confirmed_by_user || !core.selectedArtifactRef(device)" @click="core.flashSelectedArtifact(device)">Review rollback</v-btn></template>

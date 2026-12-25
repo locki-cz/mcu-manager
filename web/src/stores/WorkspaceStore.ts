@@ -260,7 +260,20 @@ export default class WorkspaceStore extends Vue {
   @Watch('state.connected') onConnected(value: boolean) { if (value) void this.core?.refresh() }
   private reviewReturnPath = 'devices'
   private editorReturnPath = 'profiles'
-  @Watch('core.setupOpen') onSetup(value: boolean, previous: boolean) { if (value && !this.core?.restoringOperation && !this.core?.refreshPromise) this.navigate('add-device'); else if (!value && previous && this.view === 'add-device') this.navigate('devices') }
+  @Watch('core.setupOpen') onSetup(value: boolean, previous: boolean) { if (value && !this.core?.restoringOperation && (!this.core?.refreshPromise || this.core?.wizardKatapultFlashed)) this.navigate('add-device'); else if (!value && previous && this.view === 'add-device') this.navigate('devices') }
+  continueCanSetup() {
+    const core = this.core
+    if (!core || !core.wizardKatapultFlashed || core.wizardTarget !== 'katapult:canbus' || !core.wizardScanned ||
+        !core.wizardCanCandidates.some(candidate => candidate.value === core.wizardCanDeviceId) || this.blocked || this.busy) return
+    const device = this.devices.find(item => item.id === core.wizardCanDeviceId)
+    const profileId = core.wizardProfileId
+    if (!device || !core.hardwareProfileOptions(device).some(option => option.value === profileId)) return
+    core.cancelSetup()
+    this.selectDevice(device.id)
+    core.setSelectedHardwareProfile(device, profileId)
+    this.hardwareChecked = false
+    this.deviceTab('hardware')
+  }
   @Watch('core.profileEditorOpen') onProfileEditor(value: boolean, previous: boolean) { if (value) { this.editorReturnPath = this.route.path; this.navigate('profiles/new') } else if (previous && this.view === 'profile-editor') this.navigate(this.editorReturnPath) }
   openReview(kind: string) { if (this.view !== 'review') this.reviewReturnPath = this.route.path; this.navigate('review/' + kind) }
   @Watch('core.reviewOpen') onConfirmation(value: boolean, previous: boolean) { if (value) this.openReview('confirmation'); else if (previous && this.route.review === 'confirmation') this.navigate(this.reviewReturnPath) }

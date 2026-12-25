@@ -90,6 +90,26 @@ class BootloaderTargetingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify_can_image_address(report, manifest)
 
+    def test_rp2040_can_loader_must_match_16k_application_address(self):
+        payload = b'firmware'
+        data = bytearray(256 + len(payload))
+        data[:7] = b'\x7fELF\x01\x01\x01'
+        struct.pack_into('<H', data, 18, 40)
+        struct.pack_into('<I', data, 28, 52)
+        struct.pack_into('<HH', data, 42, 32, 1)
+        struct.pack_into('<8I', data, 52, 1, 256, 0x10004000, 0x10004000, len(payload), len(payload), 5, 4)
+        data[256:] = payload
+        with TemporaryDirectory() as root:
+            elf, binary = Path(root) / 'image.elf', Path(root) / 'image.bin'
+            elf.write_bytes(data)
+            binary.write_bytes(payload)
+            manifest = {'build': {'settings': {'architecture': 'rp2040', 'processor': 'RP2040', 'bootloader_offset': '16KiB'}},
+                        'artifact': {'elf_path': str(elf), 'elf_sha256': hashlib.sha256(data).hexdigest(), 'path': str(binary)}}
+            report = 'Katapult Connected\nMCU type: rp2040\nApplication Start: 0x10004000\nStatus Request Complete'
+            verify_can_image_address(report, manifest)
+            with self.assertRaises(ValueError):
+                verify_can_image_address(report.replace('0x10004000', '0x10002000'), manifest)
+
     def test_cartographer_unknown_revision_and_missing_flavour_are_not_guessed(self):
         self.assertIsNone(cartographer_probe_version({"name": "cartographer", "transport": "usb", "detected_chip": "stm32g431xx"}))
         with self.assertRaises(ValueError):

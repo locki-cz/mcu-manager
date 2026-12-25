@@ -59,6 +59,15 @@ class ProfileClassificationTest(unittest.TestCase):
         self.assertNotIn('bootloader_offset', settings)
         self.assertNotIn('communication', settings)
 
+    def test_unconfigured_can_bootloader_requires_explicit_hardware_confirmation(self):
+        profile = next(p for p in load_profiles([ROOT / 'profiles']) if p.id == 'fysetc_erb_v20_can')
+        device = {'transport': 'can', 'canbus_uuid': 'abcdef123456', 'runtime_app': 'Katapult',
+                  'discovery_source': 'can_query_unconfigured'}
+        confirmed = {'confirmed_profile': profile.id, 'confirmed_by_user': True}
+        self.assertFalse(device_actions(device, {'confirmed_profile': profile.id}, profile)['can_flash'])
+        self.assertTrue(device_actions(device, confirmed, profile)['can_flash'])
+        self.assertFalse(device_actions({**device, 'runtime_app': 'Klipper'}, confirmed, profile)['can_flash'])
+
 
 class AdapterBulkValidationTest(unittest.IsolatedAsyncioTestCase):
     async def test_server_rejects_adapter_before_aldis_or_profile_update(self):

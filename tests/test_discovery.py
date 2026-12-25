@@ -839,6 +839,15 @@ class DiscoveryTest(unittest.TestCase):
                 katapult_path=ROOT / "tests" / "fixtures" / "katapult",
                 artifact_manifest=manifest_path,
             )
+            for item in result['devices']:
+                if item['id'] == 'ebb':
+                    item['runtime_app'] = 'Katapult'
+            discovery_path.write_text(__import__('json').dumps(result), encoding='utf-8')
+            bootloader_plan = create_flash_plan(
+                device_id='ebb', devices_path=devices_path, discovery_path=discovery_path,
+                profile_paths=[ROOT / 'profiles'], katapult_path=ROOT / 'tests' / 'fixtures' / 'katapult',
+                artifact_manifest=manifest_path,
+            )
 
         self.assertEqual(plan["action"], "flash_plan")
         self.assertFalse(plan["execute"])
@@ -847,6 +856,9 @@ class DiscoveryTest(unittest.TestCase):
         self.assertEqual(plan["preflight"]["manifest_checks"]["status"], "ok")
         self.assertTrue(any("-r -u 123456789abc" in command for command in plan["commands_preview"]))
         self.assertTrue(any("-f " in command and "-u 123456789abc" in command for command in plan["commands_preview"]))
+        self.assertNotIn('enter_katapult', [step['id'] for step in bootloader_plan['steps']])
+        self.assertIn('verify_katapult', [step['id'] for step in bootloader_plan['steps']])
+        self.assertFalse(any('-r -u ' in command for command in bootloader_plan['commands_preview']))
 
     def test_flash_plan_flags_manifest_mismatch(self):
         profiles = load_profiles([ROOT / "profiles"])

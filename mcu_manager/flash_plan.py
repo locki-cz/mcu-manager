@@ -77,6 +77,9 @@ def create_flash_plan(
     if flash_method == "can_katapult":
         commands = flash_commands(flashtool, can_interface, str(uuid), artifact_path)
         steps = can_katapult_steps(flashtool, can_interface, str(uuid), artifact_path)
+        if str(device.get("runtime_app") or "").lower() in {"katapult", "canboot"}:
+            steps = [step for step in steps if step["id"] != "enter_katapult"]
+            commands = [step["command"] for step in steps]
     elif flash_method == "usb_katapult_or_make_flash":
         commands = usb_make_flash_commands(manifest, flashtool, can_interface, str(uuid))
         steps = usb_make_flash_steps(manifest, flashtool, can_interface, str(uuid))
@@ -96,6 +99,7 @@ def create_flash_plan(
             "canbus_uuid": uuid,
             "serial": serial,
             "detected_chip": device.get("detected_chip"),
+            "runtime_app": device.get("runtime_app"),
         },
         "profile": {
             "id": profile.id,

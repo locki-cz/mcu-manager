@@ -30,7 +30,7 @@
               <header class="device-operation-heading"><h2>Firmware progress</h2><span role="status">{{ workspace.core.operationPhase }}</span></header>
               <operation-view :core="workspace.core" inline />
             </section>
-            <section v-if="workspace.view === 'add-device'" id="device-setup" ref="setup" class="inline-setup" aria-label="Add device setup" tabindex="-1"><h2>Add device</h2><setup-view :core="workspace.core" /></section>
+            <section v-if="workspace.view === 'add-device'" id="device-setup" ref="setup" class="inline-setup" aria-label="Add device setup" tabindex="-1"><h2>Add device</h2><setup-view :core="workspace.core" @continue-can="workspace.continueCanSetup()" /></section>
           </div>
 </template>
 <script lang="ts">

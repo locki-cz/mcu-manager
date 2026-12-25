@@ -219,6 +219,13 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             .map((node) => node.uuid as string)
     }
 
+    get wizardCanCandidates(): Array<{ label: string; value: string }> {
+        return this.devices.filter(device => device.transport === 'can' && !!device.canbus_uuid &&
+            ['katapult', 'canboot'].includes((device.runtime_app || '').toLowerCase()) &&
+            this.wizardKatapultNodes.includes(device.canbus_uuid))
+            .map(device => ({ label: `${device.canbus_uuid} · ${device.can_interface || 'can0'}`, value: device.id }))
+    }
+
     get detectedDfuCount(): number {
         return this.devices.filter((device) => this.isDfuDevice(device) && device.usb_device?.vid_pid?.toLowerCase() !== '2e8a:0003').length
     }
@@ -312,6 +319,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     async scanForWizard() {
         if (this.scanning || this.busy || this.printerIsPrinting) return
         this.wizardUsbSerial = ''
+        this.wizardCanDeviceId = ''
         this.wizardDeviceId = ''
         this.wizardPreferredDeviceId = ''
         this.wizardScanned = false

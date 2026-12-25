@@ -15,6 +15,7 @@ export default class WizardState extends Vue {
   wizardKatapultJobId = ''
   wizardKatapultFlashed = false
   wizardUsbSerial = ''
+  wizardCanDeviceId = ''
   wizardStage = 0
   wizardSteps = setupSteps
   wizardResumeJobId = ''

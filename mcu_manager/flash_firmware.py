@@ -111,7 +111,8 @@ def flash_firmware(
 
         flash_method = str(plan.get("profile", {}).get("flash_method") or "")
         if flash_method == "can_katapult":
-            run_step(result, flash_result, "enter_katapult", command_words(plan, "enter_katapult"), flash_log, timeout=90)
+            if any(step.get("id") == "enter_katapult" for step in plan.get("steps", [])):
+                run_step(result, flash_result, "enter_katapult", command_words(plan, "enter_katapult"), flash_log, timeout=90)
             run_verify_application_step(result, flash_result, "verify_katapult",
                                         command_words(plan, "verify_katapult"), flash_log, uuid, "katapult")
         elif flash_method == "usb_katapult_or_make_flash":

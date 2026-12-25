@@ -283,7 +283,9 @@ def device_actions(
     is_cartographer_pending_can = is_vendor_managed and device.get("transport") == "pending_can"
     is_cartographer_dfu = is_vendor_managed and device.get("transport") == "dfu"
     is_dfu = device.get("transport") == "dfu"
-    unidentified_katapult = device.get("discovery_source") == "can_query_unconfigured" and not is_vendor_managed
+    unidentified_katapult = (device.get("discovery_source") == "can_query_unconfigured" and not is_vendor_managed
+                             and not ((confirmed or {}).get("confirmed_by_user") is True
+                                      and str(device.get("runtime_app") or "").lower() in {"katapult", "canboot"}))
     requires_manual_menuconfig = bool(profile and profile.build.get("requires_manual_menuconfig"))
     requires_esoterical_image_extraction = bool(profile and profile.build.get("requires_esoterical_image_extraction"))
     requires_import_config = bool(profile and profile.build.get("import_config"))
