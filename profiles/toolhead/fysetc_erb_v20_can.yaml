@@ -17,22 +17,38 @@ build:
   firmware: klipper
   architecture: rp2040
   processor: RP2040
+  bootloader_offset: 16KiB
   communication: canbus
+  can_rx_gpio: gpio0
+  can_tx_gpio: gpio1
   can_bitrate: "{{ can_bitrate }}"
-  requires_manual_menuconfig: true
+  documented_bitrate: "1000000"
+  gpio_pins_on_startup: ""
 bootloader:
   firmware: katapult
   type: katapult
   architecture: rp2040
   processor: RP2040
   communication: canbus
+  can_rx_gpio: gpio0
+  can_tx_gpio: gpio1
   can_bitrate: "{{ can_bitrate }}"
   recommended: true
-  requires_manual_menuconfig: true
+  support_double_click_reset: true
+  status_led_pin: gpio20
 initial_flash:
   method: rp2040_bootsel_make_flash
   boot_vid_pid: "2e8a:0003"
   command: "make flash FLASH_DEVICE=2e8a:0003"
+  physical_steps:
+    - For USB power during flashing, close JP2, marked U5V and 5V on the back of the board. Do not connect 24V while JP2 is closed.
+    - Alternatively, leave JP2 open and connect 24V power.
+    - Connect USB-C to the host using a data cable.
+    - Hold BOOTSEL.
+    - Press and hold RST for 0.5 seconds.
+    - Release RST, wait 3 seconds, release BOOTSEL.
+    - Scan for the RP2040 BOOTSEL device in MCU Update Manager (USB ID 2e8a:0003).
+    - JP1 is marked 120R on the back. Close it only when this board is at an end of the CAN bus and needs its 120 ohm termination.
 update:
   method: can_katapult
   stop_klipper: true
@@ -42,5 +58,6 @@ update:
 flash:
   method: can_katapult
 notes:
-  caution: FYSETC README shows CAN menuconfig in images; exact RP2040 CAN pins must be verified before automatic generation.
+  can_mode: FYSETC documents RX gpio0, TX gpio1 and 1000000 bit/s; match the bitrate to the CAN bus.
   katapult: FYSETC recommends Katapult for both USB and CANBUS communication.
+  jumpers: JP1 is marked 120R on the back and enables the 120 ohm CAN termination resistor when closed. JP2 is marked U5V and 5V on the back and enables USB 5V power when closed; do not connect 24V with JP2 closed.

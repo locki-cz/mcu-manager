@@ -29,6 +29,7 @@ build:
   firmware: klipper
   architecture: rp2040
   processor: RP2040
+  bootloader_offset: 16KiB
   communication: usb
   gpio_pins_on_startup: ""
 bootloader:
@@ -38,16 +39,20 @@ bootloader:
   processor: RP2040
   communication: usb
   recommended: true
+  support_double_click_reset: true
+  status_led_pin: gpio20
 initial_flash:
   method: rp2040_bootsel_make_flash
   boot_vid_pid: "2e8a:0003"
   command: "make flash FLASH_DEVICE=2e8a:0003"
   physical_steps:
-    - Connect 24V power.
-    - Connect USB-C to the host.
+    - For USB power during flashing, close JP2, marked U5V and 5V on the back of the board. Do not connect 24V while JP2 is closed.
+    - Alternatively, leave JP2 open and connect 24V power.
+    - Connect USB-C to the host using a data cable.
     - Hold BOOTSEL.
     - Press and hold RST for 0.5 seconds.
     - Release RST, wait 3 seconds, release BOOTSEL.
+    - Scan for the RP2040 BOOTSEL device in MCU Update Manager (USB ID 2e8a:0003).
 update:
   method: klipper_make_flash_usb
   stop_klipper: true
@@ -58,3 +63,4 @@ flash:
 notes:
   config_sample: V2.0/config/mmu.cfg
   katapult: FYSETC recommends Katapult for both USB and CANBUS communication.
+  jumpers: JP1 is marked 120R on the back and enables the 120 ohm CAN termination resistor when closed; its position does not matter when CAN is unused. JP2 is marked U5V and 5V on the back and enables USB 5V power when closed; do not connect 24V with JP2 closed.
