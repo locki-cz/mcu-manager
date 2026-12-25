@@ -84,8 +84,8 @@ The old Mainsail patch remains in `frontend/legacy/`; shared workflow source and
 old frontend adapters remain available for development. They are not installed
 into Machine by default.
 
-A disabled backend can be reattached using a validated configuration copied to
-the user config directory. Missing obsolete includes stay disabled. Existing
+A disabled backend can be reattached using a validated configuration stored directly
+in the `[mcu_manager]` section of `moonraker.conf`. Missing obsolete includes stay disabled. Existing
 settings/device mappings are preserved; an unknown component or worker is not
 overwritten. Backend activation has its own backup/rollback before GUI migration.
 
@@ -134,7 +134,7 @@ bash uninstall.sh --execute
 ```
 
 The project-only uninstaller removes owned navigation/nginx integration, its
-static service, worker, component link/include and project updater. It keeps
+static service, worker, component link/configuration and project updater. It keeps
 Aldis, Cartographer, Katapult, printer.cfg, user profiles, device mappings,
 artifacts, backups and the checkout. It does not reinstall the old Machine panel.
 When both the component and worker belong to this checkout, the included project

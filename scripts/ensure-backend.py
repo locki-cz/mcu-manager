@@ -52,11 +52,29 @@ def select_config(home, repo):
     raise ValueError('No valid backend configuration found; nothing was created from guesses.')
 
 
-def attach_include(original, destination):
-    include = f'[include {destination}]'
-    if any(line.strip() == include for line in original.splitlines()):
-        return original
-    return original.rstrip() + '\n\n' + include + '\n'
+def inline_config(original, config_text, home, repo):
+    owned = {
+        str(home / 'printer_data/config/mcu-manager/mcu-manager.cfg'),
+        '~/printer_data/config/mcu-manager/mcu-manager.cfg',
+        str(repo / 'mcu-manager.cfg'), '~/mcu-manager/mcu-manager.cfg',
+    }
+    result = []
+    for line in original.splitlines(keepends=True):
+        match = re.fullmatch(r'\s*\[include\s+([^\]]+)\]\s*', line)
+        if match and match.group(1).strip() in owned:
+            continue
+        result.append(line)
+    content = ''.join(result)
+    inline = re.findall(r'^\s*\[mcu_manager\]\s*$', content, re.M | re.I)
+    if len(inline) > 1:
+        raise ValueError('Multiple MCU Manager sections need manual review.')
+    if inline:
+        return content
+    parsed = configparser.RawConfigParser()
+    parsed.read_string(config_text)
+    if parsed.sections() != ['mcu_manager']:
+        raise ValueError('Backend configuration must contain only the MCU Manager section.')
+    return content.rstrip() + '\n\n' + config_text.strip() + '\n'
 
 
 def main():
@@ -76,7 +94,22 @@ def main():
     active = configuration.get('mcu_manager')
     if active is not None and (not isinstance(active, dict) or Path(active.get('repo_path', '')).expanduser().resolve() != REPO):
         raise ValueError('Active backend belongs to a different checkout.')
-    source, config_text = select_config(home, REPO)
+    conf = home / 'printer_data/config/moonraker.conf'
+    original_conf = conf.read_text()
+    inline_present = bool(re.search(r'^\s*\[mcu_manager\]\s*$', original_conf, re.M | re.I))
+    if inline_present:
+        source, config_text = None, ''
+    else:
+        source, config_text = select_config(home, REPO)
+        if active is not None:
+            parsed = configparser.RawConfigParser(interpolation=None)
+            parsed.read_string(config_text)
+            for key, value in parsed.items('mcu_manager'):
+                if key in active and str(active[key]).strip() != value.strip():
+                    raise ValueError(f'Active MCU Manager setting {key} differs from the selected file; manual review required.')
+    updated_conf = inline_config(original_conf, config_text, home, REPO)
+    if active is not None and not inline_present and updated_conf.count('[include ') == original_conf.count('[include '):
+        raise ValueError('Active MCU Manager configuration is not attached through a recognized include; preserve it for manual review.')
     component = home / 'moonraker/moonraker/components/mcu_manager.py'
     entry = REPO / 'moonraker_component_entry.py'
     if component.is_symlink():
@@ -102,28 +135,25 @@ def main():
     alias_existed = project_alias(alias, worker)
     report_cartographer()
     if args.dry_run:
-        print('Backend plan: preserve settings from', source, '; ensure owned loader/worker and a valid include.')
+        print('Backend plan: preserve settings from', source or conf, '; ensure owned loader/worker and inline configuration.')
         return
     run('sudo', '-v')
     backup = home / 'mcu-manager-backups' / ('backend-' + datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
     backup.mkdir(parents=True)
     print('Backend backup:', backup)
     changes = Changes(backup)
-    conf = home / 'printer_data/config/moonraker.conf'
-    destination = home / 'printer_data/config/mcu-manager/mcu-manager.cfg'
     services = home / 'printer_data/moonraker.asvc'
     was_active = subprocess.run(['systemctl', 'is-active', '--quiet', 'mcu-manager-worker'], check=False).returncode == 0
     was_enabled = subprocess.run(['systemctl', 'is-enabled', '--quiet', 'mcu-manager-worker'], check=False).returncode == 0
     linked = False
     idle()
-    if source.read_text() != config_text:
+    if conf.read_text() != original_conf or (source is not None and source.read_text() != config_text):
         raise ValueError('Backend configuration changed during checks; retry after reviewing it.')
     if component.is_symlink() and component.resolve() != entry or component.exists() and not component.is_symlink() and not same_loader(component.read_text(), entry.read_text()):
         raise ValueError('Component loader changed during checks; nothing was overwritten.')
     try:
-        if active is None:
-            changes.write(destination, config_text.encode())
-            changes.write(conf, attach_include(conf.read_text(), destination).encode())
+        if updated_conf != original_conf:
+            changes.write(conf, updated_conf.encode())
         if not component.is_symlink():
             if component.exists():
                 changes.remove(component)

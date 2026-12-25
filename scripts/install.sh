@@ -13,7 +13,6 @@ MOONRAKER_CONF=${MOONRAKER_CONF:-$HOME/printer_data/config/moonraker.conf}
 COMPONENT="$MOONRAKER_DIR/moonraker/components/mcu_manager.py"
 USER_CONFIG="$HOME/printer_data/config/mcu-manager/mcu-manager.cfg"
 UI_RECEIPT="$HOME/printer_data/config/mcu-manager/ui-installation.json"
-INCLUDE="[include $USER_CONFIG]"
 
 if [[ ! -d "$MAINSAIL_DIR" || ! -f "$MAINSAIL_DIR/index.html" || ! -f "$MOONRAKER_CONF" || ! -d "$MOONRAKER_DIR/moonraker/components" ]]; then
     echo 'Frontend/Moonraker paths have unexpected file types; nothing was installed.' >&2
@@ -47,7 +46,7 @@ if [[ "$(git -C "$REPO_DIR" remote get-url origin)" != 'https://github.com/locki
     exit 1
 fi
 if [[ -e "$USER_CONFIG" || -e "$UI_RECEIPT" ]] || grep -Eiq '^[[:space:]]*\[(mcu_manager|update_manager[[:space:]]+mcu_manager)\]' "$MOONRAKER_CONF" || \
-   grep -Eq '^[[:space:]]*\[(update_manager[[:space:]]+mcu-manager|include[[:space:]]+.*mcu[_-]update[_-]manager.*\.cfg)\]' "$MOONRAKER_CONF"; then
+   grep -Eq '^[[:space:]]*\[(update_manager[[:space:]]+mcu-manager|include[[:space:]]+.*mcu([_-]update)?[_-]manager.*\.cfg)\]' "$MOONRAKER_CONF"; then
     echo 'Existing MCU Manager configuration found. Migration requires manual review; nothing was changed.' >&2
     exit 1
 fi
@@ -305,19 +304,15 @@ if 'mcu-manager-worker' not in lines:
     path.write_text('\n'.join([*lines, 'mcu-manager-worker']) + '\n')
 WORKER_ASVC
 
-mkdir -p "$(dirname "$USER_CONFIG")"
-sed "s|^devices_path:.*|devices_path: $HOME/printer_data/config/mcu-manager/devices.yaml|" \
-    "$REPO_DIR/mcu-manager.cfg" > "$USER_CONFIG"
-
 # Keep the entry point linked to the checkout so backend updates cannot leave a stale copy in Moonraker.
 ln -sfn "$REPO_DIR/moonraker_component_entry.py" "$COMPONENT"
 if [[ "$(readlink -f "$COMPONENT")" != "$REPO_DIR/moonraker_component_entry.py" ]]; then
     echo 'Moonraker entry does not resolve to this checkout; refusing to continue.' >&2
     exit 1
 fi
-if ! grep -Fqx "$INCLUDE" "$MOONRAKER_CONF"; then
-    printf '\n%s\n' "$INCLUDE" >> "$MOONRAKER_CONF"
-fi
+printf '\n' >> "$MOONRAKER_CONF"
+sed "s|^devices_path:.*|devices_path: $HOME/printer_data/config/mcu-manager/devices.yaml|" \
+    "$REPO_DIR/mcu-manager.cfg" >> "$MOONRAKER_CONF"
 echo 'Registering mcu-manager for automatic backend and catalog updates...'
 printf '\n[update_manager mcu-manager]\ntype: git_repo\nchannel: dev\npath: ~/mcu-manager\norigin: https://github.com/locki-cz/mcu-manager.git\nprimary_branch: main\nmanaged_services: moonraker\n' >> "$MOONRAKER_CONF"
 if "$new_aldis"; then

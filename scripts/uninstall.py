@@ -24,7 +24,7 @@ def remove_integration(text, includes):
             body = "".join(section)
             if not re.search(r"^origin:\s*https://github\.com/locki-cz/mcu-manager\.git\s*$", body, re.M):
                 raise ValueError("Update Manager registration is not owned by this project.")
-        else:
+        elif header != "[mcu_manager]":
             result.extend(section)
         section.clear()
 
@@ -68,8 +68,10 @@ def main():
         "[include ~/mcu-manager/mcu-manager.cfg]",
     }
     original = conf.read_text()
-    updated = remove_integration(original, includes)
     owned = component.is_symlink() and component.resolve() == repo / "moonraker_component_entry.py"
+    if re.search(r'^\s*\[mcu_manager\]\s*$', original, re.M | re.I) and not owned:
+        raise ValueError('Inline MCU Manager section has no owned component; manual review required.')
+    updated = remove_integration(original, includes)
     cfg = home / "printer_data/config/mcu-manager/mcu-manager.cfg"
     archive_cfg = (owned and worker_owned and cfg.is_file() and not cfg.is_symlink()
                    and cfg.resolve() == cfg and any(line.strip() in {

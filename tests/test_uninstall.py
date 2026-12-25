@@ -24,6 +24,12 @@ class UninstallTests(unittest.TestCase):
         source = "[include other.cfg]\n[server]\nport: 7125\n"
         self.assertEqual(module.remove_integration(source, set()), source)
 
+    def test_inline_project_section_is_removed(self):
+        source = '[server]\nport: 7125\n[mcu_manager]\ncan_bitrate: 500000\n[update_manager aldis]\ntype: executable\n'
+        result = module.remove_integration(source, set())
+        self.assertNotIn('[mcu_manager]', result)
+        self.assertIn('[update_manager aldis]', result)
+
     def test_hyphenated_update_registration_is_removed(self):
         source = "[update_manager mcu-manager]\norigin: https://github.com/locki-cz/mcu-manager.git\n[server]\nport: 7125\n"
         self.assertEqual(module.remove_integration(source, set()), "[server]\nport: 7125\n")

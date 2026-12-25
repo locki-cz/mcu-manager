@@ -20,11 +20,24 @@ def test_loader_comparison_accepts_old_docstring_but_not_other_code(backend):
 
 def test_old_disabled_missing_include_is_not_reactivated(backend):
     original = '# TEMP MCU RECOVERY: [include /home/pi/mcu-manager/mcu_manager.cfg]\n'
-    path = '/home/pi/printer_data/config/mcu-manager/mcu-manager.cfg'
-    result = backend['attach_include'](original, path)
+    home = Path('/home/pi')
+    repo = home / 'mcu-manager'
+    config = '[mcu_manager]\ncan_bitrate: 500000\n'
+    result = backend['inline_config'](original, config, home, repo)
     assert result.startswith(original)
-    assert result.count('[include ' + path + ']') == 1
-    assert backend['attach_include'](result, path) == result
+    assert '[mcu_manager]\ncan_bitrate: 500000' in result
+    assert backend['inline_config'](result, '', home, repo) == result
+
+
+def test_owned_include_is_replaced_with_preserved_configuration(backend):
+    home = Path('/home/pi')
+    repo = home / 'mcu-manager'
+    owned = str(home / 'printer_data/config/mcu-manager/mcu-manager.cfg')
+    old = f'[server]\nport: 7125\n[include {owned}]\n[include other.cfg]\n'
+    result = backend['inline_config'](old, '[mcu_manager]\ncan_bitrate: 500000\n', home, repo)
+    assert f'[include {owned}]' not in result
+    assert '[include other.cfg]' in result
+    assert '[mcu_manager]\ncan_bitrate: 500000' in result
 
 
 def test_existing_user_configuration_wins_over_catalogue_defaults(tmp_path, backend):
