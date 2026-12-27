@@ -1522,9 +1522,9 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         this.startScanProgress()
 
         try {
-            const path = '/machine/mcu-manager/status' + (checkUpdates ? '?refresh_repositories=true' : '?configured_only=true')
+            const path = '/machine/mcu-manager/status' + (checkUpdates ? '?refresh_repositories=true' : '')
             const status = await this.fetchApi<McuManagerStatus>(path)
-            this.lastDiscoveryAt = checkUpdates ? Date.now() : 0
+            this.lastDiscoveryAt = Date.now()
             if (!checkUpdates) this.wizardScanned = false
             this.status = status
             await this.refreshAldisStatus()
