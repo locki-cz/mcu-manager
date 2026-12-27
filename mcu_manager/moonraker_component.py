@@ -453,7 +453,7 @@ class MCUManagerComponent:
         if phase == "flash_can" and not firmware_version:
             raise self.server.error("Select the exact Cartographer firmware version before confirming the CAN write.")
         if phase == "deploy_katapult":
-            inventory = await self._run_json([*self._status_command(), "--configured-only"])
+            inventory = await self._run_json(self._status_command())
             selected = next((device for device in inventory.get("devices", []) if device.get("id") == device_id), None)
             if (not selected or selected.get("transport") != "usb" or selected.get("serial") != device_serial
                     or not re.search(r"cartographer\s+v4\b", str(selected.get("firmware_version", "")), re.I)

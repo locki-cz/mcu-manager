@@ -27,6 +27,7 @@ class CartographerUsbTests(unittest.TestCase):
                 return f'Katapult Connected\nMCU type: stm32g431xx\nApplication Start: {address}\nStatus Request Complete'
             return 'Verification Complete\nProgramming Complete'
         with patch.object(Path, 'glob', return_value=iter([unrelated, selected])), \
+             patch('mcu_manager.cartographer_usb.require_status_support'), \
              patch('mcu_manager.cartographer_usb.usb_port', side_effect=locate), \
              patch('mcu_manager.cartographer_usb.select_on_port', side_effect=lambda paths, target: select_on_port(paths, target, locate)), \
              patch('mcu_manager.cartographer_usb.run', side_effect=run):
@@ -36,6 +37,13 @@ class CartographerUsbTests(unittest.TestCase):
                 if not (bad_offset or moved_port):
                     raise
         return calls, str(selected)
+
+    def test_unsupported_tool_is_rejected_before_bootloader(self):
+        with patch('mcu_manager.cartographer_usb.require_status_support', side_effect=RuntimeError('unsupported')), \
+             patch('mcu_manager.cartographer_usb.run') as run:
+            with self.assertRaisesRegex(RuntimeError, 'unsupported'):
+                update('serial', 'firmware', 'chip', 'python', 'flashtool', 'klipper')
+        run.assert_not_called()
 
     def test_complete_reenumeration_writes_only_the_selected_physical_probe(self):
         calls, selected = self.run_reenumeration()

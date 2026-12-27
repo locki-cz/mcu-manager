@@ -695,6 +695,8 @@ def switch_cartographer_usb_to_can(
 
     if result.get("status") not in {"planned", "ready"}:
         return result
+    from .cartographer_usb import require_status_support
+    require_status_support(runner["python"], runner["flashtool"])
     if phase == "flash_can":
         nodes = conversion_can_nodes(runner, can_interface)
         candidate = conversion_candidate(state, nodes)
@@ -1096,10 +1098,15 @@ def cartographer_flash_runner(*, katapult_path: str | None, klipper_path: str | 
         klipper / "lib" / "katapult" / "flashtool.py",
         Path(katapult_path or "~/katapult").expanduser() / "scripts" / "flashtool.py",
     ]
-    for candidate in candidates:
-        if candidate.exists():
-            return {"python": python, "flashtool": str(candidate)}
-    return {"python": python, "flashtool": str(candidates[-1])}
+    from .cartographer_usb import require_status_support
+    existing = [candidate for candidate in candidates if candidate.exists()]
+    for candidate in existing:
+        try:
+            require_status_support(python, str(candidate))
+        except RuntimeError:
+            continue
+        return {"python": python, "flashtool": str(candidate)}
+    return {"python": python, "flashtool": str(existing[0] if existing else candidates[-1])}
 
 
 def normalize_can_uuid(uuid: str) -> str:

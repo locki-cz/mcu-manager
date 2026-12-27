@@ -50,7 +50,17 @@ def run(command, cwd=None, timeout=90):
     return output
 
 
+def require_status_support(python, flashtool):
+    try:
+        result = subprocess.run([python, flashtool, "--help"], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise RuntimeError(f"Cannot check Katapult flashtool: {exc}") from exc
+    if result.returncode or not re.search(r"(?<![\w-])-s(?:[\s,=]|$)", result.stdout + "\n" + result.stderr):
+        raise RuntimeError("Katapult flashtool does not support -s status verification. Install or update Katapult and retry before entering the bootloader.")
+
+
 def update(serial, firmware, chip, python, flashtool, klipper):
+    require_status_support(python, flashtool)
     port = usb_port(serial)
     run([python, "-c", "import flash_usb; flash_usb.enter_bootloader(" + repr(serial) + ")"],
         cwd=str(Path(klipper) / "scripts"))
