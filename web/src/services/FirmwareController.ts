@@ -1135,9 +1135,16 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     activeCartographerWorkflowSteps(
         device: McuManagerDevice
     ): Array<{ key: string; label: string; state: string }> {
-        if (!this.isCartographerFlashing(device) && !this.isCartographerPendingCan(device)) return []
-
-        return this.cartographerWorkflowSteps(device)
+        if (busyKey(this.busyAction, device.id, 'cartographer_usb_to_can') || this.isCartographerPendingCan(device)) {
+            return this.cartographerWorkflowSteps(device)
+        }
+        if (busyKey(this.busyAction, device.id, 'cartographer_flash')) {
+            return [{ key: 'flash', label: this.isCartographerUsb(device) ? 'Updating USB firmware' : 'Updating CAN firmware', state: 'running' }]
+        }
+        if (busyKey(this.busyAction, device.id, 'cartographer_dfu_flash')) {
+            return [{ key: 'flash_dfu', label: 'Flashing firmware over DFU', state: 'running' }]
+        }
+        return []
     }
 
     activeStandardWorkflowSteps(device: McuManagerDevice): Array<{ key: string; label: string; state: string }> {

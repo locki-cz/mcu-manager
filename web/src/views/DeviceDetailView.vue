@@ -5,7 +5,7 @@
     <dl class="details device-summary"><dt>Processor</dt><dd>{{ device.detected_chip || 'Unknown' }}</dd><dt>Connection</dt><dd>{{ workspace.connectionLabel(device) }}</dd><dt>Installed</dt><dd>{{ device.firmware_version || 'Unknown' }}</dd></dl>
     <section class="device-detail-section" data-device-section="firmware" tabindex="-1"><h3>Firmware</h3>
       <p class="device-updater-status" :class="{ good: core.aldisSupported(device) }"><v-icon small :color="core.aldisSupported(device) ? 'success' : undefined">{{ core.aldisSupported(device) ? workspace.icons.check : workspace.icons.chip }}</v-icon>{{ core.aldisSupportLabel(device) }}</p>
-      <p v-if="updaterMessage">{{ updaterMessage }}</p>
+      <p v-if="!core.isCartographer(device) && updaterMessage">{{ updaterMessage }}</p>
       <v-btn v-if="workspace.isUpdate(device)" outlined color="primary" :disabled="workspace.blocked || workspace.busy" @click="workspace.updateDevice(device)">Review update</v-btn>
       <template v-if="device.transport === 'can' && ['katapult', 'canboot'].includes((device.runtime_app || '').toLowerCase()) && device.confirmed_by_user">
         <p>Katapult is running. Build Klipper / Kalico for the confirmed board, then review and flash it to this CAN UUID.</p>
