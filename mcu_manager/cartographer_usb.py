@@ -74,7 +74,7 @@ def update(serial, firmware, chip, python, flashtool, klipper):
     if not target:
         raise RuntimeError("The selected probe did not return as Katapult on its original USB port.")
     tool = [python, flashtool, "-d", target]
-    verify_status(run([*tool, "-s"]), chip, firmware)
+    verify_status(run([*tool, "-f", firmware, "-s"]), chip, firmware)
     if usb_port(target) != port:
         raise ValueError("USB target changed after verification; refusing to write.")
     output = run([*tool, "-f", firmware], timeout=180)

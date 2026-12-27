@@ -704,7 +704,7 @@ def switch_cartographer_usb_to_can(
             raise ValueError("The selected UUID is not the unique new Katapult on the conversion interface.")
         from .cartographer_usb import verify_status
         output = subprocess.run([runner["python"], runner["flashtool"], "-i", can_interface,
-                                 "-u", candidate, "-s"], check=True, capture_output=True, text=True, timeout=30)
+                                 "-u", candidate, "-f", result["firmware"], "-s"], check=True, capture_output=True, text=True, timeout=30)
         verify_status(output.stdout + "\n" + output.stderr, "stm32g431xx", result["firmware"])
         if conversion_candidate(state, conversion_can_nodes(runner, can_interface)) != candidate:
             raise ValueError("CAN identity changed after verification.")
@@ -740,7 +740,7 @@ def switch_cartographer_usb_to_can(
             if phase == "deploy_katapult" and index == 1:
                 katapult_serial = wait_for_new_cartographer_katapult(existing_katapult, port=source_port)
                 from .cartographer_usb import verify_status
-                report = subprocess.run([runner["python"], runner["flashtool"], "-d", katapult_serial, "-s"],
+                report = subprocess.run([runner["python"], runner["flashtool"], "-d", katapult_serial, "-f", str(deployer), "-s"],
                                         check=True, capture_output=True, text=True, timeout=30)
                 verify_status(report.stdout + "\n" + report.stderr, "stm32g431xx", "Cartographer_8kib_offset.bin")
                 with log_path.open("a", encoding="utf-8") as log:

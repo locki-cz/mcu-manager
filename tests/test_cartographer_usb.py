@@ -47,18 +47,20 @@ class CartographerUsbTests(unittest.TestCase):
 
     def test_complete_reenumeration_writes_only_the_selected_physical_probe(self):
         calls, selected = self.run_reenumeration()
-        writes = [command for command in calls if '-f' in command]
+        checks = [command for command in calls if '-s' in command]
+        self.assertEqual(checks[0][checks[0].index('-f') + 1], 'CartographerV4_6.2.0_USB_full_8kib_offset.bin')
+        writes = [command for command in calls if '-f' in command and '-s' not in command]
         self.assertEqual(len(writes), 1)
         self.assertEqual(writes[0][writes[0].index('-d') + 1], selected)
         self.assertEqual(writes[0][writes[0].index('-f') + 1], 'CartographerV4_6.2.0_USB_full_8kib_offset.bin')
 
     def test_reenumerated_wrong_offset_is_never_written(self):
         calls, _ = self.run_reenumeration(bad_offset=True)
-        self.assertFalse(any('-f' in command for command in calls))
+        self.assertFalse(any('-f' in command and '-s' not in command for command in calls))
 
     def test_port_change_after_status_is_never_written(self):
         calls, _ = self.run_reenumeration(moved_port=True)
-        self.assertFalse(any('-f' in command for command in calls))
+        self.assertFalse(any('-f' in command and '-s' not in command for command in calls))
 
     def test_existing_unrelated_katapult_is_never_selected(self):
         ports = {"first": Path("/usb/1-1.1"), "probe": Path("/usb/1-1.2")}
