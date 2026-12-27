@@ -159,3 +159,24 @@ def test_cartographer_can_to_usb_requires_bootloader_conversion(tmp_path: Path) 
         target_protocol="USB",
     )
 
+
+
+def test_cartographer_confirmed_from_generic_can_node_is_recognized():
+    from mcu_manager.discovery import discover_unconfigured_cartographer_can_candidates
+    uuid = "9e92fba0f79d"
+    saved = {"id": f"mcu_can_{uuid}", "transport": "can", "canbus_uuid": uuid, "can_interface": "can0",
+             "confirmed_profile": "cartographer_can", "confirmed_by_user": True, "cartographer_revision": "v4.1"}
+    device = discover_unconfigured_cartographer_can_candidates(
+        can_nodes=[{"uuid": uuid, "application": "Klipper", "interface": "can0"}], configured_devices=[],
+        profiles=[], confirmed_devices={saved["id"]: saved}, cartographer_firmware_path="/nonexistent",
+        can_bitrate="1000000", can_interface="can0")[0]
+    assert device["id"] == saved["id"]
+    assert device["vendor_firmware"]["manager"] == "cartographer"
+    assert device["vendor_firmware"]["probe_version"] == "v4"
+
+
+def test_cartographer_profiles_accept_v2_v3_processor():
+    from mcu_manager.profiles import load_profiles
+    profiles = {p.id: p for p in load_profiles(["profiles"])}
+    for profile_id in ("cartographer_can", "cartographer_usb"):
+        assert "stm32f042x6" in profiles[profile_id].match["chips"]

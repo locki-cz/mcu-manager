@@ -157,6 +157,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
 
     get wizardProfileOptions(): Array<{ label: string; value: string }> {
         return (this.status?.profile_catalog ?? []).filter((profile) => !profile.alias_of && (!profile.category || profile.category === 'mcu') && (profile.supports_dfu || profile.initial_flash?.physical_steps?.length) && profile.vendor === this.wizardVendor)
+            .sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id, undefined, { numeric: true, sensitivity: 'base' }))
             .map((profile) => ({ label: this.hardwareProfileLabel(profile), value: profile.id }))
     }
 
@@ -830,7 +831,8 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         return (this.status?.profile_catalog ?? [])
             .filter((profile) => !profile.alias_of || profile.id === device.confirmed_profile)
             .filter((profile) => profile.category !== 'adapter' && (profile.category !== 'vendor' || this.isCartographerProfile(profile)))
-            .filter((profile) => this.isCartographer(device) ? this.isCartographerProfile(profile) : !this.isCartographerProfile(profile))
+            .filter((profile) => this.isCartographer(device) ? this.isCartographerProfile(profile) :
+                !this.isCartographerProfile(profile) || this.isUnidentifiedCanNode(device))
             // Source-only catalog records are not build profiles. Keep a saved selection visible for repair.
             .filter((profile) => this.isCartographerProfile(profile) || profile.verification?.ready !== false ||
                 !!(profile.settings?.klipper?.architecture && profile.settings.klipper.processor && profile.settings.klipper.communication) ||
@@ -840,10 +842,20 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
                 profile.chips.some((chip) => chip.toLowerCase() === device.detected_chip?.toLowerCase()))
             .filter((profile) => this.isDfuDevice(device) || !device.transport || !profile.transports?.length ||
                 profile.transports.includes(device.transport))
+            .sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id, undefined, { numeric: true, sensitivity: 'base' }))
             .map((profile) => ({
                 label: this.hardwareProfileLabel(profile),
                 value: profile.id,
             }))
+    }
+
+    isUnidentifiedCanNode(device: McuManagerDevice): boolean {
+        return device.transport === 'can' && !device.detected_chip && !device.mcu_section
+    }
+
+    usesCartographerFirmware(device: McuManagerDevice): boolean {
+        const profile = this.selectedCatalogProfile(device)
+        return this.isCartographer(device) || (!!profile && this.isCartographerProfile(profile))
     }
 
     hardwareProfileLabel(profile: NonNullable<McuManagerStatus['profile_catalog']>[number]): string {
@@ -865,7 +877,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         const profile = this.selectedCatalogProfile(device)
         return !this.isDfuDevice(device) && !!profile &&
             this.hardwareProfileOptions(device).some((option) => option.value === profile.id) &&
-            (this.isCartographer(device) ? this.isCartographerProfile(profile) && ['v2', 'v3', 'v4.0', 'v4.1', 'v4.2'].includes(this.cartographerRevision(device)) : profile.verification?.ready === true)
+            (this.usesCartographerFirmware(device) ? this.isCartographerProfile(profile) && ['v2', 'v3', 'v4.0', 'v4.1', 'v4.2'].includes(this.cartographerRevision(device)) : profile.verification?.ready === true)
     }
 
     cartographerRevision(device: McuManagerDevice): string {
@@ -1887,7 +1899,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
 
         if (!this.canConfirmHardwareProfile(device)) return
         await this.runRequest('confirm', device, { profile_id: profileId,
-            ...(this.isCartographer(device) ? { cartographer_revision: this.cartographerRevision(device) } : {}) })
+            ...(this.usesCartographerFirmware(device) ? { cartographer_revision: this.cartographerRevision(device) } : {}) })
     }
 
     async switchFirmwareRef() {

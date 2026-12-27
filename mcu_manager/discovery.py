@@ -352,10 +352,16 @@ def discover_unconfigured_cartographer_can_candidates(
             continue
 
         legacy_id = f"cartographer_can_{uuid}"
-        legacy_confirmation = confirmed_devices.get(legacy_id) or {}
-        is_confirmed_cartographer = bool(legacy_confirmation.get("confirmed_by_user") and legacy_confirmation.get("confirmed_profile") == "cartographer_can")
+        # A probe confirmed from the generic node keeps that ID, also after it switches between Katapult and firmware.
+        confirmed_id = next((
+            key for key in (legacy_id, f"mcu_can_{uuid}", f"katapult_can_{uuid}")
+            if (confirmed_devices.get(key) or {}).get("confirmed_by_user")
+            and confirmed_devices[key].get("confirmed_profile") == "cartographer_can"
+        ), None)
+        is_confirmed_cartographer = confirmed_id is not None
+        revision = (confirmed_devices.get(confirmed_id) or {}).get("cartographer_revision")
         bootloader = application in {"katapult", "canboot"}
-        device_id = legacy_id if is_confirmed_cartographer else f"{'katapult' if bootloader else 'mcu'}_can_{uuid}"
+        device_id = confirmed_id if is_confirmed_cartographer else f"{'katapult' if bootloader else 'mcu'}_can_{uuid}"
         device = {
             "id": device_id,
             "mcu_section": None,
@@ -364,7 +370,7 @@ def discover_unconfigured_cartographer_can_candidates(
             "serial": None,
             "canbus_uuid": uuid,
             "can_interface": node.get("interface") or can_interface,
-            "detected_chip": "stm32g431xx" if is_confirmed_cartographer else None,
+            "detected_chip": "stm32g431xx" if is_confirmed_cartographer and revision not in {"v2", "v3"} else None,
             "firmware_version": None,
             "referenced_pins": [],
             "runtime_app": node.get("application") or "Katapult",

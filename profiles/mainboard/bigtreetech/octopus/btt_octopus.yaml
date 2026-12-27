@@ -1,6 +1,7 @@
 id: btt_octopus
 name: BigTreeTech Octopus
 vendor: BigTreeTech
+alias_of: esoterical_can_mainboard_bigtreetech_octopus
 family: mainboard
 source:
   - https://global.bttwiki.com/Octopus.html

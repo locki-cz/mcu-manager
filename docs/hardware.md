@@ -1,6 +1,6 @@
 # Hardware catalog
 
-**164 catalog choices / 183 source IDs**, including USB/CAN/CPU variants and retained aliases.
+**163 catalog choices / 183 source IDs**, including USB/CAN/CPU variants and retained aliases.
 A complete configuration does not guarantee hardware validation. Check the exact
 revision, processor, pins and offsets before confirming. Vendor firmware is separate.
 
