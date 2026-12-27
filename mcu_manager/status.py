@@ -406,6 +406,13 @@ def append_pending_usb_to_can_device(
         return
 
     uuid = conversion_candidate(state, discovery.get("can_nodes", []))
+    if uuid:
+        devices[:] = [device for device in devices if not (
+            device.get("discovery_source") == "can_query_unconfigured"
+            and device.get("can_interface") == state.get("can_interface")
+            and normalize_can_uuid(str(device.get("canbus_uuid") or "")) == uuid
+            and not device.get("confirmed_by_user")
+        )]
     # A retry candidate alone is not proof of a previously confirmed probe.
     matches = [saved for saved in confirmed.values()
                if uuid and normalize_can_uuid(str(saved.get("canbus_uuid") or "")) == uuid

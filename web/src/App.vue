@@ -23,6 +23,7 @@
           <v-alert v-if="workspace.core && workspace.core.errorMessage" dense text type="error">{{ workspace.core.errorMessage }}</v-alert>
           <v-alert v-if="workspace.state.notice" dense text type="info">{{ workspace.state.notice }}</v-alert>
           <v-alert v-if="workspace.writeBlockReason && !workspace.state.needsLogin" dense text type="info">{{ workspace.writeBlockReason }}</v-alert>
+          <cartographer-conversion v-if="workspace.core && workspace.pendingCartographer && ['devices', 'device'].includes(workspace.view) && !workspace.state.needsLogin" :workspace="workspace" />
           <login-view v-if="workspace.state.needsLogin || workspace.view === 'login'" :workspace="workspace" />
           <template v-else-if="workspace.core">
             <device-operation-view v-if="workspace.view === 'devices' && workspace.route.operationId" :workspace="workspace" />
@@ -58,7 +59,8 @@ import ConfirmationView from './views/workflows/ConfirmationView.vue'
 import UpdateReviewView from './views/workflows/UpdateReviewView.vue'
 import BulkReviewView from './views/workflows/BulkReviewView.vue'
 import ProfileEditorView from './views/workflows/ProfileEditorView.vue'
-@Component({ components: { DevicesView, DeviceOperationView, DeviceDetailView, HistoryView, LogView, ProfilesView, LoginView, HostVersions, ConfirmationView, UpdateReviewView, BulkReviewView, ProfileEditorView } })
+import CartographerConversion from './CartographerConversion.vue'
+@Component({ components: { DevicesView, DeviceOperationView, DeviceDetailView, HistoryView, LogView, ProfilesView, LoginView, HostVersions, ConfirmationView, UpdateReviewView, BulkReviewView, ProfileEditorView, CartographerConversion } })
 export default class App extends Vue {
   workspace: WorkspaceStore | null = null
   get navigation() { return this.workspace?.navigation || [] }

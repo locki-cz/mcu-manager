@@ -2,7 +2,7 @@
 <div v-if="workspace.core" class="inventory">
             <div class="device-table" role="table" aria-label="MCU devices">
               <div class="device-table-head" role="row"><span>Device</span><span>Connection</span><span>Installed → Target</span><span /></div>
-              <div v-for="device in workspace.devices" :key="device.id" class="device-row" :class="{ selected: device.id === workspace.selectedDevice?.id }" role="row" tabindex="0" @click="workspace.selectDevice(device.id)" @keydown.enter="workspace.selectDevice(device.id)">
+              <div v-for="device in workspace.devices.filter(item => item.workflow?.type !== 'cartographer_usb_to_can')" :key="device.id" class="device-row" :class="{ selected: device.id === workspace.selectedDevice?.id }" role="row" tabindex="0" @click="workspace.selectDevice(device.id)" @keydown.enter="workspace.selectDevice(device.id)">
                 <div class="device-identity"><img class="mcu-icon" :src="'./mcu-icon.png'" alt=""><div><strong>{{ device.id }} <v-icon v-if="workspace.core.hardwareConfirmed(device)" small color="success" title="Hardware confirmed">{{ workspace.icons.shield }}</v-icon></strong><span>{{ workspace.core.basicHardwareName(device) }}</span><small :class="{ good: workspace.core.aldisSupported(device) }">{{ workspace.core.aldisSupportLabel(device) }}</small></div></div>
                 <div class="device-connection">{{ workspace.connectionLabel(device) }}</div>
                 <div class="device-version">{{ workspace.core.basicVersionText(device) }}</div>

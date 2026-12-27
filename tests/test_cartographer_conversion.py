@@ -108,3 +108,13 @@ class ConversionTests(unittest.TestCase):
         self.assertIsNone(candidate["confirmed_profile"])
         self.assertIsNone(candidate["detected_chip"])
         self.assertEqual(candidate["workflow"]["conversion_id"], "opaque-id")
+
+    def test_candidate_is_not_duplicated_as_unknown_device(self):
+        from mcu_manager.status import append_pending_usb_to_can_device
+        node = {"uuid": "bbbbbbbbbbbb", "interface": "can1", "application": "Katapult"}
+        generic = {"id": "katapult_can_bbbbbbbbbbbb", "canbus_uuid": node['uuid'], "can_interface": "can1", "discovery_source": "can_query_unconfigured"}
+        discovery = {"devices": [generic], "can_nodes": [node]}
+        with patch("mcu_manager.status.read_usb_to_can_state", return_value=self.state()), patch("mcu_manager.status.inspect_cartographer_device", return_value=None):
+            append_pending_usb_to_can_device(discovery, {}, cartographer_firmware_path=None, can_bitrate="1000000", build_root="builds")
+        self.assertEqual([device['id'] for device in discovery['devices']], ['cartographer_usb_to_can_pending'])
+        self.assertEqual(discovery['devices'][0]['canbus_uuid'], node['uuid'])
