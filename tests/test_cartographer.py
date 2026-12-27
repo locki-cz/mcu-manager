@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import json
+import pytest
 
 from mcu_manager.cartographer import create_cartographer_flash_plan, inspect_cartographer_device
 from mcu_manager.devices import confirm_device
@@ -104,7 +105,7 @@ def test_cartographer_usb_flash_plan_uses_usb_bootloader_flow(tmp_path: Path) ->
     assert Path(command[command.index("--firmware") + 1]).name == "CartographerV4_6.2.0_USB_full_8kib_offset.bin"
 
 
-def test_cartographer_can_to_usb_plan_flashes_usb_firmware_over_can(tmp_path: Path) -> None:
+def test_cartographer_can_to_usb_requires_bootloader_conversion(tmp_path: Path) -> None:
     firmware_root = tmp_path / "cartographer_firmware"
     firmware_file = firmware_root / "firmware" / "v4" / "firmware" / "6.2.0" / "CartographerV4_6.2.0_USB_full_8kib_offset.bin"
     firmware_file.parent.mkdir(parents=True)
@@ -144,7 +145,8 @@ def test_cartographer_can_to_usb_plan_flashes_usb_firmware_over_can(tmp_path: Pa
     )
     confirm_device(devices_path, discovery_path, "cartographer", "cartographer_can", "v4.0")
 
-    plan = create_cartographer_flash_plan(
+    with pytest.raises(ValueError, match="requires replacing the bootloader"):
+        create_cartographer_flash_plan(
         device_id="cartographer",
         discovery_path=discovery_path,
         devices_path=devices_path,
@@ -157,14 +159,3 @@ def test_cartographer_can_to_usb_plan_flashes_usb_firmware_over_can(tmp_path: Pa
         target_protocol="USB",
     )
 
-    command = plan["steps"][1]["command"]
-    assert command[1:] == [
-        str(katapult / "scripts" / "flashtool.py"),
-        "-i",
-        "can0",
-        "-f",
-        str(firmware_file),
-        "-u",
-        "b5b1f95af16c",
-    ]
-    assert plan["vendor_firmware"]["target_protocol"] == "USB"

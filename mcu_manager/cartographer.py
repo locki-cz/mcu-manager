@@ -432,6 +432,9 @@ def create_cartographer_flash_plan(
     target_protocol = target_protocol.upper() if target_protocol else None
     if target_protocol and target_protocol not in {"USB", "CAN"}:
         raise ValueError(f"Unsupported Cartographer target protocol: {target_protocol}")
+    current_transport = str(device.get("transport") or "").lower()
+    if target_protocol and current_transport in {"usb", "can"} and target_protocol.lower() != current_transport:
+        raise ValueError("Changing Cartographer protocol requires replacing the bootloader before flashing firmware on the new connection.")
     if target_protocol:
         catalog_path = firmware_root / "firmware_list.csv"
         if not catalog_path.exists():
