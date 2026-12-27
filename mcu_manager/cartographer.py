@@ -108,6 +108,7 @@ def inspect_cartographer_device(
     firmware_root = Path(cartographer_firmware_path or "~/cartographer_firmware").expanduser()
     catalog_path = firmware_root / "firmware_list.csv"
     switch_script = firmware_root / "v4_switch.sh"
+    deployer = vendor_firmware_path(firmware_root, "v4/katapult-deployer/katapult_deployer_v4_CAN_1M.bin")
 
     result: dict[str, Any] = {
         "manager": "cartographer",
@@ -123,12 +124,12 @@ def inspect_cartographer_device(
         "flavour": "full",
         "update_mode": "vendor_prebuilt_bin",
         "usb_to_can": {
-            "available": switch_script.exists(),
+            "available": deployer.is_file(),
             "script": str(switch_script),
             "supported": protocol == "USB" or device.get("transport") == "usb",
-            "message": "Cartographer USB to CAN switch script is available."
-            if switch_script.exists()
-            else f"Cartographer USB to CAN switch script was not found: {switch_script}",
+            "message": "Cartographer V4 CAN deployer is available."
+            if deployer.is_file()
+            else f"Cartographer V4 CAN deployer was not found: {deployer}",
         },
     }
 

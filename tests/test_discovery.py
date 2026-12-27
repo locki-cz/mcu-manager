@@ -258,7 +258,9 @@ class DiscoveryTest(unittest.TestCase):
             (serial_dir / "usb-Cartographer3D_Cartographer_123456-if00").write_text("", encoding="utf-8")
             cartographer_root = tmpdir_path / "cartographer_firmware"
             cartographer_root.mkdir()
-            (cartographer_root / "v4_switch.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+            deployer = cartographer_root / "firmware/v4/katapult-deployer/katapult_deployer_v4_CAN_1M.bin"
+            deployer.parent.mkdir(parents=True)
+            deployer.write_bytes(b"test")
             (cartographer_root / "firmware_list.csv").write_text(
                 "\n".join(
                     [
