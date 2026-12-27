@@ -269,12 +269,23 @@ def discover_usb_cartographers(
     devices = []
     index = 1
     for serial_device in serial_devices:
-        if not is_cartographer_serial_device(serial_device):
+        name = serial_device.get("name", "")
+        match = re.fullmatch(r"usb-Klipper_(stm32g431xx)_([0-9a-f]+)-if00", name, re.I)
+        known = []
+        if match:
+            for saved_id, saved in confirmed_devices.items():
+                previous = Path(str(saved.get("serial") or "")).name
+                old = re.fullmatch(r"usb-(?:Cartographer|Klipper)_(stm32g431xx)_([0-9a-f]+)-if00", previous, re.I)
+                if (old and old.group(2).lower() == match.group(2).lower()
+                        and saved.get("confirmed_by_user") is True
+                        and saved.get("confirmed_profile") == "cartographer_usb"):
+                    known.append(saved_id)
+        if not is_cartographer_serial_device(serial_device) and len(known) != 1:
             continue
         if serial_device["path"] in used_serials or serial_device["name"] in used_serials:
             continue
 
-        device_id = "cartographer_usb" if index == 1 else f"cartographer_usb_{index}"
+        device_id = known[0] if known else ("cartographer_usb" if index == 1 else f"cartographer_usb_{index}")
         index += 1
         device = {
             "id": device_id,

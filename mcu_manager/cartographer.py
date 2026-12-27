@@ -729,7 +729,7 @@ def switch_cartographer_usb_to_can(
             baseline = conversion_can_nodes(runner, can_interface)
             if read_usb_to_can_state(build_root):
                 raise ValueError("An unexpired conversion already exists. Finish or cancel it first.")
-            if not any(word in Path(device_serial).name.lower() for word in ("cartographer", "scanner")):
+            if not any(word in Path(device_serial).name.lower() for word in ("cartographer", "scanner", "klipper_stm32g431xx")):
                 raise ValueError("USB serial does not identify a Cartographer probe.")
         existing_katapult = set(Path("/dev/serial/by-id").glob("*katapult*")) if phase == "deploy_katapult" else set()
         katapult_serial = None
