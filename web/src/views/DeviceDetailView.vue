@@ -13,6 +13,7 @@
         <v-btn outlined color="warning" :disabled="workspace.blocked || workspace.busy || !device.actions?.can_flash || !device.firmware_state?.artifact_ready" @click="core.runDeviceAction('flash', device)">Review and flash Klipper / Kalico</v-btn>
       </template>
       <v-btn text @click="workspace.deviceHistory(device.id)">Device history</v-btn>
+      <cartographer-dfu v-if="device.transport === 'dfu' && device.usb_device?.vid_pid === '0483:df11'" :engine="core" :device="device" :blocked="workspace.blocked" />
       <cartographer-controls v-if="core.isCartographer(device)" :engine="core" :device="device" />
       <template v-else-if="device.transport !== 'linux'"><h3>Saved firmware images</h3><v-select :value="core.selectedArtifactRef(device)" :items="core.artifactHistoryOptions(device)" item-text="text" item-value="value" label="Firmware image" outlined dense @change="core.setSelectedArtifactRef(device, $event)" /><p v-if="!device.artifact_history?.length">No retained image is available for this device.</p><v-btn outlined color="primary" :disabled="workspace.blocked || workspace.busy || !device.confirmed_by_user || !core.selectedArtifactRef(device)" @click="core.flashSelectedArtifact(device)">Review rollback</v-btn></template>
       <v-btn v-if="core.aldisCanDowngrade(device)" text color="warning" :disabled="workspace.blocked || workspace.busy" @click="core.downgradeWithAldis(device)">Review downgrade</v-btn>
@@ -30,10 +31,11 @@
 import { Component, Prop, Vue, Watch } from 'vue-property-decorator'
 import WorkspaceStore from '../stores/WorkspaceStore'
 import CartographerControls from '../CartographerControls.vue'
+import CartographerDfu from '../CartographerDfu.vue'
 import DeviceHardwareView from './DeviceHardwareView.vue'
 import DeviceConnectionView from './DeviceConnectionView.vue'
 import DeviceLogsView from './DeviceLogsView.vue'
-@Component({ components: { CartographerControls, DeviceHardwareView, DeviceConnectionView, DeviceLogsView } })
+@Component({ components: { CartographerControls, CartographerDfu, DeviceHardwareView, DeviceConnectionView, DeviceLogsView } })
 export default class DeviceDetailView extends Vue {
   @Prop({ required: true }) readonly workspace!: WorkspaceStore
   get device() { return this.workspace.selectedDevice }
