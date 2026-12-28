@@ -3,6 +3,7 @@ name: Mellow FLY-D5 USB
 vendor: Mellow
 family: mainboard
 source:
+  - https://mellow.klipper.cn/en/docs/ProductDoc/MainBoard/fly-d/fly-d5/firmware/bl/
   - https://mellow-3d.github.io/fly_d5_katapult_usb.html
   - https://mellow-3d.github.io/fly_d5_klipper_usb.html
 match:
@@ -33,6 +34,10 @@ initial_flash:
   method: dfu_util
   bootloader: katapult
   dfu_vid_pid: "0483:df11"
+  physical_steps:
+    - With the printer powered off and power disconnected, connect the FLY-D5 to the host using a USB-C data cable.
+    - Hold BOOT, press and release RST, then release BOOT. On this board RST is the left button and BOOT is the right button.
+    - Scan for devices in MCU Manager and select the STM32 DFU device.
   command: "make flash FLASH_DEVICE=0483:df11"
 update:
   method: usb_katapult

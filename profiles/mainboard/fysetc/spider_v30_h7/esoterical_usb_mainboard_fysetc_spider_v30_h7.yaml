@@ -4,6 +4,7 @@
   "vendor": "FYSETC",
   "family": "mainboard",
   "source": [
+    "https://docs.fysetc.com/en/article/spider-v30-h7-1l87u6d/",
     "https://github.com/Esoterical/klipper_usb_flashing/blob/204d4bf0adf56df91530bb29b591eb4d4f95213c/hardware_config/STM32/Fysetc_Spider_v3.0_H7.md",
     "https://github.com/user-attachments/assets/6e60954a-8907-47d8-9f3f-19f2d79f764a",
     "https://github.com/user-attachments/assets/31666b09-6716-445d-bdfd-f1bf23cdf5bb"
@@ -37,6 +38,12 @@
   "initial_flash": {
     "method": "dfu_util",
     "dfu_vid_pid": "0483:df11",
+    "physical_steps": [
+      "Confirm the board is the Spider V3.0 H7 with STM32H723, then connect it to the host with a USB data cable and supply power according to the manufacturer's wiring guide.",
+      "Press and hold BT0. While holding BT0, press and release RST.",
+      "Continue holding BT0 for five seconds, then release it.",
+      "Scan for devices in MCU Manager and select the STM32 DFU device."
+    ],
     "after_katapult_steps": [
       "Power off before changing cables or jumpers. Remove the BOOT/BOOT0 jumper if it was fitted; release the BOOT button.",
       "Follow the board guide for the USB power jumper and any USB/CAN mode switch.",
