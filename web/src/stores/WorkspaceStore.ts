@@ -119,6 +119,7 @@ export default class WorkspaceStore extends Vue {
   get printerUrl(): string { return (connection.prefix || '') + '/' }
   get devices(): Device[] { return this.core?.devices || [] }
   get pendingCartographer(): Device | undefined { return this.devices.find(device => device.workflow?.type === 'cartographer_usb_to_can') }
+  get pendingCartographerUsb() { return this.core?.status?.cartographer_can_to_usb }
   get selectedDevice(): Device | undefined { return this.devices.find(device => device.id === (this.route.page === 'device' ? this.route.id : this.selectedDeviceId)) }
   get selectedProfile(): Profile | undefined { return this.selectedDevice && this.core?.selectedCatalogProfile(this.selectedDevice) }
   get profiles(): Profile[] { return this.core?.status?.profile_catalog || [] }
@@ -185,7 +186,7 @@ export default class WorkspaceStore extends Vue {
     this.refreshTimer = setInterval(() => {
       if (!this.state.connected || !this.core) return
       // Configured-only polling cannot replace a live discovery in the wizard.
-      if (this.core.setupOpen || this.core.scanning || Date.now() - this.core.lastDiscoveryAt < (this.pendingCartographer ? 8000 : 60000)) return
+      if (this.core.setupOpen || this.core.scanning || Date.now() - this.core.lastDiscoveryAt < (this.pendingCartographer || this.pendingCartographerUsb ? 8000 : 60000)) return
       if (!this.busy && !this.core.loading) void this.core.refresh()
       if (['history', 'logs'].includes(this.view)) void this.loadHistory()
     }, 10000)

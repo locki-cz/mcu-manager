@@ -159,7 +159,7 @@ def main() -> None:
     cartographer_switch_parser.add_argument("--can-interface", default="can0")
     cartographer_switch_parser.add_argument("--firmware-version")
     cartographer_switch_parser.add_argument("--flavour", default="full", choices=["full", "lite"])
-    cartographer_switch_parser.add_argument("--phase", default="deploy_katapult", choices=["deploy_katapult", "flash_can"])
+    cartographer_switch_parser.add_argument("--phase", default="deploy_katapult", choices=["deploy_katapult", "flash_can", "deploy_usb", "flash_usb"])
     cartographer_switch_parser.add_argument("--conversion-id")
     cartographer_switch_parser.add_argument("--build-root", default="builds")
     cartographer_switch_parser.add_argument("--device-serial")
@@ -375,23 +375,34 @@ def main() -> None:
         print(json.dumps(result, indent=2, sort_keys=True))
 
     if args.command == "cartographer-usb-to-can":
-        result = switch_cartographer_usb_to_can(
-            hardware_revision=args.hardware_revision,
-            cartographer_firmware_path=args.cartographer_firmware_path,
-            katapult_path=args.katapult_path,
-            klipper_path=args.klipper_path,
-            can_interface=args.can_interface,
-            firmware_version=args.firmware_version,
-            flavour=args.flavour,
-            phase=args.phase,
-            conversion_id=args.conversion_id,
-            build_root=args.build_root,
-            device_serial=args.device_serial,
-            device_id=args.device_id,
-            canbus_uuid=args.canbus_uuid,
-            can_bitrate=args.can_bitrate,
-            execute=args.execute,
-        )
+        if args.phase in {"deploy_usb", "flash_usb"}:
+            from .cartographer_can_usb import switch_can_to_usb
+            result = switch_can_to_usb(
+                cartographer_firmware_path=args.cartographer_firmware_path,
+                katapult_path=args.katapult_path, klipper_path=args.klipper_path,
+                can_interface=args.can_interface, firmware_version=args.firmware_version,
+                flavour=args.flavour, phase=args.phase, device_serial=args.device_serial,
+                canbus_uuid=args.canbus_uuid, conversion_id=args.conversion_id,
+                build_root=args.build_root, hardware_revision=args.hardware_revision, execute=args.execute,
+            )
+        else:
+            result = switch_cartographer_usb_to_can(
+                hardware_revision=args.hardware_revision,
+                cartographer_firmware_path=args.cartographer_firmware_path,
+                katapult_path=args.katapult_path,
+                klipper_path=args.klipper_path,
+                can_interface=args.can_interface,
+                firmware_version=args.firmware_version,
+                flavour=args.flavour,
+                phase=args.phase,
+                conversion_id=args.conversion_id,
+                build_root=args.build_root,
+                device_serial=args.device_serial,
+                device_id=args.device_id,
+                canbus_uuid=args.canbus_uuid,
+                can_bitrate=args.can_bitrate,
+                execute=args.execute,
+            )
         print(json.dumps(result, indent=2, sort_keys=True))
 
     if args.command == "cartographer-dfu-flash":

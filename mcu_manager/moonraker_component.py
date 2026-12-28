@@ -450,6 +450,16 @@ class MCUManagerComponent:
         canbus_uuid = web_request.get_str("canbus_uuid", "")
         conversion_id = web_request.get_str("conversion_id", "")
         hardware_revision = None
+        if phase == "deploy_usb":
+            inventory = await self._run_json(self._status_command())
+            selected = next((device for device in inventory.get("devices", []) if device.get("id") == device_id), None)
+            saved = devices_by_id(load_devices(self.repo_path / self.devices_path)).get(device_id) or {}
+            from .devices import require_live_identity
+            if (not selected or selected.get('transport') != 'can' or selected.get('canbus_uuid') != canbus_uuid
+                    or saved.get('confirmed_profile') != 'cartographer_can'):
+                raise self.server.error('Select the confirmed live Cartographer CAN UUID.')
+            require_live_identity(selected, saved)
+            hardware_revision = saved.get('cartographer_revision')
         if phase == "flash_can" and not firmware_version:
             raise self.server.error("Select the exact Cartographer firmware version before confirming the CAN write.")
         if phase == "deploy_katapult":
@@ -1063,6 +1073,13 @@ class MCUManagerComponent:
             snapshot["usb_port"] = str(usb_port(str(Path("/dev/serial/by-id") / serial)))
             if not snapshot["usb_port"]:
                 raise ValueError("The selected USB bootloader physical port cannot be verified.")
+        if action == 'cartographer_usb_to_can' and '--phase' in command and command[command.index('--phase') + 1] == 'flash_usb':
+            from .cartographer_usb import usb_port
+            from .cartographer_can_usb import state_path
+            serial = command[command.index('--device-serial') + 1]
+            snapshot['usb_port'] = str(usb_port(serial))
+            state_file = path(state_path(self.build_root))
+            snapshot['files'][str(state_file)] = digest(state_file)
         if "--artifact-manifest" in command:
             from .manifest_safety import artifact_path
             from .path_safety import device_directory
@@ -1247,8 +1264,8 @@ def refresh_klipper_updater(base_url: str) -> bool:
 
 
 def operation_result_status(result: dict[str, Any]) -> str:
-    if (result.get('action') == 'cartographer_usb_to_can' and result.get('phase') == 'deploy_katapult'
-            and result.get('status') == 'awaiting_can_reconnect' and not result.get('error')
+    if (result.get('action') == 'cartographer_usb_to_can' and result.get('phase') in {'deploy_katapult', 'deploy_usb'}
+            and result.get('status') in {'awaiting_can_reconnect', 'awaiting_usb'} and not result.get('error')
             and not result.get('flash') and not result.get('build')):
         return 'ok'
     nested = result.get("flash") if isinstance(result.get("flash"), dict) else None

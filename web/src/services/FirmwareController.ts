@@ -1147,6 +1147,9 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     activeCartographerWorkflowSteps(
         device: McuManagerDevice
     ): Array<{ key: string; label: string; state: string }> {
+        if (busyKey(this.busyAction, device.id, 'cartographer_usb_to_can') && this.isCartographerCan(device)) {
+            return [{ key: 'usb_bootloader', label: 'Installing USB bootloader over CAN', state: 'running' }]
+        }
         if (busyKey(this.busyAction, device.id, 'cartographer_usb_to_can') || this.isCartographerPendingCan(device)) {
             return this.cartographerWorkflowSteps(device)
         }
@@ -1499,10 +1502,11 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
 
     async flashCartographerCanToUsb(device: McuManagerDevice) {
         const version = this.cartographerCanToUsbVersion(device)
-        await this.runRequest('cartographer_flash', device, {
+        await this.runRequest('cartographer_usb_to_can', device, {
             firmware_version: version,
             flavour: 'full',
-            target_protocol: 'USB',
+            phase: 'deploy_usb',
+            canbus_uuid: device.canbus_uuid,
         })
     }
 
@@ -2256,6 +2260,8 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         if (device) fields.push({ label: 'Installed firmware', value: device.firmware_version || 'Unknown' })
         if (action === 'cartographer_usb_to_can' && body.phase === 'flash_can') fields.push({ label: 'Physical device', value: 'Confirm this is the probe you reconnected. A new CAN UUID alone cannot identify a Cartographer.' })
         if (action === 'cartographer_usb_to_can' && body.phase === 'deploy_katapult') fields.push({ label: 'Next step', value: 'After installing the Katapult deployer, reconnect the probe to CAN and confirm the detected UUID before installing CAN firmware.' })
+        if (action === 'cartographer_usb_to_can' && body.phase === 'deploy_usb') fields.push({ label: 'Next step', value: 'After installing the USB deployer, power off, connect the probe to USB and confirm its USB Katapult before installing firmware.' })
+        if (action === 'cartographer_usb_to_can' && body.phase === 'flash_usb') fields.push({ label: 'Physical device', value: 'Confirm the selected USB Katapult is the Cartographer probe you reconnected.' })
         if (body.firmware_kind === 'katapult' || body.firmware_kind === 'klipper') {
             const profile = this.status?.profile_catalog?.find(item => item.id === body.profile_id)
             const target = profile?.targets?.find(item => item.kind === body.firmware_kind && item.communication === body.communication)

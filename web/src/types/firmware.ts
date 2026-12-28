@@ -234,6 +234,7 @@ export interface McuManagerStatus {
     }
     can_nodes?: Array<{ uuid?: string; application?: string }>
     serial_devices?: Array<{ name?: string }>
+    cartographer_can_to_usb?: { conversion_id: string; hardware_revision: string; firmware_version: string; flavour: string; canbus_uuid: string } | null
     summary?: {
         dfu?: number
         issues?: number

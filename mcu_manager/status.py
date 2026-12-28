@@ -102,11 +102,13 @@ def collect_status(
 
     firmware_source = dict(discovery.get("firmware_source", {}))
     mark_previous_artifact_option(firmware_source, has_previous_artifact)
+    from .cartographer_can_usb import read_state as read_can_to_usb_state
 
     return {
         "project": "mcu-manager",
         "schema_version": 1,
         "status": "ok",
+        "cartographer_can_to_usb": read_can_to_usb_state(build_root),
         "firmware_source": firmware_source,
         "preflight": discovery.get("preflight", {}),
         "discovery": discovery.get("discovery", {}),
@@ -315,7 +317,7 @@ def device_actions(
             and vendor_firmware.get("status") == "ok"
             and vendor_firmware.get("selected")
         ),
-        "cartographer_can_to_usb_ready": False,
+        "cartographer_can_to_usb_ready": bool(is_cartographer_can and revision_confirmed and device.get('canbus_uuid') and (vendor_firmware.get('hardware') or {}).get('confirmed_revision') in {'v4.0', 'v4.1', 'v4.2'} and vendor_firmware.get('can_to_usb', {}).get('available')),
         "cartographer_usb_to_can_ready": bool(
             is_cartographer_usb
             and revision_confirmed
