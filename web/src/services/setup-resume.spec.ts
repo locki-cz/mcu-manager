@@ -56,4 +56,28 @@ describe('backend-verified setup continuation', () => {
   it('drafts never restore a review stage or device identity', () => {
     expect(setupDraft({ vendor: 'Vendor', profileId: 'board', target: 'katapult:usb', stage: 3, resumeJobId: id, wizardConfirmed: true, wizardDeviceId: 'dfu' })).toEqual({ vendor: 'Vendor', profileId: 'board', target: 'katapult:usb', stage: 2, resumeJobId: id })
   })
+  it('USB continuation requires a fresh scan of the selected Katapult before application flash', async () => {
+    const core = engine(); core.wizardResumeJobId = id; core.latestJob = proof
+    vi.spyOn(core, 'refreshOperation').mockResolvedValue()
+    vi.spyOn(core, 'printerIsPrinting', 'get').mockReturnValue(false)
+    const request = vi.spyOn(core, 'runRequest').mockResolvedValue()
+    await core.restoreWizardResume()
+    const serial = 'usb-katapult_stm32h723xx_1234-if00'
+    core.status = { ...core.status, serial_devices: [{ name: serial }] }
+    core.wizardUsbSerial = serial
+    await core.flashUsbApplication()
+    expect(request).not.toHaveBeenCalled()
+    core.wizardScanned = true
+    await core.flashUsbApplication()
+    expect(request).toHaveBeenCalledOnce()
+    expect(request).toHaveBeenCalledWith('dfu_flash', { id: serial }, expect.objectContaining({ profile_id: 'board', firmware_kind: 'klipper', usb_bootloader: serial }))
+  })
+  it('failed bootloader flash never opens the continuation', async () => {
+    const core = engine(); core.wizardResumeJobId = id; core.latestJob = { ...proof, status: 'failed' }
+    vi.spyOn(core, 'refreshOperation').mockResolvedValue()
+    await core.restoreWizardResume()
+    core.continueWizardAfterKatapult()
+    expect(core.wizardKatapultFlashed).toBe(false)
+    expect(core.setupOpen).toBe(false)
+  })
 })
