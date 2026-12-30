@@ -16,11 +16,19 @@ def target(name, bridge=False):
 
 
 def test_aldis_steps_show_both_devices_and_current_state():
-    messages = [{'mcu': 'ebb', 'message': 'compiling firmware'}, {'mcu': 'mcu', 'message': 'flashing firmware'}]
-    steps = aldis_steps({'state': 'running', 'messages': messages})
-    assert [step['label'] for step in steps] == ['ebb: compiling firmware', 'mcu: flashing firmware']
-    assert [step['status'] for step in steps] == ['done', 'running']
-    assert aldis_steps({'state': 'finished', 'messages': messages, 'result': {'outcome': 'failed'}})[-1]['status'] == 'failed'
+    messages = [{'phase': 'stop-klipper'}, {'mcu': 'ebb', 'phase': 'build'},
+                {'mcu': 'ebb', 'phase': 'flash'}, {'mcu': 'ebb', 'phase': 'verify'},
+                {'mcu': 'mcu', 'phase': 'build'}]
+    steps = aldis_steps({'state': 'running', 'messages': messages}, ['ebb', 'mcu'])
+    states = {step['id']: step['status'] for step in steps}
+    assert states['ebb:build'] == 'done'
+    assert states['ebb:enter-bootloader'] == 'skipped'
+    assert states['ebb:verify'] == 'done'
+    assert states['mcu:build'] == 'running'
+    assert states['mcu:flash'] == 'pending'
+    assert states['reconnect'] == 'pending'
+    failed = aldis_steps({'state': 'finished', 'messages': messages, 'result': {'outcome': 'failed'}}, ['ebb', 'mcu'])
+    assert next(step for step in failed if step['id'] == 'mcu:build')['status'] == 'failed'
 
 
 class BulkUpdateTest(unittest.IsolatedAsyncioTestCase):

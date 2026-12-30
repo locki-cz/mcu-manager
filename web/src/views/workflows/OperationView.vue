@@ -9,7 +9,7 @@
                 <v-alert v-if="core.operationWarning" dense text type="warning">{{ core.operationWarning }}</v-alert>
                 <v-alert v-if="core.operationRecoveryRequired" dense text type="warning">The previous operation was interrupted. Inspect the log and recover this device before acknowledging recovery. Acknowledgement does not retry the flash.</v-alert>
                 <ol v-if="core.operationSteps.length" class="operation-steps">
-                  <li v-for="(step, index) in core.operationSteps" :key="step.id || index">
+                  <li v-for="(step, index) in core.operationSteps" :key="step.id || index" :class="'operation-step-' + (step.status || 'pending')" :data-state="step.status || 'pending'">
                     <v-icon small class="operation-step-icon" :color="stepColor(step.status)" aria-hidden="true">{{ stepIcon(step.status) }}</v-icon>
                     <span><strong>{{ step.label || step.id }}</strong> · {{ step.status || 'Not reported' }}</span>
                   </li>

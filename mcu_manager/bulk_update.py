@@ -105,15 +105,39 @@ async def check_aldis_target(component, target, before):
         raise ValueError('Aldis eligibility changed after confirmation; no fallback retry was started')
 
 
-def aldis_steps(run):
-    messages = [item for item in run.get('messages', [])[-50:] if isinstance(item, dict) and item.get('message')]
-    steps = [{'id': str(index), 'label': (str(item.get('mcu')) + ': ' if item.get('mcu') else '') + str(item['message']),
-              'status': 'done'} for index, item in enumerate(messages)]
-    if steps:
-        if run.get('state') == 'running':
-            steps[-1]['status'] = 'running'
-        elif (run.get('result') or {}).get('outcome') == 'failed':
-            steps[-1]['status'] = 'failed'
+def aldis_steps(run, names):
+    """Show stable stages for each MCU, advancing only on reported events."""
+    phases = [('build', 'Build firmware'), ('enter-bootloader', 'Enter bootloader'),
+              ('flash', 'Flash firmware'), ('verify', 'Wait for MCU restart')]
+    steps = [{'id': 'stop-klipper', 'label': 'Stop Klipper', 'status': 'pending'}]
+    for name in names:
+        steps.extend({'id': f'{name}:{phase}', 'label': f'{name}: {label}', 'status': 'pending'}
+                     for phase, label in phases)
+    steps.extend([{'id': 'start-klipper', 'label': 'Start Klipper', 'status': 'pending'},
+                  {'id': 'reconnect', 'label': 'Verify MCU reconnect', 'status': 'pending'}])
+    positions = {step['id']: index for index, step in enumerate(steps)}
+    current = None
+    observed = set()
+    for item in run.get('messages', []):
+        if not isinstance(item, dict):
+            continue
+        phase = item.get('phase')
+        name = next((name for name in names if normalize(name) == normalize(item.get('mcu') or '')), None)
+        key = f'{name}:{phase}' if name and phase in dict(phases) else phase
+        if key in positions:
+            current = positions[key]
+            observed.add(current)
+    if current is None:
+        return steps
+    failed = (run.get('result') or {}).get('outcome') == 'failed'
+    finished = run.get('state') == 'finished'
+    for index, step in enumerate(steps):
+        if index < current:
+            step['status'] = 'done' if index in observed else 'skipped'
+        elif index == current:
+            step['status'] = 'failed' if failed else 'done' if finished else 'running'
+        elif finished and not failed:
+            step['status'] = 'skipped'
     return steps
 
 
@@ -136,7 +160,7 @@ async def update_with_aldis(component, target, operation, others=()):
             operation['phase'] = f"{', '.join(arguments['mcus'])}: Aldis {run.get('state', 'updating')}"
             from .history import text
             summary = '\n'.join(text(item.get('message')) for item in run.get('messages', [])[-50:] if isinstance(item, dict))
-            operation['bulk_steps'] = aldis_steps(run)
+            operation['bulk_steps'] = aldis_steps(run, arguments['mcus'])
             operation['bulk_log'] = summary
             write_operation(component.cache_path, operation)
             detail = await asyncio.to_thread(read_aldis_log, getattr(component, 'moonraker_url', ''), run['run_id'])
