@@ -8,7 +8,12 @@
                 <v-alert v-if="core.operationError" dense text type="error">{{ core.operationError }}</v-alert>
                 <v-alert v-if="core.operationWarning" dense text type="warning">{{ core.operationWarning }}</v-alert>
                 <v-alert v-if="core.operationRecoveryRequired" dense text type="warning">The previous operation was interrupted. Inspect the log and recover this device before acknowledging recovery. Acknowledgement does not retry the flash.</v-alert>
-                <ol v-if="core.operationSteps.length" class="operation-steps"><li v-for="(step, index) in core.operationSteps" :key="step.id || index"><strong>{{ step.label || step.id }}</strong> · {{ step.status || 'Not reported' }}</li></ol>
+                <ol v-if="core.operationSteps.length" class="operation-steps">
+                  <li v-for="(step, index) in core.operationSteps" :key="step.id || index">
+                    <v-icon small class="operation-step-icon" :color="stepColor(step.status)" aria-hidden="true">{{ stepIcon(step.status) }}</v-icon>
+                    <span><strong>{{ step.label || step.id }}</strong> · {{ step.status || 'Not reported' }}</span>
+                  </li>
+                </ol>
                 <section v-if="core.operationResults.length"><h3>Device results</h3><dl class="details"><template v-for="(result, index) in core.operationResults"><dt :key="index + '-name'">{{ result.name }}</dt><dd :key="index + '-result'">{{ result.status }}<p v-if="result.message">{{ result.message }}</p></dd></template></dl></section>
                 <copy-log :text="[core.operationError, core.operationWarning, core.operationText].filter(Boolean).join('\n')" />
                 <pre ref="operationLog" class="mcu-manager-log-tail" style="white-space: pre-wrap; overflow: auto; max-height: 48vh" @scroll="core.onOperationLogScroll">{{ core.operationText || 'Waiting for output...' }}</pre>
@@ -20,8 +25,21 @@
 import { Component, Prop, Vue, Watch } from 'vue-property-decorator'
 import FirmwareController from '../../services/FirmwareController'
 import CopyLog from '../../CopyLog.vue'
+import { mdiAlertCircle, mdiCheckCircle, mdiClockOutline, mdiProgressClock } from '@mdi/js'
 @Component({ components: { CopyLog } })
 export default class OperationView extends Vue {
+  stepColor(status?: string) {
+    if (['done', 'ok', 'success', 'completed'].includes(status || '')) return 'success'
+    if (['running', 'active', 'in_progress'].includes(status || '')) return 'warning'
+    if (['failed', 'error', 'blocked', 'interrupted'].includes(status || '')) return 'error'
+    return 'grey'
+  }
+  stepIcon(status?: string) {
+    if (['done', 'ok', 'success', 'completed'].includes(status || '')) return mdiCheckCircle
+    if (['running', 'active', 'in_progress'].includes(status || '')) return mdiProgressClock
+    if (['failed', 'error', 'blocked', 'interrupted'].includes(status || '')) return mdiAlertCircle
+    return mdiClockOutline
+  }
   get currentStep() {
     return this.core.operationSteps.find(step => step.status === 'running')?.label
   }

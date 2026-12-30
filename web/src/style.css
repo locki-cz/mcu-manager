@@ -13,8 +13,11 @@
 .setup-steps li[aria-current] { color: #2196f3; font-weight: 500; border-bottom: 2px solid currentColor; }
 .setup-steps li > span { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex: 0 0 24px; border: 1px solid currentColor; border-radius: 50%; }
 .setup-page h2 { margin-bottom: 20px; }
-.setup-page ol:not(.setup-steps), .operation-steps, .review-device-list { padding-left: 24px; }
+.setup-page ol:not(.setup-steps), .review-device-list { padding-left: 24px; }
 .setup-page li, .operation-steps li, .review-device-list li { margin-bottom: 8px; overflow-wrap: anywhere; }
+.operation-steps { list-style: none; padding-left: 0; }
+.operation-steps li { display: flex; align-items: flex-start; gap: 8px; }
+.operation-step-icon { flex: 0 0 auto; margin-top: 2px; }
 .redesign .v-btn:not(.v-btn--icon) { min-height: 44px; }
 .redesign .v-input--selection-controls__input { min-width: 24px; }
 @media (max-width: 600px) { .setup-steps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); font-size: 13px; gap: 4px 12px; } }
