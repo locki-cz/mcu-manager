@@ -1,5 +1,6 @@
 import { Component, Vue } from 'vue-property-decorator'
 import type { McuManagerCachedJob, McuManagerOperation } from '../types/firmware'
+import { aldisSteps, type AldisEvent } from '../aldis-steps'
 
 @Component
 export default class OperationState extends Vue {
@@ -20,6 +21,7 @@ export default class OperationState extends Vue {
   recoveryJobId = ''
   operationLogFollow = true
   aldisRunMessages: string[] = []
+  aldisRunEvents: AldisEvent[] = []
   aldisDetailedLog = ''
   aldisRunResult: Record<string, unknown> | null = null
   aldisRunId = ''
@@ -33,6 +35,7 @@ export default class OperationState extends Vue {
   get operationSteps() {
     const job = this.latestJob
     const operation = this.latestOperation
+    if (this.operationKind === 'aldis') return aldisSteps(this.aldisRunEvents, this.operationDevice, this.operationRunning, this.aldisRunResult?.outcome === 'failed')
     if (this.operationKind === 'bulk' && job?.job_id === this.operationJobId && job.bulk_steps?.length) return job.bulk_steps
     if (this.operationKind === 'aldis' || job?.job_id !== this.operationJobId || !job?.started_at || !operation?.started_at || !(Date.parse(operation.started_at) >= Date.parse(job.started_at))) return []
     return operation.steps || []

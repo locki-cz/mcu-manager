@@ -1573,7 +1573,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             }
             const result = await this.mcuAgentRequest({
                 agent: 'aldis', method: 'status', arguments: null,
-            }) as { api_version?: number; host?: { software_version?: string }; mcus?: Array<{ name: string; state: string; message?: string; actions?: string[] }>; blocker?: { message?: string } | null; run?: { run_id?: string; state?: string; messages?: Array<{ message?: string; mcu?: string | null }>; result?: Record<string, unknown> | null } | null }
+            }) as { api_version?: number; host?: { software_version?: string }; mcus?: Array<{ name: string; state: string; message?: string; actions?: string[] }>; blocker?: { message?: string } | null; run?: { run_id?: string; state?: string; messages?: Array<{ message?: string; mcu?: string | null; phase?: string }>; result?: Record<string, unknown> | null } | null }
             if (result.api_version !== 1 || !Array.isArray(result.mcus)) {
                 this.aldisConnected = false
                 this.aldisMcus = []
@@ -1592,6 +1592,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             this.aldisRunId = result.run?.run_id || ''
             if (previousRunId !== this.aldisRunId) this.aldisDetailedLog = ''
             this.aldisRunResult = result.run?.result || null
+            this.aldisRunEvents = result.run?.messages || []
             this.aldisRunMessages = (result.run?.messages || []).map((item) => `${item.mcu ? `${item.mcu}: ` : ''}${item.message || ''}`)
             const runId = this.aldisRunId
             if (/^\d{1,20}$/.test(runId)) {
@@ -1874,6 +1875,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         this.updateReviewOpen = false
         this.aldisRunning = true
         this.aldisRunMessages = []
+        this.aldisRunEvents = []
         this.openOperation(mcu.name, 'aldis')
         try {
             await this.mcuAgentRequest({
