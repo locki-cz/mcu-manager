@@ -1,0 +1,21 @@
+id: cartographer_c36_usb
+name: Cartographer C36 Toolhead USB
+vendor: Cartographer
+family: probe
+source:
+  - https://docs.cartographer3d.com/c36/firmware/
+  - https://github.com/Cartographer3D/cartographer_firmware
+match:
+  chips: [stm32g431xx]
+  mcu_name_hints: [c36]
+  transports: [usb]
+build:
+  managed_by: cartographer_firmware
+update:
+  method: cartographer_prebuilt_bin
+  catalog: "~/cartographer_firmware/firmware_list.csv"
+flash:
+  method: cartographer_prebuilt_bin
+  transport: usb_katapult
+notes:
+  mode: Vendor-managed C36 firmware only; verify the physical model separately from the STM32G431 processor.

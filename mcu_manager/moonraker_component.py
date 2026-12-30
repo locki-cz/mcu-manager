@@ -520,7 +520,7 @@ class MCUManagerComponent:
         spec = validate_revision_firmware(hardware_revision, {}, firmware_version)
         if spec["family"] != probe_version:
             raise self.server.error("Cartographer hardware revision and firmware family do not match.")
-        if probe_version not in {"v3", "v4"}:
+        if probe_version not in {"v3", "v4", "c36"}:
             raise self.server.error("Select the exact Cartographer hardware revision before DFU flashing.")
         return await self._start_operation("cartographer_dfu_flash", device_id,
             [

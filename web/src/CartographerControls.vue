@@ -55,7 +55,7 @@ export default class CartographerControls extends Vue {
   icons = { flash: mdiFlash, usb: mdiUsb, swap: mdiSwapHorizontal }
   revisionOptions = [
     { value: 'v2', label: 'V2' }, { value: 'v3', label: 'V3' },
-    { value: 'v4.0', label: 'V4 / V4.0' }, { value: 'v4.1', label: 'V4.1' }, { value: 'v4.2', label: 'V4.2' },
+    { value: 'v4.0', label: 'V4 / V4.0' }, { value: 'v4.1', label: 'V4.1' }, { value: 'v4.2', label: 'V4.2' }, { value: 'c36', label: 'C36 toolhead' },
   ]
   get busy(): boolean { return this.engine.busy || this.engine.aldisRunning }
   get selectedKey(): string {

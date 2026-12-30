@@ -275,10 +275,10 @@ def discover_usb_cartographers(
         if match:
             for saved_id, saved in confirmed_devices.items():
                 previous = Path(str(saved.get("serial") or "")).name
-                old = re.fullmatch(r"usb-(?:Cartographer|Klipper)_(stm32g431xx)_([0-9a-f]+)-if00", previous, re.I)
+                old = re.fullmatch(r"usb-(?:CartographerC36|Cartographer|Klipper)_(stm32g431xx)_([0-9a-f]+)-if00", previous, re.I)
                 if (old and old.group(2).lower() == match.group(2).lower()
                         and saved.get("confirmed_by_user") is True
-                        and saved.get("confirmed_profile") == "cartographer_usb"):
+                        and saved.get("confirmed_profile") in {"cartographer_usb", "cartographer_c36_usb"}):
                     known.append(saved_id)
         if not is_cartographer_serial_device(serial_device) and len(known) != 1:
             continue
@@ -356,7 +356,7 @@ def discover_unconfigured_cartographer_can_candidates(
         confirmed_id = next((
             key for key in (legacy_id, f"mcu_can_{uuid}", f"katapult_can_{uuid}")
             if (confirmed_devices.get(key) or {}).get("confirmed_by_user")
-            and confirmed_devices[key].get("confirmed_profile") == "cartographer_can"
+            and confirmed_devices[key].get("confirmed_profile") in {"cartographer_can", "cartographer_c36_can"}
         ), None)
         is_confirmed_cartographer = confirmed_id is not None
         revision = (confirmed_devices.get(confirmed_id) or {}).get("cartographer_revision")

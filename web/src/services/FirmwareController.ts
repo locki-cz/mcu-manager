@@ -877,7 +877,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         const profile = this.selectedCatalogProfile(device)
         return !this.isDfuDevice(device) && !!profile &&
             this.hardwareProfileOptions(device).some((option) => option.value === profile.id) &&
-            (this.usesCartographerFirmware(device) ? this.isCartographerProfile(profile) && ['v2', 'v3', 'v4.0', 'v4.1', 'v4.2'].includes(this.cartographerRevision(device)) : profile.verification?.ready === true)
+            (this.usesCartographerFirmware(device) ? this.isCartographerProfile(profile) && ['v2', 'v3', 'v4.0', 'v4.1', 'v4.2', 'c36'].includes(this.cartographerRevision(device)) : profile.verification?.ready === true)
     }
 
     cartographerRevision(device: McuManagerDevice): string {
@@ -1513,14 +1513,14 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     async flashCartographerDfu(device: McuManagerDevice, targetProtocol: 'USB' | 'CAN') {
         const version = this.cartographerDfuVersion(device, targetProtocol)
         const revision = this.cartographerRevision(device)
-        if (!version || !['v2', 'v3', 'v4.0', 'v4.1', 'v4.2'].includes(revision)) {
+        if (!version || !['v2', 'v3', 'v4.0', 'v4.1', 'v4.2', 'c36'].includes(revision)) {
             this.errorMessage = 'Select the exact Cartographer revision and firmware before flashing.'
             return
         }
         await this.runRequest('cartographer_dfu_flash', device, {
             firmware_version: version,
             target_protocol: targetProtocol,
-            probe_version: ['v2', 'v3'].includes(revision) ? 'v3' : 'v4',
+            probe_version: revision === 'c36' ? 'c36' : ['v2', 'v3'].includes(revision) ? 'v3' : 'v4',
             hardware_revision: revision,
             flavour: 'full',
         })

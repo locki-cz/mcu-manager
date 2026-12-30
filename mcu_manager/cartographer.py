@@ -124,7 +124,7 @@ def inspect_cartographer_device(
         "flavour": "full",
         "update_mode": "vendor_prebuilt_bin",
         "usb_to_can": {
-            "available": deployer.is_file(),
+            "available": deployer.is_file() and probe_version == "v4",
             "script": str(switch_script),
             "supported": protocol == "USB" or device.get("transport") == "usb",
             "message": "Cartographer V4 CAN deployer is available."
@@ -194,7 +194,7 @@ def inspect_cartographer_device(
     )
     if not matches:
         result["message"] = "No Cartographer firmware matched detected probe version, protocol, and CAN speed."
-    if revision == "v2":
+    if revision in {"v2", "c36"}:
         result["can_to_usb"]["available"] = False
         result["usb_to_can"]["available"] = False
 
@@ -245,6 +245,8 @@ def cartographer_probe_version(device: dict[str, Any]) -> str | None:
         return REVISIONS[revision]["family"]
     firmware = str(device.get("firmware_version") or "").lower()
     chip = str(device.get("detected_chip") or "").lower()
+    if "cartographerc36_" in str(device.get("serial") or "").lower() or re.search(r"\bc36\b", firmware):
+        return "c36"
     if re.search(r"cartographer\s+v4\b", firmware):
         return "v4"
     if re.search(r"cartographer\s+v[23]\b", firmware):
@@ -276,7 +278,7 @@ def matching_update_firmware(
     can_speed: str,
 ) -> list[CartographerFirmware]:
     matches: list[CartographerFirmware] = []
-    if probe_version not in {"v3", "v4"} or protocol not in {"USB", "CAN"}:
+    if probe_version not in {"v3", "v4", "c36"} or protocol not in {"USB", "CAN"}:
         return []
     for entry in entries:
         if entry.process != "Update" or entry.firmware_type != "Cartographer":
@@ -299,7 +301,7 @@ def matching_dfu_firmware(
     can_speed: str,
 ) -> list[CartographerFirmware]:
     matches: list[CartographerFirmware] = []
-    if probe_version not in {"v3", "v4"}:
+    if probe_version not in {"v3", "v4", "c36"}:
         return []
     for entry in entries:
         if entry.process != "DFU" or entry.firmware_type != "Cartographer + Katapult":
@@ -451,6 +453,8 @@ def create_cartographer_flash_plan(
     else:
         vendor_for_selection = vendor
     selected = select_vendor_firmware(vendor_for_selection, firmware_version, flavour)
+    if selected.get("probe_version") != revision_spec["family"]:
+        raise ValueError("Selected firmware does not match the confirmed Cartographer hardware family.")
     firmware_path = vendor_firmware_path(firmware_root, selected["path"])
     if not firmware_path.exists():
         raise ValueError(f"Cartographer firmware file does not exist: {firmware_path}")
@@ -892,7 +896,7 @@ def flash_cartographer_dfu(
             raise ValueError("Cartographer hardware revision and firmware family do not match.")
     elif execute:
         raise ValueError("Confirm the exact physical Cartographer revision before DFU flashing.")
-    if probe_version not in {"v3", "v4"}:
+    if probe_version not in {"v3", "v4", "c36"}:
         raise ValueError("Select the exact Cartographer hardware revision before flashing.")
     root = Path(cartographer_firmware_path or "~/cartographer_firmware").expanduser()
     catalog_path = root / "firmware_list.csv"

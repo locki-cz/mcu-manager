@@ -172,7 +172,7 @@ def main() -> None:
     cartographer_dfu_parser.add_argument("--cartographer-firmware-path", default="~/cartographer_firmware")
     cartographer_dfu_parser.add_argument("--firmware-version", required=True)
     cartographer_dfu_parser.add_argument("--target-protocol", required=True, choices=["USB", "CAN", "usb", "can"])
-    cartographer_dfu_parser.add_argument("--probe-version", required=True, choices=["v3", "v4"])
+    cartographer_dfu_parser.add_argument("--probe-version", required=True, choices=["v3", "v4", "c36"])
     cartographer_dfu_parser.add_argument("--hardware-revision")
     cartographer_dfu_parser.add_argument("--flavour", default="full", choices=["full", "lite"])
     cartographer_dfu_parser.add_argument("--can-bitrate", default="1000000")

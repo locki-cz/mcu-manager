@@ -170,7 +170,7 @@ class ProfileCatalogAuditTest(unittest.TestCase):
     def test_catalog_exposes_incomplete_templates_without_offering_dfu_for_sdcard(self) -> None:
         with TemporaryDirectory() as temp:
             catalog = profile_catalog([CATALOG], temp)
-        self.assertEqual(len(catalog), 183)
+        self.assertEqual(len(catalog), 185)
         self.assertEqual(sum(bool(item["supports_klipper"]) for item in catalog), 115)
         self.assertEqual(sum(bool(item["custom_template"]) for item in catalog), 114)
         sdcard = next(item for item in catalog if item["id"] == "mellow_fly_super8_can")

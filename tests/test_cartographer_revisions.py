@@ -88,4 +88,4 @@ def test_catalog_filters_v42_without_inventing_a_new_firmware_family(tmp_path):
     vendor = inspect_cartographer_device(device, cartographer_firmware_path=str(tmp_path))
     assert vendor["probe_version"] == "v4"
     assert [row["version"] for row in vendor["available_versions"]] == ["6.3.0"]
-    assert set(REVISIONS) == {"v2", "v3", "v4.0", "v4.1", "v4.2"}
+    assert set(REVISIONS) == {"v2", "v3", "v4.0", "v4.1", "v4.2", "c36"}

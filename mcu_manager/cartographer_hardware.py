@@ -9,6 +9,7 @@ REVISIONS = {
     "v4.0": {"label": "V4 / V4.0", "family": "v4", "chip": "stm32g431", "sensor": "ADXL345"},
     "v4.1": {"label": "V4.1", "family": "v4", "chip": "stm32g431", "sensor": "ADXL345"},
     "v4.2": {"label": "V4.2", "family": "v4", "chip": "stm32g431", "sensor": "LIS2DW"},
+    "c36": {"label": "C36 toolhead", "family": "c36", "chip": "stm32g431", "sensor": None},
 }
 HARDWARE_DOC = "https://docs.cartographer3d.com/cartographer-probe/which-version/"
 
@@ -19,12 +20,15 @@ def confirmed_revision(device):
 
 def validate_revision(revision, device):
     if revision not in REVISIONS:
-        raise ValueError("Select the exact Cartographer hardware revision: V2, V3, V4.0, V4.1 or V4.2.")
+        raise ValueError("Select the exact Cartographer hardware revision: V2, V3, V4.0, V4.1, V4.2 or C36.")
     spec = REVISIONS[revision]
     chip = str(device.get("detected_chip") or "").lower()
     if chip and not chip.startswith(spec["chip"]):
         raise ValueError(f"Cartographer {spec['label']} does not match the detected MCU {chip}.")
     firmware = str(device.get("firmware_version") or "").lower()
+    serial = str(device.get("serial") or "").lower()
+    if ("cartographerc36_" in serial or re.search(r"\bc36\b", firmware)) and revision != "c36":
+        raise ValueError("Selected revision conflicts with the reported Cartographer C36 identity.")
     generation = re.search(r"cartographer\s+v([234])\b", firmware)
     if generation and ("v3" if generation[1] in {"2", "3"} else "v4") != spec["family"]:
         raise ValueError("Selected Cartographer revision does not match the running firmware generation.")

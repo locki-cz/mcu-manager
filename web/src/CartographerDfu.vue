@@ -24,10 +24,10 @@ export default class CartographerDfu extends Vue {
   version = ''
   flavour = 'full'
   confirmed = false
-  revisions = [{ value: 'v3', text: 'V3' }, { value: 'v4.0', text: 'V4 / V4.0' }, { value: 'v4.1', text: 'V4.1' }, { value: 'v4.2', text: 'V4.2' }]
+  revisions = [{ value: 'v3', text: 'V3' }, { value: 'v4.0', text: 'V4 / V4.0' }, { value: 'v4.1', text: 'V4.1' }, { value: 'v4.2', text: 'V4.2' }, { value: 'c36', text: 'C36 toolhead' }]
   @Watch('revision') @Watch('protocol') @Watch('version') @Watch('flavour') @Watch('device.id') resetConfirmation() { this.confirmed = false }
   async flash() {
-    await this.engine.runRequest('cartographer_dfu_flash', this.device, { firmware_version: this.version, target_protocol: this.protocol, probe_version: this.revision === 'v3' ? 'v3' : 'v4', hardware_revision: this.revision, flavour: this.flavour })
+    await this.engine.runRequest('cartographer_dfu_flash', this.device, { firmware_version: this.version, target_protocol: this.protocol, probe_version: this.revision === 'c36' ? 'c36' : this.revision === 'v3' ? 'v3' : 'v4', hardware_revision: this.revision, flavour: this.flavour })
   }
 }
 </script>

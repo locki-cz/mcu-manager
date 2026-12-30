@@ -120,6 +120,8 @@ def _confirm_device(devices_path, discovery_path, device_id, profile_id, cartogr
     if "cartographer" in profile_id.lower() or is_cartographer_device(discovered) or cartographer_revision is not None:
         from .cartographer_hardware import validate_revision
         validate_revision(cartographer_revision, discovered)
+        if profile_id.startswith("cartographer_c36_") and cartographer_revision != "c36":
+            raise ValueError("The C36 profile requires confirmation of C36 hardware.")
     data = load_devices(devices_path)
     existing = devices_by_id(data)
     existing[device_id] = clean_empty_values(
