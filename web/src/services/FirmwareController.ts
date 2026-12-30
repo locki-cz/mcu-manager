@@ -1749,7 +1749,11 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
 
     basicHardwareName(device: McuManagerDevice): string {
         if (device.transport === 'linux') return ['Linux host MCU', ...(device.host_accelerometers || [])].join(' · ')
-        return this.selectedCatalogProfile(device)?.name || this.deviceProfileName(device) || device.detected_chip || 'Unknown hardware'
+        if (this.isDfuDevice(device)) return device.name || 'DFU device'
+        if (!device.confirmed_by_user || !device.confirmed_profile) {
+            return this.isCartographer(device) ? 'Cartographer · Select correct hardware' : 'Select correct hardware'
+        }
+        return this.status?.profile_catalog?.find(profile => profile.id === device.confirmed_profile)?.name || device.confirmed_profile
     }
 
     basicVersionText(device: McuManagerDevice): string {
