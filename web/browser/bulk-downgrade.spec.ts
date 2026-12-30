@@ -65,5 +65,7 @@ test('host rollback offers a reviewed bulk downgrade without including Cartograp
   await page.evaluate(() => (window as any).finishBatch())
   await expect(page.locator('.operation-steps li[data-state="done"]')).toHaveCount(3)
   await expect(page.locator('.operation-steps li[data-state="running"]')).toHaveCount(0)
+  await page.locator('.device-operation').getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(page.locator('.device-operation')).toHaveCount(0)
   await expect(action).toBeEnabled()
 })

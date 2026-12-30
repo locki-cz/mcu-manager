@@ -15,7 +15,7 @@
                 <pre ref="operationLog" class="mcu-manager-log-tail" style="white-space: pre-wrap; overflow: auto; max-height: 48vh" @scroll="core.onOperationLogScroll">{{ displayedLog || 'Waiting for output...' }}</pre>
             </div>
 <v-divider v-if="!inline" />
-<footer v-if="!inline" data-workflow-actions><v-spacer /><v-btn v-if="core.operationRecoveryRequired" color="warning" text @click="core.acknowledgeRecovery">Acknowledge recovery</v-btn><v-btn v-if="core.wizardKatapultFlashed && core.operationJobId === core.wizardKatapultJobId && !core.operationRunning" color="primary" text @click="core.continueWizardAfterKatapult">Continue setup</v-btn><v-btn text @click="$emit('close')">{{ core.operationRunning ? 'Hide' : 'Close' }}</v-btn></footer></section>
+<footer v-if="!inline || !core.operationRunning" data-workflow-actions><v-spacer /><v-btn v-if="core.operationRecoveryRequired" color="warning" text @click="core.acknowledgeRecovery">Acknowledge recovery</v-btn><v-btn v-if="core.wizardKatapultFlashed && core.operationJobId === core.wizardKatapultJobId && !core.operationRunning" color="primary" text @click="core.continueWizardAfterKatapult">Continue setup</v-btn><v-btn text @click="$emit('close')">{{ core.operationRunning ? 'Hide' : 'Close' }}</v-btn></footer></section>
 </template>
 <script lang="ts">
 import { Component, Prop, Vue, Watch } from 'vue-property-decorator'

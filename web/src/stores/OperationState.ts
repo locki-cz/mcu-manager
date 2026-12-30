@@ -17,6 +17,7 @@ export default class OperationState extends Vue {
   operationFlashLog = ''
   operationKind = ''
   operationJobId = ''
+  dismissedOperationId = ''
   operationRecoveryRequired = false
   recoveryJobId = ''
   operationLogFollow = true

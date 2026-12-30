@@ -26,9 +26,9 @@
             </footer>
             <discovery-progress v-if="workspace.view !== 'add-device' || workspace.core.wizardStage !== 2" :active="workspace.core.scanning || (workspace.core.loading && !workspace.core.loaded)" />
             <p v-if="workspace.bulkBlockedReason" role="status">{{ workspace.bulkBlockedReason }}</p>
-            <section v-if="workspace.core.operationRunning || (workspace.core.operationKind === 'bulk' && workspace.core.operationJobId)" ref="progress" class="device-operation" aria-label="Firmware progress">
+            <section v-if="workspace.core.operationRunning || (workspace.core.operationKind === 'bulk' && workspace.core.operationJobId && workspace.core.dismissedOperationId !== workspace.core.activeOperationId)" ref="progress" class="device-operation" aria-label="Firmware progress">
               <header class="device-operation-heading"><h2>Firmware update progress</h2></header>
-              <operation-view :core="workspace.core" inline />
+              <operation-view :core="workspace.core" inline @close="workspace.core.dismissedOperationId = workspace.core.activeOperationId" />
             </section>
             <section v-if="workspace.view === 'add-device'" id="device-setup" ref="setup" class="inline-setup" aria-label="Add device setup" tabindex="-1"><h2>Add device</h2><setup-view :core="workspace.core" @continue-can="workspace.continueCanSetup()" /></section>
           </div>
