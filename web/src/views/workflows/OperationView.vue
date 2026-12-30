@@ -1,9 +1,5 @@
 <template>
 <section><div data-workflow-body>
-                <dl v-if="!inline && core.latestJob?.job_id && core.latestJob.job_id === core.operationJobId" class="details"><dt>Operation ID</dt><dd>{{ core.latestJob.job_id }}</dd><dt>Action</dt><dd>{{ core.latestJob.action || 'Unknown' }}</dd><dt>Started</dt><dd>{{ core.latestJob.started_at || 'Not recorded' }}</dd><dt>Status</dt><dd>{{ core.latestJob.status || 'Unknown' }}</dd></dl>
-                <div v-if="!inline && (core.operationDevice || core.operationPhase)" class="mb-2">{{ [core.operationDevice, core.operationPhase].filter(Boolean).join(' · ') }}</div>
-                <p v-if="core.operationKind === 'aldis' && core.aldisRunId">Aldis run: {{ core.aldisRunId }}</p>
-                <div v-if="core.operationRunning && currentStep" role="status">{{ currentStep }}</div>
                 <v-progress-linear v-if="core.operationRunning" indeterminate color="primary" class="mb-3" />
                 <v-alert v-if="core.operationError" dense text type="error">{{ core.operationError }}</v-alert>
                 <v-alert v-if="core.operationWarning" dense text type="warning">{{ core.operationWarning }}</v-alert>
@@ -14,13 +10,12 @@
                     <span><strong>{{ step.label || step.id }}</strong> · {{ step.status || 'Not reported' }}</span>
                   </li>
                 </ol>
-                <section v-if="core.operationResults.length"><h3>Device results</h3><dl class="details"><template v-for="(result, index) in core.operationResults"><dt :key="index + '-name'">{{ result.name }}</dt><dd :key="index + '-result'">{{ result.status }}<p v-if="result.message">{{ result.message }}</p></dd></template></dl></section>
                 <v-btn small text :aria-pressed="showDetailedLog ? 'true' : 'false'" @click="showDetailedLog = !showDetailedLog">{{ showDetailedLog ? 'Show concise log' : 'Show detailed log' }}</v-btn>
                 <copy-log :text="[core.operationError, core.operationWarning, displayedLog].filter(Boolean).join('\n')" />
                 <pre ref="operationLog" class="mcu-manager-log-tail" style="white-space: pre-wrap; overflow: auto; max-height: 48vh" @scroll="core.onOperationLogScroll">{{ displayedLog || 'Waiting for output...' }}</pre>
             </div>
 <v-divider v-if="!inline" />
-<footer v-if="!inline" data-workflow-actions><v-spacer /><v-btn v-if="core.operationRecoveryRequired" color="warning" text @click="core.acknowledgeRecovery">Acknowledge recovery</v-btn><v-btn v-if="core.wizardKatapultFlashed && core.operationJobId === core.wizardKatapultJobId && !core.operationRunning" color="primary" text @click="core.continueWizardAfterKatapult">Continue setup</v-btn><v-btn text @click="core.operationOpen = false">{{ core.operationRunning ? 'Hide' : 'Close' }}</v-btn></footer></section>
+<footer v-if="!inline" data-workflow-actions><v-spacer /><v-btn v-if="core.operationRecoveryRequired" color="warning" text @click="core.acknowledgeRecovery">Acknowledge recovery</v-btn><v-btn v-if="core.wizardKatapultFlashed && core.operationJobId === core.wizardKatapultJobId && !core.operationRunning" color="primary" text @click="core.continueWizardAfterKatapult">Continue setup</v-btn><v-btn text @click="$emit('close')">{{ core.operationRunning ? 'Hide' : 'Close' }}</v-btn></footer></section>
 </template>
 <script lang="ts">
 import { Component, Prop, Vue, Watch } from 'vue-property-decorator'

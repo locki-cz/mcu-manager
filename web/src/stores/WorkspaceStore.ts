@@ -257,7 +257,7 @@ export default class WorkspaceStore extends Vue {
     if (this.busy) return 'Preparing request…'
     if (this.blocked) return this.writeBlockReason
     if (this.core?.bulkUpdateCandidates.length) return ''
-    return 'No MCU currently needs an eligible update. Confirm hardware profiles and check individual device details. Cartographer is updated separately.'
+    return 'No MCU currently needs an eligible update.'
   }
   @Watch('state.connected') onConnected(value: boolean) { if (value) void this.core?.refresh() }
   private reviewReturnPath = 'devices'
