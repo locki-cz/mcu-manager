@@ -33,6 +33,7 @@ export default class OperationState extends Vue {
   get operationSteps() {
     const job = this.latestJob
     const operation = this.latestOperation
+    if (this.operationKind === 'bulk' && job?.job_id === this.operationJobId && job.bulk_steps?.length) return job.bulk_steps
     if (this.operationKind === 'aldis' || job?.job_id !== this.operationJobId || !job?.started_at || !operation?.started_at || !(Date.parse(operation.started_at) >= Date.parse(job.started_at))) return []
     return operation.steps || []
   }

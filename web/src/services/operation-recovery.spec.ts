@@ -13,6 +13,18 @@ function engine(snapshot: McuManagerOperationStatus) {
 }
 const job = { job_id: 'job-1', action: 'flash', device_id: 'ebb', started_at: '2026-12-11T00:00:00Z' }
 describe('operation restoration and recovery boundary', () => {
+  it('restores bulk update steps and live log without mixing another operation', async () => {
+    const steps = [{ id: '0', label: 'ebb: compiling firmware', status: 'done' }, { id: '1', label: 'mcu: flashing firmware', status: 'running' }]
+    const { core, api } = engine({ job: { job_id: 'bulk-1', action: 'bulk_update', status: 'running', bulk_steps: steps, bulk_log: 'live Aldis log' } })
+    await core.refreshOperation()
+    expect(core.operationKind).toBe('bulk')
+    expect(core.operationSteps).toEqual(steps)
+    expect(core.operationText).toContain('live Aldis log')
+    api.mockResolvedValueOnce({ job: { job_id: 'bulk-1', action: 'bulk_update', status: 'ok', bulk_steps: steps, bulk_log: 'completed Aldis log' } })
+    await core.refreshOperation()
+    expect(core.operationRunning).toBe(false)
+    expect(core.operationText).toContain('completed Aldis log')
+  })
   it('does not leave a started notification after a flash job', async () => {
     const { core, api } = engine({})
     api.mockResolvedValueOnce({ status: 'queued', job_id: 'job-1' })

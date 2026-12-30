@@ -105,6 +105,18 @@ async def check_aldis_target(component, target, before):
         raise ValueError('Aldis eligibility changed after confirmation; no fallback retry was started')
 
 
+def aldis_steps(run):
+    messages = [item for item in run.get('messages', [])[-50:] if isinstance(item, dict) and item.get('message')]
+    steps = [{'id': str(index), 'label': (str(item.get('mcu')) + ': ' if item.get('mcu') else '') + str(item['message']),
+              'status': 'done'} for index, item in enumerate(messages)]
+    if steps:
+        if run.get('state') == 'running':
+            steps[-1]['status'] = 'running'
+        elif (run.get('result') or {}).get('outcome') == 'failed':
+            steps[-1]['status'] = 'failed'
+    return steps
+
+
 async def update_with_aldis(component, target, operation, others=()):
     targets = [target, *others]
     before = await asyncio.to_thread(aldis_request, component, 'status')
@@ -124,6 +136,9 @@ async def update_with_aldis(component, target, operation, others=()):
             operation['phase'] = f"{', '.join(arguments['mcus'])}: Aldis {run.get('state', 'updating')}"
             from .history import text
             summary = '\n'.join(text(item.get('message')) for item in run.get('messages', [])[-50:] if isinstance(item, dict))
+            operation['bulk_steps'] = aldis_steps(run)
+            operation['bulk_log'] = summary
+            write_operation(component.cache_path, operation)
             detail = await asyncio.to_thread(read_aldis_log, getattr(component, 'moonraker_url', ''), run['run_id'])
             operation['bulk_log'] = '\n\n'.join(part for part in (summary, detail) if part)
             write_operation(component.cache_path, operation)

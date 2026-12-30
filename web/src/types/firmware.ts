@@ -286,6 +286,7 @@ export interface CustomProcessorOptions {
 
 export interface McuManagerCachedJob {
     bulk_log?: string
+    bulk_steps?: Array<{ id?: string; label?: string; status?: string }>
     phase?: string
     action?: string
     completed_at?: string | null

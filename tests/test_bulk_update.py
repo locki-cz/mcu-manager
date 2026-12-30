@@ -6,13 +6,21 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
-from mcu_manager.bulk_update import bulk_snapshot, run_bulk, update_with_aldis
+from mcu_manager.bulk_update import aldis_steps, bulk_snapshot, run_bulk, update_with_aldis
 from mcu_manager.moonraker_component import MCUManagerComponent
 
 
 def target(name, bridge=False):
     return {'id': name, 'identity': name, 'profile': 'board', 'chip': 'stm32g0b1xx',
             'version': 'old', 'bridge': bridge, 'settings_digest': 'digest'}
+
+
+def test_aldis_steps_show_both_devices_and_current_state():
+    messages = [{'mcu': 'ebb', 'message': 'compiling firmware'}, {'mcu': 'mcu', 'message': 'flashing firmware'}]
+    steps = aldis_steps({'state': 'running', 'messages': messages})
+    assert [step['label'] for step in steps] == ['ebb: compiling firmware', 'mcu: flashing firmware']
+    assert [step['status'] for step in steps] == ['done', 'running']
+    assert aldis_steps({'state': 'finished', 'messages': messages, 'result': {'outcome': 'failed'}})[-1]['status'] == 'failed'
 
 
 class BulkUpdateTest(unittest.IsolatedAsyncioTestCase):
