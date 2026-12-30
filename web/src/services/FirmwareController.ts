@@ -2086,8 +2086,14 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     }
 
     async restoreCachedOperation() {
+        const initialRestore = !this.initialOperationRestored
         this.restoringOperation = true
         try { await this.refreshOperation() } finally { this.restoringOperation = false }
+        if (initialRestore && !this.operationRunning && !this.operationRecoveryRequired) {
+            this.dismissedOperationId = this.activeOperationId
+            this.operationOpen = false
+        }
+        this.initialOperationRestored = true
         if (this.serverJobActive) this.startProgressRefresh()
     }
 

@@ -8,6 +8,7 @@ export default class OperationState extends Vue {
   latestJob: McuManagerCachedJob | null = null
   latestOperation: McuManagerOperation | null = null
   restoringOperation = false
+  initialOperationRestored = false
   operationRunning = false
   operationDevice = ''
   operationPhase = ''

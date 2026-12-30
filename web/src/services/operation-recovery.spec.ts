@@ -13,6 +13,13 @@ function engine(snapshot: McuManagerOperationStatus) {
 }
 const job = { job_id: 'job-1', action: 'flash', device_id: 'ebb', started_at: '2026-12-11T00:00:00Z' }
 describe('operation restoration and recovery boundary', () => {
+  it('hides a previously finished operation on initial opening but keeps active and interrupted operations visible', async () => {
+    for (const status of ['ok', 'running', 'interrupted']) {
+      const { core } = engine({ job: { job_id: 'saved', action: 'bulk_update', status } })
+      await core.restoreCachedOperation()
+      expect(core.dismissedOperationId === 'saved').toBe(status === 'ok')
+    }
+  })
   it('restores bulk update steps and live log without mixing another operation', async () => {
     const steps = [{ id: '0', label: 'ebb: compiling firmware', status: 'done' }, { id: '1', label: 'mcu: flashing firmware', status: 'running' }]
     const { core, api } = engine({ job: { job_id: 'bulk-1', action: 'bulk_update', status: 'running', bulk_steps: steps, bulk_log: 'live Aldis log' } })
