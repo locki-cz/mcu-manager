@@ -15,8 +15,9 @@
                   </li>
                 </ol>
                 <section v-if="core.operationResults.length"><h3>Device results</h3><dl class="details"><template v-for="(result, index) in core.operationResults"><dt :key="index + '-name'">{{ result.name }}</dt><dd :key="index + '-result'">{{ result.status }}<p v-if="result.message">{{ result.message }}</p></dd></template></dl></section>
-                <copy-log :text="[core.operationError, core.operationWarning, core.operationText].filter(Boolean).join('\n')" />
-                <pre ref="operationLog" class="mcu-manager-log-tail" style="white-space: pre-wrap; overflow: auto; max-height: 48vh" @scroll="core.onOperationLogScroll">{{ core.operationText || 'Waiting for output...' }}</pre>
+                <v-btn small text :aria-pressed="showDetailedLog ? 'true' : 'false'" @click="showDetailedLog = !showDetailedLog">{{ showDetailedLog ? 'Show concise log' : 'Show detailed log' }}</v-btn>
+                <copy-log :text="[core.operationError, core.operationWarning, displayedLog].filter(Boolean).join('\n')" />
+                <pre ref="operationLog" class="mcu-manager-log-tail" style="white-space: pre-wrap; overflow: auto; max-height: 48vh" @scroll="core.onOperationLogScroll">{{ displayedLog || 'Waiting for output...' }}</pre>
             </div>
 <v-divider v-if="!inline" />
 <footer v-if="!inline" data-workflow-actions><v-spacer /><v-btn v-if="core.operationRecoveryRequired" color="warning" text @click="core.acknowledgeRecovery">Acknowledge recovery</v-btn><v-btn v-if="core.wizardKatapultFlashed && core.operationJobId === core.wizardKatapultJobId && !core.operationRunning" color="primary" text @click="core.continueWizardAfterKatapult">Continue setup</v-btn><v-btn text @click="core.operationOpen = false">{{ core.operationRunning ? 'Hide' : 'Close' }}</v-btn></footer></section>
@@ -26,8 +27,11 @@ import { Component, Prop, Vue, Watch } from 'vue-property-decorator'
 import FirmwareController from '../../services/FirmwareController'
 import CopyLog from '../../CopyLog.vue'
 import { mdiAlertCircle, mdiCheckCircle, mdiClockOutline, mdiProgressClock } from '@mdi/js'
+import { conciseOperationLog } from '../../operation-log'
 @Component({ components: { CopyLog } })
 export default class OperationView extends Vue {
+  showDetailedLog = false
+  get displayedLog() { return this.showDetailedLog ? this.core.operationText : conciseOperationLog(this.core.operationText) }
   stepColor(status?: string) {
     if (['done', 'ok', 'success', 'completed'].includes(status || '')) return 'success'
     if (['running', 'active', 'in_progress'].includes(status || '')) return 'warning'
@@ -49,5 +53,6 @@ export default class OperationView extends Vue {
   @Watch('core.operationText') follow() {
     this.$nextTick(() => { const log = this.$refs.operationLog as HTMLElement | undefined; if (log && this.core.operationLogFollow) log.scrollTop = log.scrollHeight })
   }
+  @Watch('showDetailedLog') onLogModeChanged() { this.follow() }
 }
 </script>
