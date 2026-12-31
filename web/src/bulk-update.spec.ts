@@ -5,6 +5,26 @@ const engines: InstanceType<typeof McuEngine>[] = []
 afterEach(() => { engines.splice(0).forEach(engine => engine.$destroy()); vi.restoreAllMocks() })
 
 describe('bulk updater preference and profile fallback', () => {
+  it('shows preparation while planning and submitting the confirmed batch', async () => {
+    const { engine } = setup()
+    let resolvePlan!: (value: any) => void
+    let resolveStart!: (value: any) => void
+    vi.spyOn(engine, 'fetchApi').mockImplementationOnce(() => new Promise(resolve => { resolvePlan = resolve }))
+      .mockImplementationOnce(() => new Promise(resolve => { resolveStart = resolve }))
+    vi.spyOn(engine, 'startProgressRefresh').mockImplementation(() => {})
+    vi.spyOn(engine, 'refreshOperation').mockResolvedValue()
+    const planning = engine.openBulkReview()
+    expect(engine.bulkPreparation).toBe('checking')
+    resolvePlan({ status: 'confirmation_required', confirmation_token: 'token', devices: [{ id: 'ebb', engine: 'profile', version: 'old', target_version: 'new' }] })
+    await planning
+    expect(engine.bulkPreparation).toBe('')
+    engine.updateAllConfirmed = true
+    const starting = engine.updateAllWithAldis()
+    expect(engine.bulkPreparation).toBe('starting')
+    resolveStart({ job_id: 'job' })
+    await starting
+    expect(engine.bulkPreparation).toBe('')
+  })
   it('updates only the selected Linux host MCU through Aldis without a board profile', async () => {
     const { engine } = setup()
     const host = { id: 'sensor_pi', transport: 'linux', serial: '/tmp/klipper_host_mcu', host_accelerometers: ['adxl345 bed'] }

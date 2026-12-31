@@ -106,6 +106,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     pendingUpdateNames: string[] = []
     pendingUpdateIds: string[] = []
     bulkPlanToken = ''
+    bulkPreparation: '' | 'checking' | 'starting' = ''
     bulkPlanRows: BulkUpdateTarget[] = []
     aldisConnected = false
     aldisHostVersion = ''
@@ -1776,6 +1777,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
     async openBulkReview() {
         if (this.busy || this.aldisRunning || this.printerIsPrinting || !this.bulkUpdateCandidates.length) return
         this.busy = true
+        this.bulkPreparation = 'checking'
         this.bulkPlanToken = ''
         try {
             const ids = this.bulkUpdateCandidates.map(device => device.id)
@@ -1790,7 +1792,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             this.updateAllConfirmed = false
             this.bulkReviewOpen = true
         } catch (error) { this.errorMessage = this.formatError(error) }
-        finally { this.busy = false }
+        finally { this.busy = false; this.bulkPreparation = '' }
     }
 
     async updateAllWithAldis() {
@@ -1806,6 +1808,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         this.bulkPlanToken = ''
         this.bulkReviewOpen = false
         this.busy = true
+        this.bulkPreparation = 'starting'
         try {
             const result = await this.fetchApi<{ job_id?: string }>('/machine/mcu-manager/update_all', {
                 method: 'POST', body: JSON.stringify({ devices_json: JSON.stringify(ids), confirmation_token: token }),
@@ -1816,10 +1819,12 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
             this.operationJobId = result.job_id
             this.serverJobActive = true
             this.busy = false
+            this.bulkPreparation = ''
             this.startProgressRefresh()
             await this.refreshOperation()
         } catch (error) {
             this.busy = false
+            this.bulkPreparation = ''
             this.errorMessage = `Bulk update failed: ${this.formatError(error)}`
             this.operationRunning = false
             this.operationError = this.errorMessage

@@ -22,10 +22,14 @@
             <footer class="inventory-actions" role="group" aria-label="Device actions">
               <v-btn outlined color="primary" :aria-busy="workspace.core.scanning ? 'true' : 'false'" :disabled="workspace.busy || workspace.blocked || workspace.core.scanning" @click="workspace.scan"><v-icon left small :class="{ 'scan-spin': workspace.core.scanning }">{{ workspace.icons.scan }}</v-icon>Scan</v-btn>
               <v-btn outlined color="primary" :aria-expanded="workspace.view === 'add-device' ? 'true' : 'false'" aria-controls="device-setup" :disabled="workspace.busy || (workspace.blocked && !workspace.connection.demo)" @click="workspace.toggleSetup"><v-icon left small>{{ workspace.view === 'add-device' ? workspace.icons.close : workspace.icons.add }}</v-icon>{{ workspace.view === 'add-device' ? 'Close setup' : 'Add device' }}</v-btn>
-              <v-btn outlined :color="workspace.core.bulkHasDowngrade ? 'warning' : 'primary'" :disabled="workspace.blocked || workspace.busy || !workspace.core.bulkUpdateCandidates.length" @click="workspace.core.openBulkReview()"><v-icon left small>{{ workspace.core.bulkHasDowngrade ? workspace.icons.rollback : workspace.icons.update }}</v-icon>{{ workspace.core.bulkActionLabel }}</v-btn>
+              <v-btn outlined :color="workspace.core.bulkHasDowngrade ? 'warning' : 'primary'" :loading="workspace.core.bulkPreparation === 'checking'" :disabled="workspace.blocked || workspace.busy || !workspace.core.bulkUpdateCandidates.length" @click="workspace.core.openBulkReview()"><v-icon left small>{{ workspace.core.bulkHasDowngrade ? workspace.icons.rollback : workspace.icons.update }}</v-icon>{{ workspace.core.bulkActionLabel }}</v-btn>
             </footer>
             <discovery-progress v-if="workspace.view !== 'add-device' || workspace.core.wizardStage !== 2" :active="workspace.core.scanning || (workspace.core.loading && !workspace.core.loaded)" />
-            <p v-if="workspace.bulkBlockedReason" role="status">{{ workspace.bulkBlockedReason }}</p>
+            <div v-if="workspace.core.bulkPreparation" role="status" aria-live="polite" class="mt-3">
+              {{ workspace.core.bulkPreparation === 'checking' ? 'Checking devices and preparing the update…' : 'Verifying the plan and starting the update…' }}
+              <v-progress-linear indeterminate color="primary" height="3" class="mt-2" />
+            </div>
+            <p v-else-if="workspace.bulkBlockedReason" role="status">{{ workspace.bulkBlockedReason }}</p>
             <section v-if="workspace.core.operationRunning || (workspace.core.operationKind === 'bulk' && workspace.core.operationJobId && workspace.core.dismissedOperationId !== workspace.core.activeOperationId)" ref="progress" class="device-operation" aria-label="Firmware progress">
               <header class="device-operation-heading"><h2>Firmware update progress</h2></header>
               <operation-view :core="workspace.core" inline @close="workspace.core.dismissedOperationId = workspace.core.activeOperationId" />
