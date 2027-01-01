@@ -2,8 +2,26 @@
 
 ![MCU Manager](docs/project-banner.png)
 
-Discover and update **Klipper / Kalico** MCU firmware from Mainsail or Fluidd.
-USB, CAN, custom profiles, guided setup and Cartographer support.
+**Flash and update your Klipper / Kalico boards from Mainsail or Fluidd:
+from a blank board in DFU/BOOTSEL to later firmware updates.**
+
+Pick your board's hardware profile and MCU Manager applies the build settings
+for you, builds the firmware and flashes it. No manual `menuconfig` for
+supported, complete profiles.
+
+- **New board:** flash Katapult or Klipper/Kalico from STM32 DFU or RP2040 BOOTSEL.
+- **Updates:** update supported MCUs over USB or CAN.
+- **Discovery:** find USB, CAN, DFU and BOOTSEL devices, including unconfigured ones.
+- **Guided setup:** step-by-step wizard with BOOT button and reconnection instructions.
+- **Cartographer:** vendor firmware updates and recovery for supported revisions.
+
+**1. Connect** the board → **2. Select** its profile → **3. Flash** → **4. Copy** the connection into `printer.cfg`
+
+> **Beta.** Not every board or step is covered
+> ([supported hardware](docs/hardware.md),
+> [known limitations](docs/workflow.md#known-limitations)).
+> A DFU ID does not identify the board, so check the model and settings
+> before flashing and keep a recovery method ready.
 
 ## Quick start
 
