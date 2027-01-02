@@ -63,3 +63,76 @@ test('Cartographer versions are immediately available, including older and Lite 
   await expect(controls.locator('.v-select__selection')).toHaveText('Cartographer v4 6.2.0')
   await expect(controls.getByRole('button', { name: 'Update CAN firmware', exact: true })).toBeDisabled()
 })
+
+
+test('conversion setup makes reconnect and device confirmation clear in both directions', async ({ page }, testInfo) => {
+  await page.goto('/?demo=1#/devices')
+  await page.locator('.device-row').first().waitFor()
+  await page.evaluate(() => {
+    type VM = { $root: VM; $children: VM[]; $options: { name?: string } }
+    const root = (document.querySelector('.v-application') as HTMLElement & { __vue__?: VM }).__vue__?.$root
+    const queue = root ? [root] : []
+    let engine: InstanceType<typeof McuEngine> | undefined
+    while (queue.length) {
+      const current = queue.shift()!
+      if (current.$options.name === 'FirmwareController') { engine = current as unknown as typeof engine; break }
+      queue.push(...current.$children)
+    }
+    if (!engine?.status) throw new Error('Demo status not found')
+    engine.$set(engine.status, 'cartographer_can_to_usb', { conversion_id: 'test', hardware_revision: 'v4.1', firmware_version: '6.3.0', flavour: 'full', canbus_uuid: '123456abcdef' })
+    engine.$set(engine.status, 'serial_devices', [{ name: 'usb-katapult_stm32g431xx_1234-if00' }])
+    engine.status.devices.push({ id: 'cartographer_usb_to_can_pending', name: 'Cartographer', transport: 'pending_can', can_interface: 'can0', workflow: { type: 'cartographer_usb_to_can', conversion_id: 'test', status: 'awaiting_can_reconnect' } } as any)
+  })
+  const usb = page.getByRole('region', { name: 'Cartographer CAN to USB setup' })
+  const can = page.getByRole('region', { name: 'Cartographer USB to CAN setup' })
+  await expect(usb.getByRole('heading', { name: 'Connect the probe by USB' })).toBeVisible()
+  await expect(usb.getByText('switch off power', { exact: false })).toBeVisible()
+  await expect(usb.getByText('I confirm this USB device is the Cartographer probe I reconnected.')).toBeVisible()
+  await expect(usb.getByRole('button', { name: 'Review and flash USB firmware' })).toBeDisabled()
+  await expect(can.getByRole('heading', { name: 'Connect the probe to CAN' })).toBeVisible()
+  await expect(can.getByText('Waiting for a new Katapult device', { exact: false })).toBeVisible()
+  for (const section of [usb, can]) {
+    expect(await section.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
+  }
+  await page.screenshot({ path: testInfo.outputPath('conversion-setup.png'), animations: 'disabled', fullPage: true })
+})
+
+
+test('conversion review and operation stay on the same page', async ({ page }) => {
+  await page.goto('/?demo=1#/devices')
+  await page.locator('.device-row').first().waitFor()
+  const runOnEngine = async (action: 'review' | 'operation') => page.evaluate(mode => {
+    type VM = { $root: VM; $children: VM[]; $options: { name?: string } }
+    const root = (document.querySelector('.v-application') as HTMLElement & { __vue__?: VM }).__vue__?.$root
+    const queue = root ? [root] : []
+    let engine: InstanceType<typeof McuEngine> | undefined
+    while (queue.length) {
+      const current = queue.shift()!
+      if (current.$options.name === 'FirmwareController') { engine = current as unknown as typeof engine; break }
+      queue.push(...current.$children)
+    }
+    if (!engine) throw new Error('Demo engine not found')
+    if (mode === 'review') void engine.confirmAction('Review the plan', { title: 'Review Cartographer connection change', fields: [{ label: 'Phase', value: 'flash_usb' }] })
+    else { engine.busyAction = 'cartographer:cartographer_usb_to_can'; engine.openOperation('Cartographer', 'manager') }
+  }, action)
+  await runOnEngine('review')
+  const review = page.getByRole('region', { name: 'Review Cartographer connection change' })
+  await expect(review).toBeVisible()
+  await expect(review.getByText('flash_usb')).toBeVisible()
+  await expect(review.getByRole('button', { name: 'Continue' })).toBeDisabled()
+  expect(new URL(page.url()).hash).toBe('#/devices')
+  await review.getByRole('button', { name: 'Abort' }).click()
+  await expect(review).toHaveCount(0)
+  await runOnEngine('review')
+  await expect(review).toBeVisible()
+  await page.evaluate(() => { location.hash = '#/history' })
+  await expect(review).toHaveCount(0)
+  await page.evaluate(() => { location.hash = '#/devices' })
+  await expect(page.locator('.device-row').first()).toBeVisible()
+  await runOnEngine('operation')
+  await expect(page.getByRole('region', { name: 'Cartographer conversion progress' })).toBeVisible()
+  expect(new URL(page.url()).hash).toBe('#/devices')
+  await page.getByRole('link', { name: 'Operation in progress' }).click()
+  await expect(page.getByRole('region', { name: 'Cartographer conversion progress' })).toBeVisible()
+  expect(new URL(page.url()).hash).toBe('#/devices')
+})

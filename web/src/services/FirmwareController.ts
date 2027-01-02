@@ -1478,6 +1478,13 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         })
     }
 
+    async resumeCartographerUsbDeployer(device: McuManagerDevice) {
+        if (!device.workflow?.conversion_id || !device.workflow.usb_recovery_available) return
+        await this.runRequest('cartographer_usb_to_can', device, {
+            phase: 'resume_deployer', conversion_id: device.workflow.conversion_id,
+        })
+    }
+
     async flashCartographerUsbToCanFirmware(device: McuManagerDevice) {
         if (!device.workflow?.conversion_id || !device.canbus_uuid) return
         await this.runRequest('cartographer_usb_to_can', device, {
@@ -1999,6 +2006,22 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         }
     }
 
+    async cancelCartographerConversion(direction: 'usb_to_can' | 'can_to_usb', conversionId: string) {
+        const warning = 'Cancel this conversion? Only the saved state will be deleted. The probe bootloader may already have changed. To continue, identify the probe and its current bootloader, then use the appropriate recovery or initial installation workflow; do not assume the previous firmware is still installed.'
+        if (!window.confirm(warning)) return
+        this.busy = true
+        try {
+            await this.fetchApi('/machine/mcu-manager/cartographer_cancel_conversion', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ direction, conversion_id: conversionId }),
+            })
+            await this.refresh()
+            window.alert('Saved conversion removed. The bootloader may have changed. Identify the probe and its current bootloader before using the appropriate recovery or initial installation workflow.')
+        } catch (error) {
+            this.errorMessage = this.formatError(error)
+        } finally { this.busy = false }
+    }
+
     async runDeviceAction(action: 'build' | 'flash' | 'verify', device: McuManagerDevice) {
         await this.runRequest(action, device, { firmware_ref: this.selectedFirmwareRef })
     }
@@ -2275,6 +2298,7 @@ export default class FirmwareController extends Mixins(FirmwareTransport, Device
         const labels: Record<string, string> = { device_id: 'Device', profile_id: 'Hardware profile', firmware_kind: 'Firmware kind', firmware_ref: 'Firmware revision', firmware_version: 'Target version', communication: 'Connection', target_protocol: 'Target connection', probe_version: 'Probe generation', hardware_revision: 'Hardware revision', phase: 'Phase', device_serial: 'USB serial', usb_bootloader: 'USB Katapult serial', flavour: 'Firmware variant', canbus_uuid: 'CAN UUID' }
         for (const [key, label] of Object.entries(labels)) if (typeof body[key] === 'string') fields.push({ label, value: body[key] as string })
         if (device) fields.push({ label: 'Installed firmware', value: device.firmware_version || 'Unknown' })
+        if (action === 'cartographer_usb_to_can' && body.phase === 'resume_deployer') fields.push({ label: 'USB recovery', value: 'Confirm the same probe remains on its original USB port. The saved Katapult identity and processor are verified before writing.' })
         if (action === 'cartographer_usb_to_can' && body.phase === 'flash_can') fields.push({ label: 'Physical device', value: 'Confirm this is the probe you reconnected. A new CAN UUID alone cannot identify a Cartographer.' })
         if (action === 'cartographer_usb_to_can' && body.phase === 'deploy_katapult') fields.push({ label: 'Next step', value: 'After installing the Katapult deployer, reconnect the probe to CAN and confirm the detected UUID before installing CAN firmware.' })
         if (action === 'cartographer_usb_to_can' && body.phase === 'deploy_usb') fields.push({ label: 'Next step', value: 'After installing the USB deployer, power off, connect the probe to USB and confirm its USB Katapult before installing firmware.' })

@@ -109,12 +109,31 @@ export default class WorkspaceStore extends Vue {
     if (this.blocked) return 'The printer state is unknown or stale. Wait for a fresh idle-state report.'
     return ''
   }
+  get showWriteBlockReason(): boolean {
+    return !!this.writeBlockReason && (this.connection.demo || !this.state.connected || !this.ready || ['printing', 'paused'].includes(this.state.printState))
+  }
   get busy(): boolean { return !!(this.core?.busy || this.core?.aldisRunning) }
   get liveBulk(): boolean { return this.core?.operationKind === 'bulk' && this.core.operationRunning }
   get firmwareActive(): boolean { return !!(this.core?.serverJobActive || this.core?.aldisRunning || this.core?.operationRunning) }
   get pageTitle(): string { return this.navigation.find(item => item.id === this.view)?.label || ({ device: this.route.id || 'Device', 'add-device': 'Devices', 'profile-editor': 'Hardware profile', review: 'Review operation', login: 'Sign in' } as Record<string, string>)[this.view] || 'Page not found' }
   get operationPath(): string { return operationPath(this.core?.activeOperationId || 'current') }
   get hasOperation(): boolean { const core = this.core; return !!core && !!(core.operationJobId || core.aldisRunId || core.operationRunning || core.operationText || core.operationRecoveryRequired) }
+  openLiveOperation(event: MouseEvent) {
+    if (!this.core) return
+    if (this.cartographerConversionOperation) {
+      event.preventDefault()
+      if (!['devices', 'device'].includes(this.view) || this.route.operationId) this.navigate('devices')
+    }
+    this.core.operationOpen = true
+  }
+  get cartographerConversionOperation(): boolean {
+    const core = this.core
+    return !!core && (core.busyAction.endsWith(':cartographer_usb_to_can') ||
+      (core.latestJob?.job_id === core.operationJobId && core.latestJob?.action === 'cartographer_usb_to_can'))
+  }
+  get inlineCartographerReview(): boolean {
+    return !!this.core?.reviewOpen && this.core.reviewDetails.title === 'Review Cartographer connection change' && ['devices', 'device'].includes(this.view)
+  }
   get operationMatchesRoute(): boolean { return !this.route.operationId || this.route.operationId === 'current' || this.route.operationId === this.core?.activeOperationId }
   get printerUrl(): string { return (connection.prefix || '') + '/' }
   get devices(): Device[] { return this.core?.devices || [] }
@@ -255,7 +274,7 @@ export default class WorkspaceStore extends Vue {
     if (this.liveBulk) return ''
     if (this.firmwareActive) return 'Another firmware operation is in progress.'
     if (this.busy) return 'Preparing request…'
-    if (this.blocked) return this.writeBlockReason
+    if (this.blocked) return this.showWriteBlockReason ? this.writeBlockReason : ''
     if (this.core?.bulkUpdateCandidates.length) return ''
     return 'No MCU currently needs an eligible update.'
   }
@@ -278,16 +297,19 @@ export default class WorkspaceStore extends Vue {
   }
   @Watch('core.profileEditorOpen') onProfileEditor(value: boolean, previous: boolean) { if (value) { this.editorReturnPath = this.route.path; this.navigate('profiles/new') } else if (previous && this.view === 'profile-editor') this.navigate(this.editorReturnPath) }
   openReview(kind: string) { if (this.view !== 'review') this.reviewReturnPath = this.route.path; this.navigate('review/' + kind) }
-  @Watch('core.reviewOpen') onConfirmation(value: boolean, previous: boolean) { if (value) this.openReview('confirmation'); else if (previous && this.route.review === 'confirmation') this.navigate(this.reviewReturnPath) }
+  @Watch('core.reviewOpen') onConfirmation(value: boolean, previous: boolean) { if (value && !this.inlineCartographerReview) this.openReview('confirmation'); else if (!value && previous && this.route.review === 'confirmation') this.navigate(this.reviewReturnPath) }
   @Watch('core.updateReviewOpen') onUpdateReview(value: boolean, previous: boolean) { if (value) this.openReview('update'); else if (previous && this.route.review === 'update') this.navigate(this.reviewReturnPath) }
   @Watch('core.bulkReviewOpen') onBulkReview(value: boolean, previous: boolean) { if (value) this.openReview('bulk'); else if (previous && this.route.review === 'bulk') this.navigate(this.reviewReturnPath) }
   @Watch('core.operationOpen') onOperation(value: boolean) {
     if (this.core?.restoringOperation || this.core?.refreshPromise) return
-    if (value) this.navigate(this.liveBulk ? 'devices' : this.operationPath)
+    if (this.cartographerConversionOperation && ['devices', 'device'].includes(this.view)) return
+    if (value) this.navigate(this.liveBulk ? 'devices' : operationPath('current'))
     else if (this.route.operationId) this.navigate('devices')
   }
-  @Watch('core.operationJobId') onJob(id: string) { if (id && this.route.operationId === 'current') this.router.go(this.operationPath, true) }
-  @Watch('core.aldisRunId') onAldisRun() { if (this.core?.operationKind === 'aldis' && this.route.operationId === 'current') this.router.go(this.operationPath, true) }
+  @Watch('core.activeOperationId')
+  @Watch('firmwareActive') syncActiveOperationRoute() {
+    if (this.firmwareActive && this.route.operationId && !this.operationMatchesRoute) this.router.go(operationPath('current'), true)
+  }
   @Watch('route.path') onRouteChanged(path: string, previous: string) {
     this.hardwareChecked = false
     if (this.core) {
@@ -298,6 +320,7 @@ export default class WorkspaceStore extends Vue {
       if (this.route.review !== 'update') { this.core.updateReviewOpen = false; this.core.singleUpdateConfirmed = false; this.core.singleUpdatePlanToken = '' }
       if (this.route.review !== 'bulk') { this.core.bulkReviewOpen = false; this.core.updateAllConfirmed = false; this.core.bulkPlanToken = '' }
     }
+    this.syncActiveOperationRoute()
     if (this.route.page === 'device' && this.route.tab === 'logs' && this.selectedDevice) void this.loadDeviceLog(this.selectedDevice)
     if (this.view === 'devices' && this.route.operationId && this.operationMatchesRoute && this.core) this.core.operationOpen = true
   }

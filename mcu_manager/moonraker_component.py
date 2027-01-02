@@ -183,6 +183,10 @@ class MCUManagerComponent:
             self._write_handler(self._handle_cartographer_usb_to_can),
         )
         self.server.register_endpoint(
+            "/machine/mcu-manager/cartographer_cancel_conversion", ["POST"],
+            self._write_handler(self._handle_cartographer_cancel_conversion),
+        )
+        self.server.register_endpoint(
             "/machine/mcu-manager/cartographer_dfu_flash",
             ["POST"],
             self._write_handler(self._handle_cartographer_dfu_flash),
@@ -440,6 +444,16 @@ class MCUManagerComponent:
             ]
         )
 
+    async def _handle_cartographer_cancel_conversion(self, web_request: Any) -> dict[str, Any]:
+        direction = web_request.get_str("direction", "")
+        conversion_id = web_request.get_str("conversion_id", "")
+        async with wait_for_lock(aldis_operation_lock):
+            if (self.active_task and not self.active_task.done()) or is_active(self._journal()):
+                raise self.server.error("A firmware operation is running; wait for it to finish.")
+            from .cartographer import cancel_conversion
+            cancel_conversion(self.repo_path / self.build_root, direction, conversion_id)
+        return {"status": "ok"}
+
     async def _handle_cartographer_usb_to_can(self, web_request: Any) -> dict[str, Any]:
         await self._ensure_not_printing()
         device_id = web_request.get_str("device_id", "cartographer")
@@ -466,14 +480,16 @@ class MCUManagerComponent:
             inventory = await self._run_json(self._status_command())
             selected = next((device for device in inventory.get("devices", []) if device.get("id") == device_id), None)
             if (not selected or selected.get("transport") != "usb" or selected.get("serial") != device_serial
-                    or selected.get("detected_chip") != "stm32g431xx"):
-                raise self.server.error("Select a connected, runtime-identified Cartographer V4 USB probe.")
+                    or not device_serial):
+                raise self.server.error("Select a connected Cartographer V3 or V4 USB probe.")
             from .cartographer_hardware import validate_revision
             from .devices import require_live_identity
             saved = devices_by_id(load_devices(self.repo_path / self.devices_path)).get(device_id) or {}
             require_live_identity(selected, saved)
             hardware_revision = saved.get("cartographer_revision")
-            validate_revision(hardware_revision, selected)
+            spec = validate_revision(hardware_revision, selected)
+            if hardware_revision not in {"v3", "v4.0", "v4.1", "v4.2"} or (selected.get("detected_chip") and not str(selected["detected_chip"]).lower().startswith(spec["chip"])):
+                raise self.server.error("The detected processor does not match the confirmed V3 or V4 probe.")
         command = [
             *self._base_command(),
             "cartographer-usb-to-can",
@@ -1022,6 +1038,8 @@ class MCUManagerComponent:
         operation['history_context'] = {'before_version': device.get('firmware_version', ''),
                                         'profile_id': device.get('confirmed_profile', ''),
                                         'target_ref': command[ref_index] if ref_index and ref_index < len(command) else ''}
+        if action == 'cartographer_usb_to_can' and '--phase' in command and command[command.index('--phase') + 1] in {'deploy_usb', 'flash_usb'}:
+            operation['history_context']['conversion_direction'] = 'can_to_usb'
         if action in WRITE_ACTIONS:
             operation["confirmed_plan"] = self.confirmed_plans.fingerprint(snapshot)
         operation["worker_command"] = command
@@ -1080,6 +1098,10 @@ class MCUManagerComponent:
             snapshot['usb_port'] = str(usb_port(serial))
             state_file = path(state_path(self.build_root))
             snapshot['files'][str(state_file)] = digest(state_file)
+        if action == 'cartographer_usb_to_can' and '--phase' in command and command[command.index('--phase') + 1] == 'resume_deployer':
+            from .cartographer import usb_to_can_state_path
+            state_file = path(usb_to_can_state_path(self.build_root))
+            snapshot['files'][str(state_file)] = digest(state_file)
         if "--artifact-manifest" in command:
             from .manifest_safety import artifact_path
             from .path_safety import device_directory
@@ -1108,7 +1130,8 @@ class MCUManagerComponent:
                 file = contained_path(vendor_root, file)
                 snapshot["files"][str(file)] = digest(file)
             if action == "cartographer_usb_to_can" and "--phase" in command and command[command.index("--phase") + 1] == "deploy_katapult":
-                deployer = vendor_firmware_path(vendor_root, "v4/katapult-deployer/katapult_deployer_v4_CAN_1M.bin")
+                revision = command[command.index("--hardware-revision") + 1] if "--hardware-revision" in command else None
+                deployer = vendor_firmware_path(vendor_root, "v2-v3/katapult-deployer/katapult-deployer-1m.bin" if revision == "v3" else "v4/katapult-deployer/katapult_deployer_v4_CAN_1M.bin")
                 snapshot["files"][str(deployer)] = digest(deployer)
         for directory in (self.klipper_path, self.kalico_path, self.katapult_path, self.cartographer_firmware_path):
             root = path(directory)
@@ -1264,7 +1287,7 @@ def refresh_klipper_updater(base_url: str) -> bool:
 
 
 def operation_result_status(result: dict[str, Any]) -> str:
-    if (result.get('action') == 'cartographer_usb_to_can' and result.get('phase') in {'deploy_katapult', 'deploy_usb'}
+    if (result.get('action') in {'cartographer_usb_to_can', 'cartographer_can_to_usb'} and result.get('phase') in {'deploy_katapult', 'resume_deployer', 'deploy_usb'}
             and result.get('status') in {'awaiting_can_reconnect', 'awaiting_usb'} and not result.get('error')
             and not result.get('flash') and not result.get('build')):
         return 'ok'

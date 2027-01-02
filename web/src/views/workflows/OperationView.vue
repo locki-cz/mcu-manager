@@ -1,6 +1,7 @@
 <template>
 <section><div data-workflow-body>
                 <v-progress-linear v-if="core.operationRunning" indeterminate color="primary" class="mb-3" />
+                <p v-if="core.operationRunning" role="status">{{ core.operationDevice ? core.operationDevice + ' · ' : '' }}{{ core.operationPhase || 'In progress' }}</p>
                 <v-alert v-if="core.operationError" dense text type="error">{{ core.operationError }}</v-alert>
                 <v-alert v-if="core.operationWarning" dense text type="warning">{{ core.operationWarning }}</v-alert>
                 <v-alert v-if="core.operationRecoveryRequired" dense text type="warning">The previous operation was interrupted. Inspect the log and recover this device before acknowledging recovery. Acknowledgement does not retry the flash.</v-alert>

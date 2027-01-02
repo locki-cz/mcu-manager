@@ -107,8 +107,8 @@ def inspect_cartographer_device(
     current_version = current_version or identity_version
     firmware_root = Path(cartographer_firmware_path or "~/cartographer_firmware").expanduser()
     catalog_path = firmware_root / "firmware_list.csv"
-    switch_script = firmware_root / "v4_switch.sh"
-    deployer = vendor_firmware_path(firmware_root, "v4/katapult-deployer/katapult_deployer_v4_CAN_1M.bin")
+    switch_script = firmware_root / "v4_switch.sh" if probe_version == "v4" else None
+    deployer = vendor_firmware_path(firmware_root, "v2-v3/katapult-deployer/katapult-deployer-1m.bin" if probe_version == "v3" else "v4/katapult-deployer/katapult_deployer_v4_CAN_1M.bin")
 
     result: dict[str, Any] = {
         "manager": "cartographer",
@@ -124,12 +124,12 @@ def inspect_cartographer_device(
         "flavour": "full",
         "update_mode": "vendor_prebuilt_bin",
         "usb_to_can": {
-            "available": deployer.is_file() and probe_version == "v4",
-            "script": str(switch_script),
+            "available": deployer.is_file() and probe_version in {"v3", "v4"},
+            "script": str(switch_script) if switch_script else None,
             "supported": protocol == "USB" or device.get("transport") == "usb",
-            "message": "Cartographer V4 CAN deployer is available."
+            "message": "Cartographer CAN deployer is available."
             if deployer.is_file()
-            else f"Cartographer V4 CAN deployer was not found: {deployer}",
+            else f"Cartographer CAN deployer was not found: {deployer}",
         },
     }
 
@@ -660,23 +660,31 @@ def switch_cartographer_usb_to_can(
     hardware_revision: str | None = None,
 ) -> dict[str, Any]:
     if str(can_bitrate) != "1000000":
-        raise ValueError("The Cartographer V4 CAN deployer is fixed at 1000000 bit/s.")
+        raise ValueError("The Cartographer CAN deployer is fixed at 1000000 bit/s.")
     if phase == "deploy_katapult" and not device_serial:
         raise ValueError("Select the exact live Cartographer USB serial before deploying.")
     state = None
-    if phase == "flash_can":
+    if phase in {"flash_can", "resume_deployer"}:
         state = read_usb_to_can_state(build_root)
-        validate_conversion_request(state, conversion_id, can_interface, can_bitrate, canbus_uuid, device_serial)
+        if phase == "flash_can":
+            validate_conversion_request(state, conversion_id, can_interface, can_bitrate, canbus_uuid, device_serial)
+        elif (not state or state.get("status") != "awaiting_usb_recovery"
+              or state.get("conversion_id") != conversion_id
+              or state.get("can_interface") != can_interface or state.get("can_bitrate") != str(can_bitrate)
+              or not state.get("katapult_serial") or not state.get("usb_port")):
+            raise ValueError("Missing, expired or mismatched USB recovery state; inspect the probe before continuing.")
         hardware_revision = state.get("hardware_revision")
     if execute or hardware_revision:
         spec = validate_revision(hardware_revision, {})
-        if spec["family"] != "v4":
-            raise ValueError("USB to CAN deployment is supported only for Cartographer V4 hardware.")
+        if hardware_revision not in {"v3", "v4.0", "v4.1", "v4.2"}:
+            raise ValueError("USB to CAN deployment is supported only for Cartographer V3 or V4 hardware.")
         if phase == "flash_can":
             validate_revision_firmware(hardware_revision, {}, firmware_version)
     root = Path(cartographer_firmware_path or "~/cartographer_firmware").expanduser()
-    script = root / "v4_switch.sh"
-    deployer = vendor_firmware_path(root, "v4/katapult-deployer/katapult_deployer_v4_CAN_1M.bin")
+    family = "v3" if hardware_revision == "v3" else "v4"
+    script = root / "v4_switch.sh" if family == "v4" else None
+    expected_chip = "stm32f042x6" if family == "v3" else "stm32g431xx"
+    deployer = vendor_firmware_path(root, "v2-v3/katapult-deployer/katapult-deployer-1m.bin" if family == "v3" else "v4/katapult-deployer/katapult_deployer_v4_CAN_1M.bin")
     runner = cartographer_flash_runner(katapult_path=katapult_path, klipper_path=klipper_path)
     result: dict[str, Any] = {
         "action": "cartographer_usb_to_can",
@@ -684,7 +692,7 @@ def switch_cartographer_usb_to_can(
         "status": "planned",
         "phase": phase,
         "repository": str(root),
-        "script": str(script),
+        "script": str(script) if script else None,
         "manual_steps": [
             "Keep Cartographer connected by USB for the Katapult deployer step.",
             "After the deployer is flashed, power down if needed and reconnect Cartographer to the CAN harness.",
@@ -693,8 +701,12 @@ def switch_cartographer_usb_to_can(
     }
     if phase == "deploy_katapult":
         result.update(cartographer_usb_deployer_plan(root, deployer, runner, device_serial))
+    elif phase == "resume_deployer":
+        if not deployer.is_file():
+            return {**result, "status": "missing_deployer", "message": f"Cartographer Katapult deployer was not found: {deployer}"}
+        result.update({"deployer": str(deployer), "commands": [[runner["python"], runner["flashtool"], "-f", str(deployer), "-d", state["katapult_serial"]]]})
     elif phase == "flash_can":
-        result.update(cartographer_can_firmware_plan(root, runner, can_interface, firmware_version, flavour, canbus_uuid, can_bitrate))
+        result.update(cartographer_can_firmware_plan(root, runner, can_interface, firmware_version, flavour, canbus_uuid, can_bitrate, family))
     else:
         raise ValueError(f"Unsupported Cartographer USB to CAN phase: {phase}")
 
@@ -713,7 +725,7 @@ def switch_cartographer_usb_to_can(
         from .cartographer_usb import verify_status
         output = subprocess.run([runner["python"], runner["flashtool"], "-i", can_interface,
                                  "-u", candidate, "-f", result["firmware"], "-s"], check=True, capture_output=True, text=True, timeout=30)
-        verify_status(output.stdout + "\n" + output.stderr, "stm32g431xx", result["firmware"])
+        verify_status(output.stdout + "\n" + output.stderr, expected_chip, result["firmware"])
         if conversion_candidate(state, conversion_can_nodes(runner, can_interface)) != candidate:
             raise ValueError("CAN identity changed after verification.")
 
@@ -725,9 +737,16 @@ def switch_cartographer_usb_to_can(
     result_path = log_dir / "switch-result.json"
     result["log"] = str(log_path)
     result["metadata"] = str(result_path)
+    log_path.write_text("", encoding="utf-8")
     result["started_at"] = now_iso()
     retry_state = None
+    stopped_klipper = False
     try:
+        if phase in {"deploy_katapult", "resume_deployer"}:
+            from .flash_firmware import service_was_active
+            stopped_klipper = service_was_active()
+            if stopped_klipper:
+                run_logged(["sudo", "-n", "systemctl", "stop", "klipper"], log_path)
         source_port = None
         baseline = []
         if phase == "deploy_katapult":
@@ -736,8 +755,28 @@ def switch_cartographer_usb_to_can(
             baseline = conversion_can_nodes(runner, can_interface)
             if read_usb_to_can_state(build_root):
                 raise ValueError("An unexpired conversion already exists. Finish or cancel it first.")
-            if not any(word in Path(device_serial).name.lower() for word in ("cartographer", "scanner", "klipper_stm32g431xx")):
+            if not any(word in Path(device_serial).name.lower() for word in ("cartographer", "scanner", "klipper_" + expected_chip)):
                 raise ValueError("USB serial does not identify a Cartographer probe.")
+            state = {"status": "awaiting_usb_recovery", "hardware_revision": hardware_revision,
+                     "conversion_id": secrets.token_hex(24), "expires_at": time.time() + 86400,
+                     "baseline_uuids": [node["uuid"] for node in baseline], "usb_port": str(source_port),
+                     "usb_serial": device_serial, "can_interface": can_interface, "can_bitrate": str(can_bitrate),
+                     "firmware_version": firmware_version, "flavour": flavour, "updated_at": now_iso(),
+                     "message": "Deployer was not confirmed. Inspect the probe before retrying or reconnecting to CAN."}
+            write_usb_to_can_state(state, build_root)
+        if phase == "resume_deployer":
+            from .cartographer_usb import usb_port, verify_status
+            serial = state["katapult_serial"]
+            if not re.fullmatch(r"/dev/serial/by-id/usb-katapult_[A-Za-z0-9_-]+", serial, re.I):
+                raise ValueError("Invalid saved Katapult identity.")
+            if str(usb_port(serial)) != state["usb_port"]:
+                raise ValueError("The saved Katapult is not on its original USB port.")
+            conversion_can_nodes(runner, can_interface)
+            report = subprocess.run([runner["python"], runner["flashtool"], "-d", serial, "-f", str(deployer), "-s"],
+                                    check=True, capture_output=True, text=True, timeout=30)
+            verify_status(report.stdout + "\n" + report.stderr, expected_chip, "Cartographer_8kib_offset.bin")
+            if str(usb_port(serial)) != state["usb_port"]:
+                raise ValueError("USB target changed after verification.")
         existing_katapult = set(Path("/dev/serial/by-id").glob("*katapult*")) if phase == "deploy_katapult" else set()
         katapult_serial = None
         if phase == "flash_can":
@@ -747,37 +786,32 @@ def switch_cartographer_usb_to_can(
         for index, command in enumerate(result.get("commands", [])):
             if phase == "deploy_katapult" and index == 1:
                 katapult_serial = wait_for_new_cartographer_katapult(existing_katapult, port=source_port)
-                from .cartographer_usb import verify_status
+                state = {**state, "katapult_serial": katapult_serial, "updated_at": now_iso()}
+                write_usb_to_can_state(state, build_root)
+                from .cartographer_usb import verify_status, usb_port
                 report = subprocess.run([runner["python"], runner["flashtool"], "-d", katapult_serial, "-f", str(deployer), "-s"],
                                         check=True, capture_output=True, text=True, timeout=30)
-                verify_status(report.stdout + "\n" + report.stderr, "stm32g431xx", "Cartographer_8kib_offset.bin")
+                verify_status(report.stdout + "\n" + report.stderr, expected_chip, "Cartographer_8kib_offset.bin")
+                if usb_port(katapult_serial) != source_port:
+                    raise ValueError("USB target changed after verification.")
                 with log_path.open("a", encoding="utf-8") as log:
                     log.write(f"Detected Cartographer USB Katapult: {katapult_serial}\n")
                 continue
             if phase == "deploy_katapult" and index == 2:
                 command = [runner["python"], runner["flashtool"], "-f", str(deployer), "-d", str(katapult_serial)]
+            offset = log_path.stat().st_size
             run_logged([str(item) for item in command], log_path)
+            if phase in {"flash_can", "resume_deployer"} or (phase == "deploy_katapult" and index == 2):
+                with log_path.open("rb") as log:
+                    log.seek(offset)
+                    output = log.read().decode("utf-8", errors="replace")
+                if "Programming Complete" not in output or "Verification Complete" not in output:
+                    raise RuntimeError("Katapult did not confirm programming and verification.")
         retry_state = None
-        result["status"] = "awaiting_can_reconnect" if phase == "deploy_katapult" else "ok"
-        if phase == "deploy_katapult":
-            write_usb_to_can_state(
-                {
-                    "status": "awaiting_can_reconnect",
-                    "hardware_revision": hardware_revision,
-                    "conversion_id": secrets.token_hex(24),
-                    "expires_at": time.time() + 86400,
-                    "baseline_uuids": [node["uuid"] for node in baseline],
-                    "usb_port": str(source_port),
-                    "phase": phase,
-                    "usb_serial": result.get("usb_serial") or device_serial,
-                    "can_interface": can_interface,
-                    "can_bitrate": str(can_bitrate),
-                    "firmware_version": firmware_version,
-                    "flavour": flavour,
-                    "updated_at": now_iso(),
-                    "message": "Reconnect Cartographer to CAN, refresh scan, then flash CAN firmware.",
-                }, build_root
-            )
+        result["status"] = "awaiting_can_reconnect" if phase in {"deploy_katapult", "resume_deployer"} else "ok"
+        if phase in {"deploy_katapult", "resume_deployer"}:
+            write_usb_to_can_state({**state, "status": "awaiting_can_reconnect", "updated_at": now_iso(),
+                "message": "Reconnect Cartographer to CAN, refresh scan, then flash CAN firmware."}, build_root)
         elif phase == "flash_can":
             clear_usb_to_can_state(build_root)
     except Exception as exc:
@@ -790,6 +824,12 @@ def switch_cartographer_usb_to_can(
                 "message": "CAN write failed. Verify the probe, rescan and confirm the same UUID to retry.",
             }, build_root)
     finally:
+        if stopped_klipper:
+            try:
+                run_logged(["sudo", "-n", "systemctl", "start", "klipper"], log_path)
+            except Exception as exc:
+                result["status"] = "failed"
+                result["error"] = f"Klipper restart failed: {exc}; previous error: {result.get('error', 'none')}"
         result["completed_at"] = now_iso()
         atomic_write_json(result_path, result)
 
@@ -831,7 +871,7 @@ def read_usb_to_can_state(build_root: str | Path = "builds") -> dict[str, Any] |
         state = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return None
-    if not isinstance(state, dict) or state.get("status") != "awaiting_can_reconnect":
+    if not isinstance(state, dict) or state.get("status") not in {"awaiting_can_reconnect", "awaiting_usb_recovery"}:
         return None
     if not isinstance(state.get("expires_at"), (int, float)) or state["expires_at"] <= time.time():
         return None
@@ -861,7 +901,7 @@ def conversion_candidate(state, nodes):
 def validate_conversion_request(state, conversion_id, interface, bitrate, uuid, serial=None):
     if (not state or state.get("conversion_id") != conversion_id
             or not isinstance(state.get("expires_at"), (int, float)) or state["expires_at"] <= time.time()
-            or state.get("status") != "awaiting_can_reconnect"
+            or state.get("status") not in {"awaiting_can_reconnect", "awaiting_usb_recovery"}
             or state.get("can_interface") != interface or state.get("can_bitrate") != str(bitrate)
             or (serial and serial != state.get("usb_serial"))
             or (state.get("candidate_uuid") and state["candidate_uuid"] != normalize_can_uuid(str(uuid or "")))
@@ -874,6 +914,24 @@ def clear_usb_to_can_state(build_root: str | Path = "builds") -> None:
         usb_to_can_state_path(build_root).unlink()
     except FileNotFoundError:
         pass
+
+
+def cancel_conversion(build_root: str | Path, direction: str, conversion_id: str) -> None:
+    """Forget only the currently selected pending conversion; never touch hardware."""
+    if direction == "usb_to_can":
+        path = usb_to_can_state_path(build_root)
+    elif direction == "can_to_usb":
+        from .cartographer_can_usb import state_path
+        path = state_path(build_root)
+    else:
+        raise ValueError("Invalid conversion direction.")
+    try:
+        state = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError("Conversion state is missing or unreadable.") from exc
+    if not isinstance(state, dict) or not conversion_id or state.get("conversion_id") != conversion_id:
+        raise ValueError("Conversion has changed; refresh before cancelling.")
+    path.unlink()
 
 
 def flash_cartographer_dfu(
@@ -1010,7 +1068,7 @@ def cartographer_usb_deployer_plan(
     if not serial:
         return {
             "status": "missing_usb_device",
-            "message": "Cartographer V4 USB serial device was not found in /dev/serial/by-id.",
+            "message": "Cartographer USB serial device was not found in /dev/serial/by-id.",
         }
 
     return {
@@ -1038,6 +1096,7 @@ def cartographer_can_firmware_plan(
     flavour: str,
     canbus_uuid: str | None,
     can_bitrate: str,
+    probe_version: str = "v4",
 ) -> dict[str, Any]:
     catalog_path = root / "firmware_list.csv"
     if not catalog_path.exists():
@@ -1047,7 +1106,7 @@ def cartographer_can_firmware_plan(
         }
     entries = matching_update_firmware(
         load_firmware_catalog(catalog_path),
-        probe_version="v4",
+        probe_version=probe_version,
         protocol="CAN",
         can_speed=str(can_bitrate),
     )
@@ -1059,7 +1118,7 @@ def cartographer_can_firmware_plan(
     if not selected:
         return {
             "status": "no_matching_firmware",
-            "message": "No Cartographer V4 CAN firmware matched the configured CAN bitrate.",
+            "message": "No Cartographer CAN firmware matched the selected revision and CAN bitrate.",
         }
     firmware_path = vendor_firmware_path(root, selected["path"])
     if not firmware_path.exists():

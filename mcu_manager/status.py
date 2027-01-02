@@ -320,7 +320,7 @@ def device_actions(
         "cartographer_can_to_usb_ready": bool(is_cartographer_can and revision_confirmed and device.get('canbus_uuid') and (vendor_firmware.get('hardware') or {}).get('confirmed_revision') in {'v4.0', 'v4.1', 'v4.2'} and vendor_firmware.get('can_to_usb', {}).get('available')),
         "cartographer_usb_to_can_ready": bool(
             is_cartographer_usb
-            and revision_confirmed
+            and (vendor_firmware.get("hardware") or {}).get("confirmed_revision") in {"v3", "v4.0", "v4.1", "v4.2"}
             and has_uuid_or_serial
             and vendor_firmware.get("usb_to_can", {}).get("available")
         ),
@@ -439,9 +439,11 @@ def append_pending_usb_to_can_device(
         "workflow": {
             "conversion_id": state["conversion_id"],
             "matched_can_uuid": uuid if known else None,
-            "probe_version": "v4",
+            "probe_version": "v3" if state.get("hardware_revision") == "v3" else "v4",
             "type": "cartographer_usb_to_can",
-            "status": "can_uuid_detected" if uuid else "awaiting_can_reconnect",
+            "status": "can_uuid_detected" if uuid else state["status"],
+            "usb_recovery_available": bool(state.get("status") == "awaiting_usb_recovery" and state.get("katapult_serial")),
+            "usb_recovery_pending": state.get("status") == "awaiting_usb_recovery",
             "message": f"CAN UUID {uuid} matches the confirmed probe on {state['can_interface']}." if known else state.get("message"),
             "updated_at": state.get("updated_at"),
         },

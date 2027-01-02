@@ -1,3 +1,4 @@
+from pathlib import Path
 import json
 
 import pytest
@@ -66,7 +67,7 @@ def test_dfu_requires_physical_revision_and_matching_family_before_any_write():
         run.assert_not_called()
 
 
-def test_usb_to_can_deployer_requires_a_v4_revision_before_any_write():
+def test_usb_to_can_deployer_rejects_unknown_and_v2_before_any_write():
     from unittest.mock import patch
     from mcu_manager.cartographer import switch_cartographer_usb_to_can
     args = dict(cartographer_firmware_path=None, device_serial="/dev/example", execute=True)
@@ -74,7 +75,7 @@ def test_usb_to_can_deployer_requires_a_v4_revision_before_any_write():
         with pytest.raises(ValueError, match="exact Cartographer"):
             switch_cartographer_usb_to_can(**args)
         with pytest.raises(ValueError, match="only"):
-            switch_cartographer_usb_to_can(**args, hardware_revision="v3")
+            switch_cartographer_usb_to_can(**args, hardware_revision="v2")
         run.assert_not_called()
 
 
@@ -89,3 +90,100 @@ def test_catalog_filters_v42_without_inventing_a_new_firmware_family(tmp_path):
     assert vendor["probe_version"] == "v4"
     assert [row["version"] for row in vendor["available_versions"]] == ["6.3.0"]
     assert set(REVISIONS) == {"v2", "v3", "v4.0", "v4.1", "v4.2", "c36"}
+
+
+@pytest.mark.parametrize('revision,path', [
+    ('v3', 'v2-v3/katapult-deployer/katapult-deployer-1m.bin'),
+    ('v4.1', 'v4/katapult-deployer/katapult_deployer_v4_CAN_1M.bin'),
+])
+def test_usb_to_can_deployer_plan_selects_exact_revision(tmp_path, revision, path):
+    from unittest.mock import patch
+    from mcu_manager.cartographer import switch_cartographer_usb_to_can
+    image = tmp_path / 'firmware' / path
+    image.parent.mkdir(parents=True)
+    image.write_bytes(b'deployer')
+    with patch('mcu_manager.cartographer.cartographer_flash_runner', return_value={'python': 'python', 'flashtool': 'tool'}):
+        plan = switch_cartographer_usb_to_can(cartographer_firmware_path=str(tmp_path),
+            device_serial='/dev/serial/by-id/usb-Cartographer_probe', hardware_revision=revision)
+    assert plan['deployer'] == str(image)
+
+
+def test_v3_katapult_status_rejects_v4_processor():
+    from mcu_manager.cartographer_usb import verify_status
+    report = 'Katapult Connected\nMCU type: stm32g431xx\nApplication Start: 0x8002000\nStatus Request Complete'
+    with pytest.raises(ValueError, match='processor'):
+        verify_status(report, 'stm32f042x6', 'Cartographer_8kib_offset.bin')
+
+
+@pytest.mark.parametrize('revision,chip,other', [('v3', 'stm32f042x6', 'stm32g431xx'), ('v4.1', 'stm32g431xx', 'stm32f042x6')])
+def test_usb_deployer_checks_chip_before_flash(tmp_path, revision, chip, other):
+    import subprocess
+    from unittest.mock import patch
+    from mcu_manager.cartographer import switch_cartographer_usb_to_can
+    path = 'v2-v3/katapult-deployer/katapult-deployer-1m.bin' if revision == 'v3' else 'v4/katapult-deployer/katapult_deployer_v4_CAN_1M.bin'
+    image = tmp_path / 'firmware' / path
+    image.parent.mkdir(parents=True)
+    image.write_bytes(b'deployer')
+    events = []
+    confirmation = [False]
+    def run_logged(command, log):
+        events.append(command)
+        if str(image) in command and confirmation[0]:
+            with Path(log).open('a', encoding='utf-8') as stream:
+                stream.write('Programming Complete\nVerification Complete\n')
+    def call_with(reported, resume=False):
+        from mcu_manager.cartographer import read_usb_to_can_state
+        state = read_usb_to_can_state(tmp_path / 'build') if resume else None
+        report = subprocess.CompletedProcess([], 0, f'Katapult Connected\nMCU type: {reported}\nApplication Start: 0x8002000\nStatus Request Complete', '')
+        with patch('mcu_manager.cartographer.cartographer_flash_runner', return_value={'python': 'python', 'flashtool': 'tool'}), \
+             patch('mcu_manager.cartographer_usb.require_status_support'), \
+             patch('mcu_manager.cartographer_usb.usb_port', return_value=Path('/usb/1')), \
+             patch('mcu_manager.flash_firmware.service_was_active', return_value=False), \
+             patch('mcu_manager.cartographer.conversion_can_nodes', return_value=[]), \
+             patch('mcu_manager.cartographer.wait_for_new_cartographer_katapult', return_value='/dev/serial/by-id/usb-katapult_probe'), \
+             patch('mcu_manager.cartographer.subprocess.run', return_value=report), \
+             patch('mcu_manager.cartographer.run_logged', side_effect=run_logged):
+            return switch_cartographer_usb_to_can(cartographer_firmware_path=str(tmp_path),
+                device_serial=None if resume else '/dev/serial/by-id/usb-Cartographer_probe', hardware_revision=revision,
+                phase='resume_deployer' if resume else 'deploy_katapult', conversion_id=state['conversion_id'] if state else None,
+                execute=True, build_root=tmp_path / 'build')
+    assert call_with(other)['status'] == 'failed'
+    assert not any(str(image) in command for command in events)
+    events.clear()
+    result = call_with(chip, resume=True)
+    assert result['status'] == 'failed'
+    assert 'did not confirm programming' in result['error']
+    confirmation[0] = True
+    events.clear()
+    assert call_with(chip, resume=True)['status'] == 'awaiting_can_reconnect'
+    assert any(str(image) in command for command in events)
+
+
+@pytest.mark.parametrize('family', ['v3', 'v4'])
+def test_can_firmware_selection_uses_confirmed_probe_family(tmp_path, family):
+    from mcu_manager.cartographer import cartographer_can_firmware_plan
+    (tmp_path / 'firmware').mkdir()
+    lines = ['filepath,filename,firmware_type,protocol,process,probe_version,firmware_version,can_speed,is_lite,min_plugin_version']
+    for probe in ('v3', 'v4'):
+        name = f'{probe}_8kib_offset.bin'
+        (tmp_path / 'firmware' / name).write_bytes(probe.encode())
+        lines.append(f'{name},{name},Cartographer,CAN,Update,{probe},6.3.0,1000000,No,')
+    (tmp_path / 'firmware_list.csv').write_text('\n'.join(lines))
+    plan = cartographer_can_firmware_plan(tmp_path, {'python': 'py', 'flashtool': 'tool'},
+        'can0', '6.3.0', 'full', 'abcdef123456', '1000000', family)
+    assert Path(plan['firmware']).name == f'{family}_8kib_offset.bin'
+
+
+def test_v3_deployer_is_offered_only_when_vendor_image_exists(tmp_path):
+    image = tmp_path / 'firmware/v2-v3/katapult-deployer/katapult-deployer-1m.bin'
+    image.parent.mkdir(parents=True)
+    (tmp_path / 'firmware_list.csv').write_text('filepath,filename,firmware_type,protocol,process,probe_version,firmware_version,can_speed,is_lite,min_plugin_version\n')
+    device = {'name': 'cartographer', 'transport': 'usb', 'serial': '/dev/serial/by-id/usb-Cartographer_probe',
+              'cartographer_revision': 'v3'}
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.setattr('mcu_manager.cartographer.query_cartographer_identity', lambda device: None)
+        assert not inspect_cartographer_device(device, cartographer_firmware_path=str(tmp_path))['usb_to_can']['available']
+        image.write_bytes(b'deployer')
+        assert inspect_cartographer_device(device, cartographer_firmware_path=str(tmp_path))['usb_to_can']['available']
+        device['cartographer_revision'] = 'v2'
+        assert not inspect_cartographer_device(device, cartographer_firmware_path=str(tmp_path))['usb_to_can']['available']
