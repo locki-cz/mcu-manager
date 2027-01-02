@@ -148,6 +148,6 @@ confirmation does not bypass missing settings or unfinished flashing methods.
 
 ## Thanks
 
-Big thank you to mjonuschat for Aldis and TheRogueZeta for EZflash and nice chat on Vice! :)
+Big thank you to Atomic for Aldis and TheRogueZeta for EZflash and nice chat on Vice! :)
 
 Built on Mainsail, Fluidd, Moonraker, Klipper, Kalico, Aldis, Katapult, Cartographer, Esoterical, Klipper-EZFlash and hardware contributors. [Credits and sources](https://github.com/locki-cz/mcu-manager/blob/main/docs/credits.md) | [GPL-3.0](https://github.com/locki-cz/mcu-manager/blob/main/LICENSE) | [Changelog](https://github.com/locki-cz/mcu-manager/blob/main/CHANGELOG.md)
