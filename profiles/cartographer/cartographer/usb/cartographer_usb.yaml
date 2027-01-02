@@ -4,7 +4,7 @@ vendor: Cartographer
 family: probe
 source:
   - https://github.com/Cartographer3D/cartographer_firmware
-  - https://docs.cartographer3d.com/cartographer-probe/installation-and-setup/v4-switching-from-usb-to-can
+  - https://docs.cartographer3d.com/cartographer-probe/firmware/switching-protocols/
 match:
   chips:
     - stm32g431xx
@@ -20,7 +20,6 @@ build:
 initial_flash:
   method: cartographer_vendor_script
   repository: https://github.com/Cartographer3D/cartographer_firmware.git
-  script: "~/cartographer_firmware/v4_switch.sh"
   usb_to_can: true
 update:
   method: cartographer_prebuilt_bin
@@ -30,4 +29,4 @@ flash:
   method: cartographer_prebuilt_bin
   transport: usb_katapult
 notes:
-  mode: Vendor-managed Cartographer USB firmware; USB-to-CAN conversion uses v4_switch.sh.
+  mode: Vendor-managed Cartographer USB firmware; USB-to-CAN conversion supports confirmed V3 and V4 probes.

@@ -284,9 +284,10 @@ class DiscoveryTest(unittest.TestCase):
         devices = {device["id"]: device for device in result["devices"]}
         self.assertIn("cartographer_usb", devices)
         self.assertEqual(devices["cartographer_usb"]["transport"], "usb")
+        self.assertIsNone(devices["cartographer_usb"]["detected_chip"])
         self.assertEqual(devices["cartographer_usb"]["likely_profiles"][0]["id"], "cartographer_usb")
         self.assertEqual(devices["cartographer_usb"]["vendor_firmware"]["protocol"], "USB")
-        self.assertTrue(devices["cartographer_usb"]["vendor_firmware"]["usb_to_can"]["available"])
+        self.assertFalse(devices["cartographer_usb"]["vendor_firmware"]["usb_to_can"]["available"])
 
     def test_cartographer_usb_actions_do_not_enable_vendor_flash(self):
         actions = device_actions(
@@ -308,6 +309,21 @@ class DiscoveryTest(unittest.TestCase):
 
         self.assertFalse(actions["vendor_flash_ready"])
         self.assertTrue(actions["cartographer_usb_to_can_ready"])
+
+    def test_cartographer_usb_conversion_requires_known_revision(self):
+        device = {
+            "id": "cartographer_usb", "transport": "usb",
+            "serial": "/dev/serial/by-id/usb-Cartographer_stm32g431xx_test",
+            "vendor_firmware": {"manager": "cartographer", "usb_to_can": {"available": True},
+                                "hardware": {}},
+        }
+        self.assertFalse(device_actions(device, {"confirmed_profile": "cartographer_usb"})["cartographer_usb_to_can_ready"])
+        device["vendor_firmware"]["hardware"]["confirmed_revision"] = "v2"
+        self.assertFalse(device_actions(device, {"confirmed_profile": "cartographer_usb"})["cartographer_usb_to_can_ready"])
+        device["vendor_firmware"]["hardware"]["confirmed_revision"] = "v3"
+        self.assertTrue(device_actions(device, {"confirmed_profile": "cartographer_usb"})["cartographer_usb_to_can_ready"])
+        device["vendor_firmware"]["hardware"]["confirmed_revision"] = "v4.1"
+        self.assertTrue(device_actions(device, {"confirmed_profile": "cartographer_usb"})["cartographer_usb_to_can_ready"])
 
     def test_discovery_does_not_guess_unknown_katapult_is_cartographer(self):
         profiles = load_profiles([ROOT / "profiles"])
@@ -1152,3 +1168,9 @@ class DiscoveryTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_cartographer_v3_chip_is_recognized_from_serial_name():
+    from mcu_manager.discovery import chip_from_serial_name
+    assert chip_from_serial_name('usb-Cartographer_stm32f042x6_123-if00') == 'stm32f042x6'
+    assert chip_from_serial_name('usb-Cartographer_unknown_123-if00') is None

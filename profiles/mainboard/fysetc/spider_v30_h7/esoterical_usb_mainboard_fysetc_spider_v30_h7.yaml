@@ -40,7 +40,7 @@
     "dfu_vid_pid": "0483:df11",
     "physical_steps": [
       "Confirm the board is the Spider V3.0 H7 with STM32H723, then connect it to the host with a USB data cable and supply power according to the manufacturer's wiring guide.",
-      "Press and hold BT0. While holding BT0, press and release RST.",
+      "Press and hold BT0 (BOOT0). While holding BT0, press and release RST.",
       "Continue holding BT0 for five seconds, then release it.",
       "Scan for devices in MCU Manager and select the STM32 DFU device."
     ],

@@ -30,7 +30,7 @@
               <v-progress-linear indeterminate color="primary" height="3" class="mt-2" />
             </div>
             <p v-else-if="workspace.bulkBlockedReason" role="status">{{ workspace.bulkBlockedReason }}</p>
-            <section v-if="workspace.core.operationRunning || (workspace.core.operationKind === 'bulk' && workspace.core.operationJobId && workspace.core.dismissedOperationId !== workspace.core.activeOperationId)" ref="progress" class="device-operation" aria-label="Firmware progress">
+            <section v-if="!workspace.cartographerConversionOperation && workspace.core.dismissedOperationId !== workspace.core.activeOperationId && (workspace.core.operationRunning || (workspace.core.operationKind === 'bulk' && workspace.core.operationJobId))" ref="progress" class="device-operation" aria-label="Firmware progress">
               <header class="device-operation-heading"><h2>Firmware update progress</h2></header>
               <operation-view :core="workspace.core" inline @close="workspace.core.dismissedOperationId = workspace.core.activeOperationId" />
             </section>

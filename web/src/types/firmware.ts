@@ -125,6 +125,8 @@ export interface McuManagerDevice {
     }
     workflow?: {
         conversion_id?: string
+        usb_recovery_available?: boolean
+        usb_recovery_pending?: boolean
         matched_can_uuid?: string | null
         message?: string
         status?: string

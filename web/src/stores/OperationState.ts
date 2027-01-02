@@ -50,6 +50,7 @@ export default class OperationState extends Vue {
         Date.parse(this.latestOperation.started_at) >= Date.parse(this.latestJob.started_at) && this.latestOperation.log_tail]
         .filter(Boolean).join('\n\n')
     }
-    return [this.operationBuildLog && `Build log:\n${this.operationBuildLog}`, this.operationFlashLog && `Flash log:\n${this.operationFlashLog}`].filter(Boolean).join('\n\n')
+    const guidance = this.latestJob?.job_id === this.operationJobId && typeof this.latestJob.result?.config_guidance === 'string' ? this.latestJob.result.config_guidance : ''
+    return [guidance, this.operationBuildLog && `Build log:\n${this.operationBuildLog}`, this.operationFlashLog && `Flash log:\n${this.operationFlashLog}`].filter(Boolean).join('\n\n')
   }
 }

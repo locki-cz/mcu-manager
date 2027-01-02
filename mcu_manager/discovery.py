@@ -295,7 +295,7 @@ def discover_usb_cartographers(
             "serial": serial_device["path"],
             "canbus_uuid": None,
             "can_interface": None,
-            "detected_chip": serial_device.get("detected_chip") or "stm32g431xx",
+            "detected_chip": serial_device.get("detected_chip"),
             "firmware_version": None,
             "referenced_pins": [],
             "runtime_app": "Cartographer",
@@ -499,7 +499,7 @@ def is_cartographer_serial_device(serial_device: dict[str, str]) -> bool:
 
 
 def chip_from_serial_name(name: str) -> str | None:
-    match = re.search(r"(stm32[a-z0-9]+xx|rp2040)", name.lower())
+    match = re.search(r"(stm32f042x6|stm32[a-z0-9]+xx|rp2040)", name.lower())
     return match.group(1) if match else None
 
 

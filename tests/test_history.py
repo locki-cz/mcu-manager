@@ -156,3 +156,12 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(event['action'], 'update_all')
         self.assertEqual(event['devices'][0]['engine'], 'profile')
         self.assertEqual(event['messages'][0]['device'], 'ebb')
+
+
+def test_cartographer_conversion_direction_in_history():
+    from mcu_manager.history import operation_event
+    operation = {'job_id': 'a' * 32, 'action': 'cartographer_usb_to_can', 'status': 'failed',
+                 'history_context': {'conversion_direction': 'can_to_usb'}}
+    assert operation_event(operation)['action'] == 'cartographer_can_to_usb'
+    operation['history_context'] = {}
+    assert operation_event(operation)['action'] == 'cartographer_usb_to_can'

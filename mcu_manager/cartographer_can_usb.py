@@ -7,9 +7,9 @@ import subprocess
 import time
 
 from .cartographer import (cartographer_flash_runner, load_firmware_catalog, matching_update_firmware,
-                           select_vendor_firmware, version_options, run_logged)
+                           select_vendor_firmware, version_options, run_logged, conversion_can_nodes, normalize_can_uuid)
 from .cartographer_hardware import validate_revision_firmware
-from .cartographer_usb import require_status_support, usb_port, verify_status
+from .cartographer_usb import require_status_support, usb_port, verify_status, select_on_port
 from .io_utils import atomic_write_json
 from .path_safety import vendor_firmware_path
 
@@ -48,7 +48,7 @@ def switch_can_to_usb(*, cartographer_firmware_path, katapult_path, klipper_path
     if not firmware.is_file() or not deployer.is_file():
         raise ValueError('Selected Cartographer firmware or USB deployer is missing.')
     runner = cartographer_flash_runner(katapult_path=katapult_path, klipper_path=klipper_path)
-    result = {'action': 'cartographer_usb_to_can', 'phase': phase, 'status': 'planned', 'firmware': str(firmware)}
+    result = {'action': 'cartographer_can_to_usb', 'phase': phase, 'status': 'planned', 'firmware': str(firmware)}
     if phase == 'deploy_usb':
         if state and (state.get('canbus_uuid') != canbus_uuid or state.get('hardware_revision') != hardware_revision
                       or state.get('firmware_version') != firmware_version or state.get('flavour') != flavour
@@ -80,6 +80,12 @@ def switch_can_to_usb(*, cartographer_firmware_path, katapult_path, klipper_path
         output = log.read_text(encoding='utf-8')
         if 'Verification Complete' not in output or 'Programming Complete' not in output:
             raise RuntimeError('Katapult did not confirm programming and verification.')
+        serial = wait_for_usb_firmware(port)
+        if serial:
+            result['serial'] = serial
+            result['config_guidance'] = f'serial: {serial}\nRemove canbus_uuid from the Cartographer section in printer.cfg.'
+        else:
+            result['config_guidance'] = 'USB firmware was flashed, but the serial device was not detected. Rescan and identify the probe before editing printer.cfg. Remove canbus_uuid when switching to USB.'
         path.unlink()
         result['status'] = 'ok'
     else:
@@ -88,10 +94,35 @@ def switch_can_to_usb(*, cartographer_firmware_path, katapult_path, klipper_path
                    'firmware_version': firmware_version, 'flavour': flavour, 'canbus_uuid': canbus_uuid,
                    'can_interface': can_interface, 'created_at': time.time()}
         atomic_write_json(path, pending)
-        run_logged(command, log)
-        output = log.read_text(encoding='utf-8')
-        if 'Verification Complete' not in output or 'Programming Complete' not in output:
-            raise RuntimeError('Katapult did not confirm deployer programming and verification.')
-        time.sleep(5)
-        result['status'] = 'awaiting_usb'
+        from .flash_firmware import service_was_active
+        was_active = service_was_active()
+        try:
+            if was_active:
+                run_logged(['sudo', '-n', 'systemctl', 'stop', 'klipper'], log)
+            nodes = conversion_can_nodes(runner, can_interface)
+            if not any(normalize_can_uuid(str(node.get('uuid', ''))) == normalize_can_uuid(canbus_uuid)
+                       and node.get('interface') == can_interface for node in nodes):
+                raise ValueError('Selected CAN UUID is unavailable after stopping Klipper; flash was not started.')
+            run_logged(command, log)
+            output = log.read_text(encoding='utf-8')
+            if 'Verification Complete' not in output or 'Programming Complete' not in output:
+                raise RuntimeError('Katapult did not confirm deployer programming and verification.')
+            time.sleep(5)
+            result['status'] = 'awaiting_usb'
+        finally:
+            if was_active:
+                run_logged(['sudo', '-n', 'systemctl', 'start', 'klipper'], log)
     return result
+
+
+def wait_for_usb_firmware(port, timeout=30):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        paths = [p for p in Path('/dev/serial/by-id').glob('*')
+                 if any(word in p.name.lower() for word in ('cartographer', 'scanner', 'klipper_stm32g431xx'))
+                 and 'katapult' not in p.name.lower()]
+        match = select_on_port(paths, port)
+        if match:
+            return match
+        time.sleep(1)
+    return None

@@ -20,12 +20,11 @@ bootloader:
 initial_flash:
   method: cartographer_vendor_script
   repository: https://github.com/Cartographer3D/cartographer_firmware.git
-  script: "~/cartographer_firmware/v4_switch.sh"
   usb_to_can: true
   physical_steps:
-    - Plug Cartographer V4 into USB.
-    - Run v4_switch.sh from cartographer_firmware.
-    - Flash Katapult deployer from the script.
+    - Plug the confirmed Cartographer V3 or V4 into USB.
+    - Start the USB to CAN conversion in MCU Manager.
+    - Flash the matching Katapult deployer.
     - Power off and connect the probe to CAN.
     - Flash selected CAN firmware over CAN with the generated command.
 update:

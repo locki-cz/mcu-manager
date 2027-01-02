@@ -159,7 +159,7 @@ def main() -> None:
     cartographer_switch_parser.add_argument("--can-interface", default="can0")
     cartographer_switch_parser.add_argument("--firmware-version")
     cartographer_switch_parser.add_argument("--flavour", default="full", choices=["full", "lite"])
-    cartographer_switch_parser.add_argument("--phase", default="deploy_katapult", choices=["deploy_katapult", "flash_can", "deploy_usb", "flash_usb"])
+    cartographer_switch_parser.add_argument("--phase", default="deploy_katapult", choices=["deploy_katapult", "resume_deployer", "flash_can", "deploy_usb", "flash_usb"])
     cartographer_switch_parser.add_argument("--conversion-id")
     cartographer_switch_parser.add_argument("--build-root", default="builds")
     cartographer_switch_parser.add_argument("--device-serial")

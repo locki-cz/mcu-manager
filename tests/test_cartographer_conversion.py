@@ -15,6 +15,7 @@ class ConversionTests(unittest.TestCase):
         from mcu_manager.moonraker_component import operation_result_status
         step = dict(action='cartographer_usb_to_can', phase='deploy_katapult', status='awaiting_can_reconnect')
         self.assertEqual(operation_result_status(step), 'ok')
+        self.assertEqual(operation_result_status({**step, 'phase': 'resume_deployer'}), 'ok')
         for change in (dict(phase='flash_can'), dict(error='failed'), dict(flash={'status': 'failed'})):
             self.assertEqual(operation_result_status({**step, **change}), 'failed')
 
@@ -118,3 +119,201 @@ class ConversionTests(unittest.TestCase):
             append_pending_usb_to_can_device(discovery, {}, cartographer_firmware_path=None, can_bitrate="1000000", build_root="builds")
         self.assertEqual([device['id'] for device in discovery['devices']], ['cartographer_usb_to_can_pending'])
         self.assertEqual(discovery['devices'][0]['canbus_uuid'], node['uuid'])
+
+
+def test_cancel_conversion_requires_matching_id_and_only_deletes_state(tmp_path):
+    from mcu_manager.cartographer import cancel_conversion, write_usb_to_can_state, usb_to_can_state_path
+    from mcu_manager.cartographer_can_usb import state_path
+    for direction, path in [('usb_to_can', usb_to_can_state_path(tmp_path)), ('can_to_usb', state_path(tmp_path))]:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({'conversion_id': 'current', 'status': 'awaiting_usb'}))
+        with unittest.TestCase().assertRaises(ValueError):
+            cancel_conversion(tmp_path, direction, 'stale')
+        assert path.exists()
+        cancel_conversion(tmp_path, direction, 'current')
+        assert not path.exists()
+
+
+@unittest.mock.patch('mcu_manager.cartographer_usb.require_status_support')
+@unittest.mock.patch('mcu_manager.cartographer_usb.usb_port', return_value=Path('/usb/1'))
+@unittest.mock.patch('mcu_manager.flash_firmware.service_was_active', return_value=True)
+def test_usb_deployer_stops_and_restores_klipper_even_on_failure(_active, _port, _support, tmp_path):
+    events = []
+    def logged(command, log):
+        events.append(command)
+        if command == ['flash']:
+            raise RuntimeError('flash failed')
+    def nodes(runner, interface):
+        assert events[-1][-2:] == ['stop', 'klipper']
+        return []
+    with patch('mcu_manager.cartographer.cartographer_flash_runner', return_value={'python': 'python', 'flashtool': 'tool'}), \
+         patch('mcu_manager.cartographer.cartographer_usb_deployer_plan', return_value={'status': 'planned', 'commands': [['flash']]}), \
+         patch('mcu_manager.cartographer.conversion_can_nodes', side_effect=nodes), \
+         patch('mcu_manager.cartographer.run_logged', side_effect=logged):
+        result = switch_cartographer_usb_to_can(cartographer_firmware_path=str(tmp_path),
+            device_serial='/dev/serial/by-id/usb-Cartographer_1', hardware_revision='v4.1',
+            execute=True, build_root=tmp_path / 'build')
+    assert result['status'] == 'failed'
+    assert events[0][-2:] == ['stop', 'klipper']
+    assert events[-1][-2:] == ['start', 'klipper']
+
+
+def test_cancel_endpoint_refuses_active_operation(tmp_path):
+    import asyncio
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+    from mcu_manager.moonraker_component import MCUManagerComponent
+    @asynccontextmanager
+    async def lock(_acquire):
+        yield
+    request = SimpleNamespace(get_str=lambda key, default: {'direction': 'usb_to_can', 'conversion_id': 'id'}[key])
+    component = SimpleNamespace(active_task=None, _journal=lambda: {'status': 'running'},
+                                server=SimpleNamespace(error=lambda message: RuntimeError(message)),
+                                repo_path=tmp_path, build_root='builds')
+    with patch('mcu_manager.moonraker_component.wait_for_lock', lock), \
+         patch('mcu_manager.cartographer.cancel_conversion') as cancel:
+        with unittest.TestCase().assertRaisesRegex(RuntimeError, 'operation is running'):
+            asyncio.run(MCUManagerComponent._handle_cartographer_cancel_conversion(component, request))
+        cancel.assert_not_called()
+
+
+def test_usb_recovery_requires_saved_identity_and_conversion_id(tmp_path):
+    from mcu_manager.cartographer import write_usb_to_can_state
+    state = {'status': 'awaiting_usb_recovery', 'conversion_id': 'current', 'expires_at': time.time() + 300,
+             'baseline_uuids': [], 'can_interface': 'can0', 'can_bitrate': '1000000',
+             'hardware_revision': 'v3', 'usb_port': '/sys/usb/1'}
+    write_usb_to_can_state(state, tmp_path)
+    args = dict(cartographer_firmware_path=None, phase='resume_deployer', conversion_id='current',
+                build_root=tmp_path, execute=True)
+    with unittest.TestCase().assertRaisesRegex(ValueError, 'recovery state'):
+        switch_cartographer_usb_to_can(**args)
+    state['katapult_serial'] = '/dev/serial/by-id/usb-katapult_stm32f042x6_123-if00'
+    write_usb_to_can_state(state, tmp_path)
+    with unittest.TestCase().assertRaisesRegex(ValueError, 'recovery state'):
+        switch_cartographer_usb_to_can(**{**args, 'conversion_id': 'stale'})
+
+
+def test_usb_recovery_refuses_port_change_before_and_after_verification(tmp_path):
+    import subprocess
+    from mcu_manager.cartographer import write_usb_to_can_state
+    image = tmp_path / 'vendor/firmware/v2-v3/katapult-deployer/katapult-deployer-1m.bin'
+    image.parent.mkdir(parents=True)
+    image.write_bytes(b'deployer')
+    state = {'status': 'awaiting_usb_recovery', 'conversion_id': 'current', 'expires_at': time.time() + 300,
+             'baseline_uuids': [], 'can_interface': 'can0', 'can_bitrate': '1000000',
+             'hardware_revision': 'v3', 'usb_port': str(Path('/sys/usb/1')),
+             'katapult_serial': '/dev/serial/by-id/usb-katapult_stm32f042x6_123-if00'}
+    write_usb_to_can_state(state, tmp_path / 'build')
+    args = dict(cartographer_firmware_path=str(tmp_path / 'vendor'), phase='resume_deployer',
+                conversion_id='current', build_root=tmp_path / 'build', execute=True)
+    report = subprocess.CompletedProcess([], 0, 'Katapult Connected\nMCU type: stm32f042x6\nApplication Start: 0x8002000\nStatus Request Complete', '')
+    for ports in ([Path('/sys/usb/2')], [Path('/sys/usb/1'), Path('/sys/usb/2')]):
+        writes = []
+        with patch('mcu_manager.cartographer.cartographer_flash_runner', return_value={'python': 'py', 'flashtool': 'tool'}), \
+             patch('mcu_manager.cartographer_usb.require_status_support'), \
+             patch('mcu_manager.cartographer_usb.usb_port', side_effect=ports), \
+             patch('mcu_manager.flash_firmware.service_was_active', return_value=False), \
+             patch('mcu_manager.cartographer.conversion_can_nodes', return_value=[]), \
+             patch('mcu_manager.cartographer.subprocess.run', return_value=report), \
+             patch('mcu_manager.cartographer.run_logged', side_effect=lambda command, log: writes.append(command)):
+            result = switch_cartographer_usb_to_can(**args)
+        assert result['status'] == 'failed'
+        assert not writes
+        assert read_usb_to_can_state(tmp_path / 'build')['conversion_id'] == 'current'
+
+
+def test_failure_entering_bootloader_keeps_state_without_guessing_serial(tmp_path):
+    from mcu_manager.cartographer import read_usb_to_can_state
+    image = tmp_path / 'firmware/v2-v3/katapult-deployer/katapult-deployer-1m.bin'
+    image.parent.mkdir(parents=True)
+    image.write_bytes(b'deployer')
+    with patch('mcu_manager.cartographer.cartographer_flash_runner', return_value={'python': 'py', 'flashtool': 'tool'}), \
+         patch('mcu_manager.cartographer_usb.require_status_support'), \
+         patch('mcu_manager.cartographer_usb.usb_port', return_value=Path('/sys/usb/1')), \
+         patch('mcu_manager.flash_firmware.service_was_active', return_value=False), \
+         patch('mcu_manager.cartographer.conversion_can_nodes', return_value=[]), \
+         patch('mcu_manager.cartographer.run_logged', side_effect=RuntimeError('entry failed')):
+        result = switch_cartographer_usb_to_can(cartographer_firmware_path=str(tmp_path),
+            device_serial='/dev/serial/by-id/usb-Cartographer_probe', hardware_revision='v3',
+            execute=True, build_root=tmp_path / 'build')
+    assert result['status'] == 'failed'
+    state = read_usb_to_can_state(tmp_path / 'build')
+    assert state['status'] == 'awaiting_usb_recovery'
+    assert not state.get('katapult_serial')
+
+
+def test_pending_ui_only_offers_retry_for_recorded_usb_katapult():
+    from mcu_manager.status import append_pending_usb_to_can_device
+    base = {'status': 'awaiting_usb_recovery', 'conversion_id': 'current', 'expires_at': time.time() + 300,
+            'baseline_uuids': [], 'can_interface': 'can0', 'can_bitrate': '1000000',
+            'hardware_revision': 'v3', 'usb_serial': '/dev/serial/by-id/usb-Cartographer_probe',
+            'usb_port': '/sys/usb/1'}
+    for serial in (None, '/dev/serial/by-id/usb-katapult_stm32f042x6_123-if00'):
+        discovery = {'devices': [], 'can_nodes': []}
+        with patch('mcu_manager.status.read_usb_to_can_state', return_value={**base, 'katapult_serial': serial}), \
+             patch('mcu_manager.status.inspect_cartographer_device', return_value=None):
+            append_pending_usb_to_can_device(discovery, {}, cartographer_firmware_path=None, can_bitrate='1000000', build_root='unused')
+        workflow = discovery['devices'][0]['workflow']
+        assert workflow['usb_recovery_pending'] is True
+        assert workflow['usb_recovery_available'] is bool(serial)
+        assert workflow['probe_version'] == 'v3'
+
+
+def test_uncertain_deployer_can_continue_only_with_verified_new_can_probe(tmp_path):
+    import subprocess
+    from mcu_manager.cartographer import write_usb_to_can_state
+    state = {'status': 'awaiting_usb_recovery', 'conversion_id': 'current', 'expires_at': time.time() + 300,
+             'baseline_uuids': ['aaaaaaaaaaaa'], 'can_interface': 'can0', 'can_bitrate': '1000000',
+             'hardware_revision': 'v3', 'usb_port': '/sys/usb/1'}
+    write_usb_to_can_state(state, tmp_path / 'build')
+    node = {'uuid': 'bbbbbbbbbbbb', 'interface': 'can0', 'application': 'Katapult'}
+    report = subprocess.CompletedProcess([], 0, 'Katapult Connected\nMCU type: stm32f042x6\nApplication Start: 0x8002000\nStatus Request Complete', '')
+    def logged(command, log):
+        with Path(log).open('a', encoding='utf-8') as stream:
+            stream.write('Programming Complete\nVerification Complete\n')
+    with patch('mcu_manager.cartographer.cartographer_flash_runner', return_value={'python': 'py', 'flashtool': 'tool'}), \
+         patch('mcu_manager.cartographer_usb.require_status_support'), \
+         patch('mcu_manager.cartographer.cartographer_can_firmware_plan', return_value={'status': 'planned', 'firmware': 'Cartographer_8kib_offset.bin', 'commands': [['flash']]}), \
+         patch('mcu_manager.cartographer.conversion_can_nodes', return_value=[node]), \
+         patch('mcu_manager.cartographer.subprocess.run', return_value=report), \
+         patch('mcu_manager.cartographer.run_logged', side_effect=logged):
+        result = switch_cartographer_usb_to_can(cartographer_firmware_path=str(tmp_path),
+            phase='flash_can', conversion_id='current', canbus_uuid='bbbbbbbbbbbb', firmware_version='6.3.0',
+            execute=True, build_root=tmp_path / 'build')
+    assert result['status'] == 'ok'
+    assert read_usb_to_can_state(tmp_path / 'build') is None
+
+
+def test_usb_recovery_restores_active_klipper_after_flash_failure(tmp_path):
+    import subprocess
+    from mcu_manager.cartographer import write_usb_to_can_state
+    image = tmp_path / 'vendor/firmware/v2-v3/katapult-deployer/katapult-deployer-1m.bin'
+    image.parent.mkdir(parents=True)
+    image.write_bytes(b'deployer')
+    state = {'status': 'awaiting_usb_recovery', 'conversion_id': 'current', 'expires_at': time.time() + 300,
+             'baseline_uuids': [], 'can_interface': 'can0', 'can_bitrate': '1000000',
+             'hardware_revision': 'v3', 'usb_port': str(Path('/sys/usb/1')),
+             'katapult_serial': '/dev/serial/by-id/usb-katapult_stm32f042x6_123-if00'}
+    write_usb_to_can_state(state, tmp_path / 'build')
+    report = subprocess.CompletedProcess([], 0, 'Katapult Connected\nMCU type: stm32f042x6\nApplication Start: 0x8002000\nStatus Request Complete', '')
+    calls = []
+    def logged(command, log):
+        calls.append(command)
+        if command[0] != 'sudo':
+            raise RuntimeError('write failed')
+    def nodes(runner, interface):
+        assert calls[-1][-2:] == ['stop', 'klipper']
+        return []
+    with patch('mcu_manager.cartographer.cartographer_flash_runner', return_value={'python': 'py', 'flashtool': 'tool'}), \
+         patch('mcu_manager.cartographer_usb.require_status_support'), \
+         patch('mcu_manager.cartographer_usb.usb_port', return_value=Path('/sys/usb/1')), \
+         patch('mcu_manager.flash_firmware.service_was_active', return_value=True), \
+         patch('mcu_manager.cartographer.conversion_can_nodes', side_effect=nodes), \
+         patch('mcu_manager.cartographer.subprocess.run', return_value=report), \
+         patch('mcu_manager.cartographer.run_logged', side_effect=logged):
+        result = switch_cartographer_usb_to_can(cartographer_firmware_path=str(tmp_path / 'vendor'),
+            phase='resume_deployer', conversion_id='current', build_root=tmp_path / 'build', execute=True)
+    assert result['status'] == 'failed'
+    assert calls[0][-2:] == ['stop', 'klipper']
+    assert calls[-1][-2:] == ['start', 'klipper']
+    assert read_usb_to_can_state(tmp_path / 'build')['conversion_id'] == 'current'

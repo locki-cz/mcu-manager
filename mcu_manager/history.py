@@ -53,7 +53,10 @@ def operation_event(operation):
                           (key.endswith('channel') and value in {'klipper', 'kalico', 'kalico-bleeding-edge-v2'})):
                 host[key] = value
     linked = operation.get('aldis_event_ids')
-    return {'id': identifier, 'source': 'manager', 'action': 'update_all' if operation.get('action') == 'bulk_update' else text(operation.get('action'), 80),
+    action = operation.get('action')
+    if action == 'cartographer_usb_to_can' and context.get('conversion_direction') == 'can_to_usb':
+        action = 'cartographer_can_to_usb'
+    return {'id': identifier, 'source': 'manager', 'action': 'update_all' if action == 'bulk_update' else text(action, 80),
             'device_id': text(operation.get('device_id'), 128),
             'status': 'interrupted' if operation.get('recovery_acknowledged') else operation['status'],
             'started_at': text(operation.get('started_at'), 80),

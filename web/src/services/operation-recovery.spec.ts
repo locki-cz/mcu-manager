@@ -93,3 +93,14 @@ describe('operation restoration and recovery boundary', () => {
     expect(core.operationKind).toBe('aldis'); expect(core.operationRunning).toBe(false); expect(core.operationError).toContain('Aldis reported a failed update')
   })
 })
+
+
+it('shows detected USB config guidance only for the current job', () => {
+  const { core } = engine({})
+  core.operationJobId = 'conversion'
+  core.latestJob = { job_id: 'conversion', status: 'ok', result: { config_guidance: 'serial: /dev/serial/by-id/usb-Cartographer_1\nRemove canbus_uuid' } }
+  expect(core.operationText).toContain('serial: /dev/serial/by-id/usb-Cartographer_1')
+  expect(core.operationText).toContain('Remove canbus_uuid')
+  core.operationJobId = 'another'
+  expect(core.operationText).not.toContain('serial:')
+})
